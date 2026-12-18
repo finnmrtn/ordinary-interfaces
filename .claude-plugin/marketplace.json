@@ -1,6 +1,6 @@
 {
   "name": "board-ly",
-  "owner": { "name": "Board-ly", "url": "https://github.com/Board-ly" },
+  "owner": { "name": "Board-ly", "url": "https://github.com/finnmrtn" },
   "plugins": [
     {
       "name": "ordinary-interfaces",

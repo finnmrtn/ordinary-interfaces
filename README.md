@@ -8,13 +8,13 @@ error states, and the words in the interface.
 ## Install
 
 ```bash
-npx skills add Board-ly/ordinary-interfaces
+npx skills add finnmrtn/ordinary-interfaces
 ```
 
 Works in Claude Code, Codex, Opencode and other agents. As a Claude Code plugin:
 
 ```text
-/plugin marketplace add Board-ly/ordinary-interfaces
+/plugin marketplace add finnmrtn/ordinary-interfaces
 /plugin install ordinary-interfaces
 ```
 
@@ -46,7 +46,7 @@ Each is its own skill under `skills/`, so `npx skills add` can install one on it
 own:
 
 ```bash
-npx skills add Board-ly/ordinary-interfaces --skill a11y
+npx skills add finnmrtn/ordinary-interfaces --skill a11y
 ```
 
 The three workflows, `a11y`, `review` and `build`, carry

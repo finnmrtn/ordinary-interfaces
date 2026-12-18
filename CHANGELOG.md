@@ -185,5 +185,5 @@ First public release.
   it cannot drift from the rules.
 - Claude Code **plugin and marketplace manifests**.
 
-[1.1.0]: https://github.com/Board-ly/ordinary-interfaces/releases/tag/v1.1.0
-[1.0.0]: https://github.com/Board-ly/ordinary-interfaces/releases/tag/v1.0.0
+[1.1.0]: https://github.com/finnmrtn/ordinary-interfaces/releases/tag/v1.1.0
+[1.0.0]: https://github.com/finnmrtn/ordinary-interfaces/releases/tag/v1.0.0
