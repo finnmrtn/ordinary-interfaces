@@ -19,6 +19,7 @@ ORDER = [
     ("a11y-implementation.md", "Accessibility in Practice"),
     ("writing.md", "Interface Copy"), ("composition.md", "Hierarchy & Emphasis"),
     ("ux-laws.md", "Cognition & Behaviour"), ("ai-tells.md", "Agent Tells"),
+    ("beyond-screen.md", "Beyond the Screen"),
 ]
 HEADING = re.compile(
     r"^## `([a-z0-9-]+)`\s*:\s*(.+?)\s*·\s*(?:\*\*)?(critical|high|medium|low)(?:\*\*)?",

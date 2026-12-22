@@ -1,20 +1,18 @@
 ---
-name: scan
 description: 'Step 0 of ordinary-interfaces. Reports what this codebase already decided about tokens, radius and spacing scales, colour notation, type sizes, breakpoints and motion, so a review adopts the project system instead of overwriting it. Run before quoting any reference value.'
 argument-hint: '[path, default .]'
-allowed-tools: Bash Read Glob Grep
+allowed-tools: Read Glob Grep Bash(python3 *)
 ---
 
 # Read the project's system first
 
+`<skill>` is the folder that holds SKILL.md. Installed as a plugin, that is `${CLAUDE_PLUGIN_ROOT}/skills/ordinary-interfaces`.
+
 Run the scanner on the path in `$ARGUMENTS`, or `.` if empty:
 
 ```bash
-python3 .claude/skills/ordinary-interfaces/scripts/project-system.py $ARGUMENTS
+python3 "<skill>/scripts/project-system.py" $ARGUMENTS
 ```
-
-Installed as a plugin instead of through `npx skills add`, the script is at
-`${CLAUDE_PLUGIN_ROOT}/skills/ordinary-interfaces/scripts/project-system.py`.
 
 Then report, in this order:
 
@@ -30,6 +28,6 @@ Then report, in this order:
 On a shadcn project also run `npx shadcn@latest info --json` for resolved paths
 and installed components.
 
-`match-the-project` is the highest-precedence rule in the skill. A 7px radius in
+Matching the project comes before every rule here that is not `[spec]`. A 7px radius in
 a system built on 7px is correct, and "should be 8px per the grid" is noise. Do
 not recommend a value this scan shows the project has already settled.

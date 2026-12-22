@@ -9,6 +9,40 @@ set:
 - **minor**: rules or reference files added, scripts gain capabilities
 - **patch**: a number corrected, a citation fixed, wording clarified
 
+## [3.0.0] / 2026-12-22
+
+Everything is one skill now. It builds and refines as well as reviews.
+
+### Changed
+
+- **The seven command skills and `beyond-screen` moved into the main skill.** Run
+  `/ordinary-interfaces review` where you ran `/review`. As a plugin,
+  `/ordinary-interfaces:review` works as before. `npx skills add ... --skill a11y`
+  no longer does, which is why this is a major version.
+- **`review` reviews uncommitted changes** when it gets no target, and gives a
+  verdict first.
+- **`surface-elevation`, `border-discipline`, `depth-strategy`,
+  `token-architecture` and `default-tells` are rewritten.** The ids are the same.
+
+### Added
+
+- **Eleven commands:** `explore`, `adapt`, `mobile`, `type`, `color`, `motion`,
+  `states`, `copy`, `polish`, `ship` and `taste`. Each starts with a gate that can
+  end it, and says when it is done.
+- **Nine guides** for judgement the rules do not cover, and ten SwiftUI examples.
+- **The nine `beyond-screen` rules are back in the index.** The count goes from 202
+  to 211.
+- **`NOTICE.md`,** crediting the MIT licensed work some rules adapt. Earlier
+  versions should have carried it.
+- **Checks** for commands, references, rule counts and outside dependencies.
+
+### Fixed
+
+- **Script paths work wherever the skill is installed.** They assumed
+  `.claude/skills/` in the project and failed for global and plugin installs.
+- **`contrast` quotes its colours.** Unquoted, the shell read `#777` as a comment.
+- **No rule sends the reader to a skill they may not have.**
+
 ## [2.2.0] / 2026-11-04
 
 ### Added

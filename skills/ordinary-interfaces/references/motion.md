@@ -1,6 +1,6 @@
 # Motion
 
-20 rules. Almost all `[convention]`, practitioner craft from shipped products
+22 rules. Almost all `[convention]`, practitioner craft from shipped products
 rather than perception studies. Still specific, still checkable, which is what
 matters. The one hard `[spec]` is `prefers-reduced-motion`.
 

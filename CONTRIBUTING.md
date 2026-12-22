@@ -21,8 +21,8 @@ good reasoning, not perceptual facts.
 ## Adding or changing a rule
 
 1. **Find the right file.** Rules live in
-   `skills/ordinary-interfaces/references/`, 18 topic files. If your rule needs
-   a fifteenth, open an issue first; a new area changes the routing table in
+   `skills/ordinary-interfaces/references/`. If your rule needs a new file, open an
+   issue first; a new area changes the routing table in
    `SKILL.md`.
 
 2. **Follow the schema.** Every rule is one `##` block, in this order:
@@ -62,6 +62,19 @@ good reasoning, not perceptual facts.
    python3 skills/ordinary-interfaces/scripts/contrast.py "#767676" "#fff"
    ```
 
+## Commands and guides
+
+A command lives in `commands/` and does one job. It opens with a **Gate** that can
+end it early, uses tables and exact values where a decision is needed, says when it
+is **Done**, and reports what it could not verify. Add its row to `SKILL.md` and
+`README.md`.
+
+A guide is a reference file without rule ids. It holds judgement. A threshold in a
+guide belongs in a rule instead, or carries its grade.
+
+Run `python3 scripts/check.py` before you push. A mistake that turns up twice becomes
+a check there.
+
 ## Changing the scripts
 
 The three scripts are dependency-free, read-only, and target the Python 3 that
@@ -73,8 +86,8 @@ writes outside the file the user named, no `python3.12`-only syntax.
 - A number with no source, or a source that is someone else's summary.
 - Copied text from another skill, dataset, or documentation set. The facts are
   free; the expression is not. Write it in this schema, in your own words.
-- Aesthetic direction. "Use more whitespace, it feels premium" belongs in a
-  design skill that owns taste. This one owns thresholds.
+- Aesthetic direction. "Use more whitespace, it feels premium" is
+  not a rule. Judgement goes in a guide, and only when it helps someone decide.
 - A rule that only restates a neighbouring rule with different words. Cross-
   reference instead.
 

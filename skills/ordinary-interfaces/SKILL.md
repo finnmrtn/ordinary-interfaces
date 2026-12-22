@@ -1,176 +1,155 @@
 ---
 name: ordinary-interfaces
-description: 'Evidence-graded UI constraints with concrete numbers: contrast, type scale, line length, spacing and grids, hit areas, component states, animation duration and easing, surfaces and radius, tokens, icons, empty/loading/error states, and interface copy. Use when choosing a UI value (how much padding, which line-height, what contrast, how big a tap target, how long an animation, what radius on a nested card), when auditing a screen, component, CSS, or JSX for design and WCAG 2.2 problems, when building or reviewing a design system, tokens, or component states, and when someone asks whether a UI "looks right" and the answer needs to be defensible instead of taste. Reference values only. design-engineering and frontend-design own aesthetic direction, sad-paths owns the state-audit workflow.'
+description: 'Builds, refines and reviews interfaces for web, landing pages, native mobile and desktop, using evidence-graded UI rules with exact numbers and a set of commands (build, explore, review, a11y, motion, type, color, states, copy, adapt, mobile, polish, ship and more). Use when building or restyling a screen or component, choosing a UI value (padding, line height, contrast, hit area, duration, radius), adding or fixing animation, handling empty, loading and error states, checking WCAG 2.2, adapting a layout to another device, or when an interface looks generic or feels off.'
+argument-hint: '[command] [target]'
 ---
 
 # Ordinary Interfaces
 
-202 UI rules with hard numbers, graded by how well each is actually evidenced.
+One skill for interface work: 211 rules that carry an evidence grade, guides for
+the judgement calls, and commands that each do one job.
 
-The point is not to have opinions about design. It is to replace "this feels a
-bit tight" with "container padding must exceed the sibling gap, heuristic 1.5×,
-so a 16px gutter needs ≥24px padding (`padding-gap-ratio`)."
+Ordinary means unremarkable in use. The interface behaves the way people already
+expect (`jakobs-law`) and matches the system the project already has . It does not mean generic, which is what happens when
+nothing was decided (`default-tells`).
 
-**Ordinary is the goal, and it is not the same as generic.** Ordinary is
-unremarkable *in use*: it behaves the way people already expect (`jakobs-law`)
-and matches the system the project already has (`match-the-project`). Generic is
-the same warm-cream palette and three-column card grid whatever the subject,
-because nothing was decided (`default-tells`). Ordinary is decided; it just does
-not announce itself. Where an interface should be distinctive, that judgement
-lives in `frontend-design` and `design-engineering`, not here.
+## Start here
 
-## Step 0: read the project's system first
+Request: `$ARGUMENTS`
 
-**Run this before quoting any default:**
+1. **If the first word is a command below,** read `commands/<name>.md` and follow
+   it. The remaining words are its target, and `$ARGUMENTS` inside that file
+   means those words.
+2. **If there is a request but no command,** pick the one command that fits, say
+   which in a line, and follow it. A bare question about a value is `rule`.
+3. **If there is nothing at all,** show the command table and ask what they are
+   working on.
 
-```bash
-python3 .claude/skills/ordinary-interfaces/scripts/project-system.py .
-```
-
-It reports what the codebase already decided: token families, radius and spacing
-scales, colour notation, type sizes, breakpoints, motion durations and curves,
-plus whether `:focus-visible`, `prefers-reduced-motion` and `tabular-nums` appear
-at all. On a shadcn project it will point you at `npx shadcn@latest info --json`
-for resolved paths and installed components.
-
-**`match-the-project` is the highest-precedence rule in this skill.**
-
-- **Where the project has a scale, match it.** A 7px radius in a system built on 7px is correct; "should be 8px per the grid" is noise.
-- **Where the project has none, the reference values apply.**
-- **Reuse the project's notation and tokens.** A second colour representation added to fix one value makes the palette harder to reason about. A consistent hex system beats hex with `oklch()` scattered through it.
-- **A finding is "this breaks the project's own system" first, and "this differs from the reference" only second.** The first is nearly always the more useful sentence.
-
-The exceptions that override the project: the seven non-negotiables below, and
-anything tagged `[spec]`. A house convention does not repeal WCAG.
-
-## Three rules of use
-
-**1. Carry the evidence grade.** Every number is tagged:
-
-| Tag | Meaning | How to speak about it |
-|---|---|---|
-| `[spec]` | Normative: WCAG 2.2, ISO, OpenType | "required", "fails AA" |
-| `[measured]` | From a study, with the sample where it matters | "measured at", cite the finding |
-| `[convention]` | Industry practice, no primary source | "convention is", "a reasonable default" |
-
-Never launder a `[convention]` into a law. The 8pt grid and the 1.5× padding
-ratio are conventions with good reasoning, not perceptual facts, and saying
-otherwise is how design advice stops being trustworthy. Equally: do not hedge a
-`[spec]`. 4.5:1 is not a preference.
-
-**2. Critical rules are gates.** The seven below are checked before anything
-ships. They are accessibility floors with legal weight in most jurisdictions, not
-part of the aesthetic conversation.
-
-**3. Cite the rule id.** Write `(touch-target)` or `(concentric-radius)` after a
-claim so the reader can check it. Ids are in `RULE_INDEX.md`.
-
-## The seven non-negotiables
-
-Details in `references/accessibility.md`.
-
-1. **Contrast.** 4.5:1 normal text, 3:1 large text (≥24px regular / ≥18.66px bold) and UI components. Measure the rendered value, worst point of any gradient, both themes independently. `wcag-contrast`
-2. **Never color alone.** Every color-coded state needs a second channel: text, icon, underline, pattern. ~8% of men cannot separate red from green. `red-green-color-blindness`, SC 1.4.1
-3. **Hit areas.** 24×24px floor (SC 2.5.8), 44×44 touch / 40×40 desktop the real target, 8px between. Padding counts. `touch-target`, `hit-area-extension`
-4. **Text alternatives.** Every informational image, icon button and chart. Functional images name the **action** ("Search", not "magnifying glass"). `wcag-images`, `alt-by-purpose`
-5. **Visible focus.** Style `:focus-visible`, never `outline: none` without a verified replacement. 2px outline, 2px offset, 3:1 against every adjacent color. `focus-visible`, `button-design`
-6. **Motion.** Nothing flashes >3×/second; non-essential animation sits behind `prefers-reduced-motion`, which means *gentler*, not *absent*; **every animated state change also needs a static cue**. `wcag-motion`, `reduced-motion`, `motion-restraint`
-7. **Reflow.** Works at 320 CSS px (1280px at 400% zoom) without 2D scrolling, and at 200% text zoom. `wcag-layout`
+Run one command at a time. `<skill>` in any file here means the folder holding
+this SKILL.md: `${CLAUDE_SKILL_DIR}`.
 
 ## Commands
 
-Seven sub-skills run one part of this on demand, without pulling in the whole
-skill. Reach for one when the task is a single step rather than a whole review.
+| Command | Does | Changes code |
+|---|---|---|
+| **Measure** | | |
+| `scan` | Reads the tokens, scales and motion values the project already uses | no |
+| `rule` | Looks up one rule: value, grade, where it stops applying | no |
+| `contrast` | Measures a colour pair, and finds the nearest passing one | no |
+| `space` | Measures padding against the gap it contains | no |
+| **Make** | | |
+| `explore` | Builds a few different directions behind a switcher, until one is picked | throwaway |
+| `build` | Builds a screen or component, hardest state first | yes |
+| `adapt` | Moves a design to another width, input, language or platform | yes |
+| `mobile` | Builds or specifies one native iOS interaction in SwiftUI | yes |
+| **Refine** | | |
+| `type` | Fixes scale, measure, leading, wrapping and numerals | yes |
+| `color` | Fixes palette, tokens, dark mode and contrast | yes |
+| `motion` | Decides whether something moves, then builds, fixes or removes it | yes |
+| `states` | Finds the missing states, stresses the content, fills the gaps | yes |
+| `copy` | Rewrites labels, errors, confirmations and empty states | yes |
+| `polish` | Subtracts, then fixes the last small things on a finished screen | yes |
+| **Check** | | |
+| `review` | Full review, ordered by severity, each finding measured | no |
+| `a11y` | The seven gates only: pass, fail or unverified | no |
+| `ship` | Pre-launch sweep, ending in one verdict | no |
+| **Keep** | | |
+| `taste` | Turns your corrections into written rules for the next session | on approval |
 
-| | Does |
-|---|---|
-| `scan` | Step 0 above, on its own |
-| `a11y` | The seven non-negotiables only, pass/fail/unverified |
-| `review` | The full audit, in the documented format |
-| `build` | The workflow for new UI |
-| `contrast` | A colour pair through `contrast.py`, with `--fix` |
-| `space` | Padding against the gap it contains, and the scale in use |
-| `rule` | One rule by id: value, grade, and where it stops applying |
+Not sure which: a new screen goes `scan`, `build`, `states`, `polish`, `review`.
+An existing one that feels off goes `review` first, then the command that owns
+the worst finding.
 
-All seven take the `/ordinary-interfaces:` prefix. `scan`, `contrast`, `space`
-and `rule` are available without being asked for; the three workflows are not.
+## Which value wins
+
+1. **The seven gates and anything graded `[spec]`.** No house style repeals WCAG.
+2. **What the user has decided:** `DESIGN.md`, `AGENTS.md`, `CLAUDE.md`, and what
+   they say in the conversation.
+3. **The project's own system.** Run
+   `python3 "<skill>/scripts/project-system.py" .` before quoting a default. A 7px
+   radius in a system built on 7px is correct. "This breaks your own scale" is a
+   better finding than "this differs from the reference".
+4. **The rules in this skill.**
+
+Reuse the project's notation, components and tokens. Never add a second system to
+fix one value.
+
+## Evidence grades
+
+| Tag | Meaning | Say |
+|---|---|---|
+| `[spec]` | Normative: WCAG 2.2, ISO, OpenType, platform minimum | "required", "fails AA" |
+| `[measured]` | From a study or a measurement | "measured at", with the source |
+| `[convention]` | Industry practice, no primary source | "a reasonable default" |
+
+Never present a `[convention]` as a law, and never hedge a `[spec]`. Cite the rule
+id after a claim, as in `(touch-target)`, so it can be checked in `RULE_INDEX.md`.
+Guides hold judgement, not rules. Treat an ungraded number in one as a
+`[convention]`.
+
+## The seven gates
+
+Checked before anything ships. Detail in `references/accessibility.md`.
+
+1. **Contrast.** 4.5:1 for text, 3:1 for large text (24px, or 18.66px bold) and
+   UI components. Rendered value, worst point, both themes. `wcag-contrast`
+2. **Never colour alone.** A second channel for every state: text, icon, underline
+   or pattern. `red-green-color-blindness`
+3. **Hit areas.** 24×24px is the floor. Aim for 44×44 on touch and 40×40 with a
+   pointer. `touch-target`
+4. **Text alternatives.** Every informative image, icon button and chart, naming
+   the job and not the picture. `alt-by-purpose`
+5. **Visible focus.** `:focus-visible` styled, 3:1 against its surroundings.
+   `focus-visible`
+6. **Motion.** Nothing flashes more than three times a second. Reduced motion is
+   gentler, not absent. Every animated change leaves a static cue. `reduced-motion`
+7. **Reflow.** Works at 320 CSS px and at 200% text zoom. `wcag-layout`
+
+## Working rules
+
+- **Subtract first.** Remove the caption that repeats the heading and the divider
+  that spacing already replaces, before restyling anything.
+- **One primary action and one focal point per view** (`fill-one-action`).
+- **Design with the worst real content,** not the tidiest.
+- **Order the work:** structure, then type and colour, then component states, then
+  motion, then character. Motion cannot rescue a weak layout.
+- **Look at it.** Run the page at a phone width and a desktop width, in each theme,
+  once by keyboard. If it cannot be run, say so.
+- **Report honestly.** Layout, states and contrast can be verified. Feel cannot, so
+  say what needs the user's eye and how to look at it.
 
 ## Routing
 
-Load only what the task touches.
+Load only what the task touches, two files at a time at most.
 
 | Working on | Read |
 |---|---|
+| **Rules** | |
 | Palette, ramps, tokens, dark mode, contrast | `references/color.md` |
-| Type scale, line height, measure, wrapping, web font details | `references/typography.md` |
-| Padding, gaps, grids, breakpoints, RTL, translation growth | `references/spacing-layout.md`, measured by `space` |
-| Buttons, links, inputs, forms, nav, component states | `references/interaction.md` |
-| Tooltips, popovers, menus, dialogs, sheets, toasts, backdrops | `references/overlays.md` |
-| Radius, shadows, image outlines, press feedback, theme switch | `references/surfaces.md` |
-| Elevation, borders, depth strategy, tokens, defaults | `references/interface-craft.md` |
-| Shadows, elevation scale, icon sizing, stroke, optical alignment | `references/depth-and-icons.md` |
-| Animation, easing, duration, transitions, gestures | `references/motion.md` |
-| Empty, loading, error, partial, overflow, offline states | `references/states.md` |
-| Tables, row density, sticky chrome, cell truncation, status columns | `references/data-display.md` |
-| Focus, keyboard, ARIA, live regions, hit areas, implementation | `references/a11y-implementation.md` |
-| WCAG success criteria, audit order, code-level checks | `references/accessibility.md` |
-| Button labels, errors, empty-state copy, capitalization | `references/writing.md` |
-| Hierarchy, emphasis, focal points, charts, radius tone | `references/composition.md` |
-| Choice counts, memory load, attention, optical centre | `references/ux-laws.md` |
-| Whether a UI reads as agent-built, with greppable cues | `references/ai-tells.md` |
-| Finding a rule by name | `RULE_INDEX.md` |
-
-## Workflows
-
-Both of these live in their own sub-skill rather than here, so running one costs
-the workflow and not this file.
-
-| | |
-|---|---|
-| Building new UI | `/ordinary-interfaces:build` |
-| Auditing existing UI | `/ordinary-interfaces:review` |
-
-The short version of both: run `project-system.py`, let the seven gates
-constrain the solution space before drawing, load only the reference files the
-surfaces touch, take values from the project first and the reference second,
-never from memory, and measure contrast rather than estimating it.
-
-## Scripts
-
-`project-system.py` is step 0 above. `contrast.py` reports the ratio and
-pass/fail for normal text, large text and UI components, with `--fix` walking
-the foreground to the nearest passing value while keeping hue. `spacing.py`
-pairs a container's padding with the gap between its children wherever both
-sit on one element, on the axis the gap actually separates. All three are
-dependency-free and read-only.
-
-```bash
-python3 .claude/skills/ordinary-interfaces/scripts/contrast.py "#777" "#fff"
-python3 .claude/skills/ordinary-interfaces/scripts/contrast.py "#a5a8f0" "#fff" --fix
-python3 .claude/skills/ordinary-interfaces/scripts/spacing.py src
-python3 .claude/skills/ordinary-interfaces/scripts/spacing.py --pair 16 24
-```
-
-## Boundaries with the other design skills
-
-This skill holds **checkable constraints**: values, thresholds, and the
-exemptions to them. It does not carry the process or philosophy those constraints
-came from. Reach for the source skill when the question is *how to decide*
-rather than *what the value is*.
-
-| Go to | For |
-|---|---|
-| `design-engineering` | Intent-first questioning, domain exploration, the signature test, pre-build checkpoint, Rams review format |
-| `sad-paths` | The state-audit workflow, its critical gate, hostile fixtures, agentic surfaces, and `scripts/scan.py`. **Run that scanner rather than grepping for missing states by hand** |
-| `frontend-design` | Aesthetic direction for a brief, taking a justified risk |
-| `dataviz` | Chart palettes, encodings, dashboards. The one chart rule here (`pie-chart-problem`) is only the perceptual-accuracy ranking. `data-display.md` holds tables, which are UI rather than charts |
-| `mobile-native` | Platform behaviour on a phone: safe areas, tap highlight, viewport units, touch-action, keeping the keyboard open. **This skill deliberately holds none of it.** `dialog-to-sheet` and `sheet-drag-contract` are the overlap, and they stop at the overlay |
-| `animate` | Motion craft, interruptibility, how to build a specific transition. `motion.md` holds the durations and the easing bands only |
-| `scroll-animations` | Scroll-linked and scroll-triggered motion, `animation-timeline`, thresholds. This skill holds one position on it, in `ai-tells.md → load-animation-on-everything`: content above the fold does not animate in |
-| `stageshow` | Faux UI for marketing stills, demos and bento grids. Nothing here applies to an interface that is a picture of an interface |
-| `beyond-screen` | Print, packaging, logo and photography. These were an appendix here until 2.0.0. `viewing-distance` and `visual-angle-arcminutes` are the overlap: a screen read from further away than a desk takes its minimum type size from there |
-
-Two things to keep straight:
-
-- **Numbers here, taste there.** If a value in this skill would produce a competent-but-generic result, that is the skill working as intended. Nothing here tells you what the design should *be*.
-- **Not a substitute for looking.** Every optical rule (icon centering, optical center, simultaneous contrast, elevation) ends in "verify visually". The numbers are a starting point; the eye is the check.
+| Type scale, leading, measure, wrapping, font details | `references/typography.md` |
+| Padding, gaps, grids, breakpoints, RTL, translation growth | `references/spacing-layout.md` |
+| Buttons, links, inputs, forms, navigation | `references/interaction.md` |
+| Tooltips, popovers, menus, dialogs, sheets, toasts | `references/overlays.md` |
+| Radius, shadow borders, image outlines, press feedback | `references/surfaces.md` |
+| Elevation, borders, depth strategy, token roles | `references/interface-craft.md` |
+| Shadow scale, icon size, stroke, optical alignment | `references/depth-and-icons.md` |
+| Whether to animate, duration, easing, gestures | `references/motion.md` |
+| Empty, loading, error, partial, overflow, offline | `references/states.md` |
+| Tables, density, sticky columns, truncation | `references/data-display.md` |
+| Focus, keyboard, ARIA, live regions | `references/a11y-implementation.md` |
+| WCAG criteria and audit order | `references/accessibility.md` |
+| Labels, errors, empty-state copy | `references/writing.md` |
+| Hierarchy, emphasis, focal points | `references/composition.md` |
+| Memory, choice, attention, perception | `references/ux-laws.md` |
+| Signs that an interface was generated | `references/ai-tells.md` |
+| Print, packaging, signage, logos | `references/beyond-screen.md` |
+| **Guides** | |
+| How a web app, landing page, mobile app and desktop app differ | `references/product-types.md` |
+| Moving a design to another width, input, language or medium | `references/adaptation.md` |
+| Component API, pointer intent, drag, timers, library choice | `references/components.md` |
+| Implementing motion in CSS and JavaScript | `references/motion-build.md` |
+| Personality, special moments, sound, haptics | `references/delight.md` |
+| Layout shift, loading speed, input delay | `references/performance.md` |
+| iOS and Android conventions | `references/native-mobile.md` |
+| Principles of native mobile motion | `references/mobile-motion.md` |
+| SwiftUI patterns with measured springs | `references/mobile-patterns.md` |

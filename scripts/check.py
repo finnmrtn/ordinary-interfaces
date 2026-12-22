@@ -8,8 +8,13 @@ Checks:
   1. every script compiles
   2. RULE_INDEX.md matches the reference files it is generated from
   3. contrast.py still agrees with the two values WCAG margins hinge on
+  4. spacing.py keeps its threshold and its axis rule
+  5. every command has a gate, an end and a row in SKILL.md and README.md
+  6. every file, rule id and rule count the text points at exists
+  7. the skill depends on nothing outside its own folder
 """
 import py_compile
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -18,6 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SKILL = ROOT / "skills" / "ordinary-interfaces"
 FIX = "--fix" in sys.argv
 fails = []
+NOT_RULES = {"sans-serif"}
 
 
 def report(ok, label, detail=""):
@@ -115,6 +121,77 @@ try:
            "1 pair on a known axis" if "y-axis" not in out.stdout else "y-axis reported")
 finally:
     probe.unlink(missing_ok=True)
+
+print("\ncommands")
+MEASURE = {"scan", "rule", "contrast", "space"}
+skill_md = (SKILL / "SKILL.md").read_text()
+readme = (ROOT / "README.md").read_text()
+commands = {p.stem: p.read_text() for p in sorted((SKILL / "commands").glob("*.md"))}
+problems = []
+for name, text in commands.items():
+    front = text.split("---\n", 2)[1] if text.startswith("---\n") else ""
+    if not re.search(r"^description: ", front, re.M):
+        problems.append(f"{name}: no description")
+    if "`<skill>` is the folder" not in text:
+        problems.append(f"{name}: does not say what <skill> is")
+    if name not in MEASURE:
+        if "disable-model-invocation: true" not in front:
+            problems.append(f"{name}: a workflow must be user-invoked")
+        for part in ("**Gate.**", "**Done when**"):
+            if part not in text:
+                problems.append(f"{name}: no {part}")
+for label, text in (("SKILL.md", skill_md), ("README.md", readme)):
+    listed = set(re.findall(r"^\| `([a-z0-9]+)` \|", text, re.M))
+    if listed != set(commands):
+        problems.append(f"{label} table differs: {sorted(listed ^ set(commands))}")
+report(not problems, f"{len(commands)} commands complete and listed", "; ".join(problems))
+
+print("\nreferences")
+docs = [SKILL / "SKILL.md", *(SKILL / "commands").glob("*.md"), *(SKILL / "references").glob("*.md")]
+ids = {}
+for ref in (SKILL / "references").glob("*.md"):
+    for rid in re.findall(r"^## `([a-z0-9-]+)`", ref.read_text(), re.M):
+        ids.setdefault(rid, []).append(ref.name)
+problems = [f"{rid} defined in {where}" for rid, where in ids.items() if len(where) > 1]
+for doc in docs:
+    text, here = doc.read_text(), doc.relative_to(SKILL).as_posix()
+    for path in set(re.findall(r"(?:references|commands|examples|scripts)/[\w./-]+\.(?:md|py|swift)", text)):
+        if not (SKILL / path).is_file():
+            problems.append(f"{here}: no {path}")
+    for path in set(re.findall(r"`([a-z0-9-]+\.md)", text)):
+        if not (SKILL / "references" / path).is_file():
+            problems.append(f"{here}: no {path}")
+    for path in set(re.findall(r"`([A-Z]\w+\.swift)`", text)):
+        if not (SKILL / "examples" / "swiftui" / path).is_file():
+            problems.append(f"{here}: no {path}")
+    # `file.md → rule-id`, and a rule id alone in parentheses
+    for path, rid in re.findall(r"`([a-z0-9-]+\.md) → ([a-z0-9-]+)`", text):
+        if path not in ids.get(rid, []):
+            problems.append(f"{here}: {path} has no {rid}")
+    for group in re.findall(r"\((`[a-z0-9-]+`(?:,\s+`[a-z0-9-]+`)*)\)", text):
+        for rid in re.findall(r"`([a-z0-9]+(?:-[a-z0-9]+)+)`", group):
+            if rid not in ids and rid not in NOT_RULES:
+                problems.append(f"{here}: unknown rule {rid}")
+    if doc.parent.name == "commands":
+        for rid in re.findall(r"\| `([a-z0-9]+(?:-[a-z0-9]+)+)`", text):
+            if rid not in ids and rid not in NOT_RULES:
+                problems.append(f"{here}: unknown rule {rid}")
+for ref in SKILL.glob("references/*.md"):
+    text = ref.read_text()
+    said = re.search(r"^(\d+) rules", text, re.M)
+    real = len(re.findall(r"^## `", text, re.M))
+    if said and int(said[1]) != real:
+        problems.append(f"{ref.name} says {said[1]} rules, has {real}")
+for label, text in (("SKILL.md", skill_md), ("README.md", readme),
+                    ("plugin.json", (ROOT / ".claude-plugin/plugin.json").read_text())):
+    if f"{len(ids)} " not in text:
+        problems.append(f"{label} does not state {len(ids)} rules")
+report(not problems, "files, rule ids and counts resolve", "; ".join(problems))
+
+print("\nself-contained")
+OUTSIDE = r"\.claude/skills/|design-engineering|frontend-design|sad-paths|mobile-native|stageshow|ordinary-craft|paid course"
+problems = [f"{d.name}: {m}" for d in docs for m in set(re.findall(OUTSIDE, d.read_text()))]
+report(not problems, "no dependency on another skill or an install path", "; ".join(problems))
 
 print()
 if fails:

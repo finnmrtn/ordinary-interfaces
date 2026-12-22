@@ -1,11 +1,12 @@
 ---
-name: rule
 description: 'Looks up a rule from ordinary-interfaces by id or topic and reports the value, its evidence grade, where it stops applying, and the reference file it lives in. Use to check a single number without loading the whole skill.'
 argument-hint: '[rule-id or topic]'
-allowed-tools: Read Glob Grep
+allowed-tools: Read Glob Grep Bash(python3 *)
 ---
 
 # Look up a rule
+
+`<skill>` is the folder that holds SKILL.md. Installed as a plugin, that is `${CLAUDE_PLUGIN_ROOT}/skills/ordinary-interfaces`.
 
 Looking for: `$ARGUMENTS`.
 

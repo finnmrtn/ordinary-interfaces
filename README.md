@@ -1,9 +1,7 @@
 # Ordinary Interfaces
 
-202 UI rules with hard numbers, each graded by how well it is actually evidenced.
-An agent skill for the thousand small decisions underneath a screen: contrast,
-type, spacing, hit areas, component states, motion, surfaces, icons, empty and
-error states, and the words in the interface.
+One skill for interface work. 211 rules with exact numbers, each graded by how well
+it is evidenced, plus 18 commands that build, refine and check a screen.
 
 ## Install
 
@@ -19,45 +17,65 @@ Works in Claude Code, Codex, Opencode and other agents. As a Claude Code plugin:
 ```
 
 Or by hand. Copy `skills/ordinary-interfaces/` into `.claude/skills/` for one
-project, `~/.claude/skills/` for every project.
+project, or into `~/.claude/skills/` for all of them.
 
 ## Commands
 
-The skill loads itself when a task calls for it. These seven run a specific part of
-it on demand, so you can reach for one step without pulling in the whole thing.
+The skill loads itself when a task calls for it. A command runs one job.
 
-All seven are prefixed `/ordinary-interfaces:`, so the first is
-`/ordinary-interfaces:scan`.
-
-| | Does | Takes |
-|---|---|---|
-| `scan` | Reads what your codebase already decided about tokens, scales, colour notation and motion, so a review adopts your system instead of overwriting it | `[path]` |
-| `a11y` | The seven floors only: contrast, colour, hit areas, alt text, focus, motion, reflow. Pass, fail or unverified, and one verdict | `[file or path]` |
-| `review` | Full review, ordered critical to low, every finding with a rule id, a measured value and the fix | `[file, component, screenshot]` |
-| `build` | The workflow for building: adopt the system, let the floors constrain the space, greyscale first, hardest state first | `[what you are building]` |
-| `contrast` | Measures a colour pair against WCAG; `--fix` returns the nearest passing foreground | `<fg> <bg> [--fix]` |
-| `space` | Measures padding against the gap it contains, and reports the spacing scale actually in use | `[path]` or `[padding] [gap]` |
-| `rule` | One rule by id or topic: the value, its evidence grade, and where it stops applying | `[rule-id or topic]` |
-
-Outside Claude Code the bare names work too, `/review` and `/contrast`,
-unless something else already owns them.
-
-Each is its own skill under `skills/`, so `npx skills add` can install one on its
-own:
-
-```bash
-npx skills add finnmrtn/ordinary-interfaces --skill a11y
+```text
+/ordinary-interfaces review src/Checkout.tsx
 ```
 
-The three workflows, `a11y`, `review` and `build`, carry
-`disable-model-invocation: true` and run only when you type them, because a
-review is something a person starts.
+Installed as a plugin, each is also a command of its own:
+`/ordinary-interfaces:review src/Checkout.tsx`.
 
-The four utilities, `scan`, `contrast`, `space` and `rule`, are also
-available to the agent on its own. They were locked until 2.0.0, which meant a
-single contrast check loaded the whole skill when a 33-line command next to it
-would have done. They produce a measurement rather than an opinion, so there is
-nothing to be gained by making you ask for them by hand.
+**Measure**
+
+| | Does |
+|---|---|
+| `scan` | Reads the tokens, scales and motion values the project already uses |
+| `rule` | Looks up one rule: the value, its grade, and where it stops applying |
+| `contrast` | Measures a colour pair, and finds the nearest one that passes |
+| `space` | Measures padding against the gap it contains |
+
+**Make**
+
+| | Does |
+|---|---|
+| `explore` | Builds a few different directions behind a switcher, until you pick one |
+| `build` | Builds a screen or component, hardest state first |
+| `adapt` | Moves a design to another width, input, language or platform |
+| `mobile` | Builds or specifies one native iOS interaction in SwiftUI |
+
+**Refine**
+
+| | Does |
+|---|---|
+| `type` | Fixes scale, line length, wrapping and numerals |
+| `color` | Fixes palette, tokens, dark mode and contrast |
+| `motion` | Decides whether something moves, then builds, fixes or removes it |
+| `states` | Finds the missing states, stresses the content, fills the gaps |
+| `copy` | Rewrites labels, errors, confirmations and empty states |
+| `polish` | Removes what is not needed, then fixes the last small things |
+
+**Check**
+
+| | Does |
+|---|---|
+| `review` | Full review, worst first, every finding measured |
+| `a11y` | The seven accessibility gates: pass, fail or unverified |
+| `ship` | Pre-launch sweep with one verdict |
+
+**Keep**
+
+| | Does |
+|---|---|
+| `taste` | Turns your corrections into written rules for the next session |
+
+Each workflow starts with a gate that can stop it, says when it is done, and says
+what it could not verify. `motion` often ends by deleting code. That is a good
+result.
 
 ## Why use it?
 
@@ -79,8 +97,7 @@ not "this differs from my reference."
 Ordinary is the goal, and it is not the same as generic. An ordinary interface is
 unremarkable *in use*. It behaves the way people expect, its hit areas are where
 fingers go, its errors appear where the user is looking. Where an interface
-should be distinctive, that judgement is yours. This makes sure everything
-underneath it is right.
+should be distinctive, that judgement is yours, and `taste` writes it down.
 
 ## Reference
 
@@ -107,11 +124,19 @@ underneath it is right.
 Every id is listed one line each in
 [RULE_INDEX.md](skills/ordinary-interfaces/RULE_INDEX.md).
 
-One more skill ships here and is not part of that count:
-**[beyond-screen](skills/beyond-screen/SKILL.md)**, 9 rules on print, packaging,
-logo and photography. It was an appendix inside the main skill until 2.0.0.
-Nothing in the UI rules depends on it, and a print question is not a UI
-question, so it loads only when the work leaves the screen.
+- **[beyond-screen](skills/ordinary-interfaces/references/beyond-screen.md)**: 9 rules. Print, packaging, signage and logos.
+
+Next to the rules are guides, which hold judgement and not thresholds:
+[product types](skills/ordinary-interfaces/references/product-types.md),
+[adaptation](skills/ordinary-interfaces/references/adaptation.md),
+[components](skills/ordinary-interfaces/references/components.md),
+[building motion](skills/ordinary-interfaces/references/motion-build.md),
+[delight](skills/ordinary-interfaces/references/delight.md),
+[performance](skills/ordinary-interfaces/references/performance.md),
+[native mobile](skills/ordinary-interfaces/references/native-mobile.md),
+[mobile motion](skills/ordinary-interfaces/references/mobile-motion.md) and
+[SwiftUI patterns](skills/ordinary-interfaces/references/mobile-patterns.md), with ten
+[SwiftUI examples](skills/ordinary-interfaces/examples/swiftui).
 
 ## Scripts
 
@@ -143,4 +168,5 @@ pull requests.
 
 ## Licence
 
-[MIT](LICENSE), © 2026 Board-ly.
+[MIT](LICENSE), © 2026 Board-ly. Some rules adapt MIT licensed work by Emil Kowalski
+and Jakub Krehel, see [NOTICE](skills/ordinary-interfaces/NOTICE.md).

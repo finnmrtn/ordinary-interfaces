@@ -246,4 +246,5 @@ third outcome, retry only the failures), **confidence**, **ungrounded**,
 **refusal**, **awaiting approval** (blocked on the human, rendering it as a
 spinner is why approvals sit for hours), and **regeneration ≠ retry**.
 
-Full treatment in the `sad-paths` skill. This file does not duplicate it.
+The approval state needs the most care: show the actual diff, recipient or amount
+that is about to be used, and say that the system is waiting for the person.

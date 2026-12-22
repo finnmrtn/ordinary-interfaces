@@ -1,6 +1,6 @@
 # Cognition & Behaviour
 
-19 rules. These are the most quoted and worst quoted findings in design. The
+20 rules. These are the most quoted and worst quoted findings in design. The
 evidence grade matters more here than anywhere else in the skill, and several
 widely repeated figures are marked below as unsupported rather than dropped,
 knowing a number is fake is more useful than never having heard it.

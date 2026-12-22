@@ -1,6 +1,6 @@
 # Data Display
 
-9 rules on tables and dense data. Charts are `dataviz`'s subject, not this
+9 rules on tables and dense data. Charts are a different subject from this
 file's, and the one chart rule here stays in `composition.md`. What is covered
 is the table: its chrome, its alignment, how much of it fits, and what it looks
 like while it has nothing to show.

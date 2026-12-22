@@ -1,6 +1,6 @@
 # Hierarchy & Emphasis
 
-8 rules on directing attention within a screen. `optical-center` and
+9 rules on directing attention within a screen. `optical-center` and
 `center-bias` moved to `ux-laws.md`, where the perceptual findings live.
 
 ---

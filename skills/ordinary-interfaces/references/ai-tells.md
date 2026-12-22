@@ -181,7 +181,8 @@ together, see `spacing-layout.md → align-to-shared-edges`.
 **Where it doesn't.** Short display text, an empty state, a dialog's single
 message, a hero headline of a few words, centres well and conventionally. Marketing
 pages legitimately centre far more than product UI, and that judgement belongs
-to `frontend-design`, not here.
+to
+`product-types.md`, not here.
 
 **The fix.** `text-alignment` for the measure, `align-to-shared-edges` for the
 layout, `ux-laws.md → optical-center` for the fact that geometric centre and
@@ -329,6 +330,5 @@ data has no states to handle, and pushing them into it is wrong. The states
 belong at the boundary where the data is fetched.
 
 **The fix.** `states.md → state-ledger` for the enumeration, and the whole of
-`states.md` for the individual states. **`sad-paths` owns the workflow and
-ships a scanner for exactly this cue**, so run that rather than grepping by hand
-when it is available.
+`states.md` for the individual states. The
+`states` command runs both as one workflow.

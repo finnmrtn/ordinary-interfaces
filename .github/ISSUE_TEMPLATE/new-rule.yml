@@ -6,9 +6,9 @@ body:
     attributes:
       value: >
         This set holds **checkable constraints**: values, thresholds, and their
-        exemptions. Aesthetic direction belongs elsewhere. If your rule cannot be
+        exemptions. Aesthetic direction is not a rule. If your rule cannot be
         written as a number or a binary check, it probably belongs in a design
-        skill that owns taste.
+        guide, not in a rule.
   - type: input
     id: ruling
     attributes:

@@ -1,11 +1,14 @@
 {
   "name": "board-ly",
-  "owner": { "name": "Board-ly", "url": "https://github.com/finnmrtn" },
+  "owner": {
+    "name": "Board-ly",
+    "url": "https://github.com/finnmrtn"
+  },
   "plugins": [
     {
       "name": "ordinary-interfaces",
       "source": "./",
-      "description": "202 evidence-graded UI rules with hard numbers, for building and auditing interfaces."
+      "description": "One skill for building, refining and reviewing interfaces: 211 evidence-graded UI rules, guides and 18 commands."
     }
   ]
 }

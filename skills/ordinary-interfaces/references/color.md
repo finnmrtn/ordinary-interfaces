@@ -240,7 +240,7 @@ lightness: equal numeric steps read as bunched at the top.
 
 **Where it doesn't.** Nothing here is eyeball-able reliably. Use a color library.
 For a new system `oklch()` is the best default because its numbers behave the way
-these four rules describe, but read `match-the-project` in `SKILL.md` before
+these four rules describe, but read "Which value wins" in `SKILL.md` before
 introducing a second notation into a codebase that already has one.
 
 ---

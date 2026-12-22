@@ -46,35 +46,34 @@ identification · 3.3.1 error identification · 3.3.2 labels or instructions ·
 ## Code-level checks (reviewing markup, JSX, or components)
 
 The rules above are design constraints. These are the failures that only show up
-in code, ordered by severity. Source: the Rams review protocol in
-`design-engineering`.
+in code, ordered by severity.
 
 **Critical: must fix:**
 
 | Check | SC | Look for |
 |---|---|---|
-| Image without alt | 1.1.1 | `<img>` with no `alt` attribute |
-| Icon-only button with no name | **4.1.2** | `<button>` containing only an SVG, no `aria-label` |
-| Input without a label | 1.3.1 | `<input>`/`<select>`/`<textarea>` with no label or `aria-label` |
-| Non-semantic click target | **2.1.1** | `<div onClick>` with no `role`, `tabIndex`, or `onKeyDown` |
+| Image without alt | 1.1.1 | an `<img>` that omits `alt`; decorative ones need `alt=""` |
+| Icon-only button with no name | **4.1.2** | a `<button>` whose only child is an icon, with no accessible name |
+| Input without a label | 1.3.1 | form fields with neither a `<label>` nor an ARIA name |
+| Non-semantic click target | **2.1.1** | click handlers on a `<div>` or `<span>`; use a `<button>` |
 | Link without href | **2.1.1** | `<a>` driven only by `onClick`, not keyboard reachable, not in the links list |
 
 **Serious:**
 
 | Check | SC | Look for |
 |---|---|---|
-| Focus outline removed | **2.4.7** | `outline: none` with no visible replacement |
-| Missing keyboard handler | 2.1.1 | interactive `onClick` with no `onKeyDown` |
-| Color-only information | 1.4.1 | status or error carried by color alone |
+| Focus outline removed | **2.4.7** | `outline: none` or `outline-none` where no `:focus-visible` style follows |
+| Missing keyboard handler | 2.1.1 | a custom control that answers the pointer but not Enter, Space or arrows |
+| Color-only information | 1.4.1 | a status dot, border or text colour with no word or icon beside it |
 | Touch target under 44×44 | 2.5.5 | see the note below |
 
 **Moderate:**
 
 | Check | SC | Look for |
 |---|---|---|
-| Skipped heading level | 1.3.1 | `h1` → `h3` |
+| Skipped heading level | 1.3.1 | an `h3` with no `h2` above it |
 | Positive `tabIndex` | **2.4.3** | `tabIndex > 0`, overrides natural order and is almost always a bug |
-| Role missing required attributes | 4.1.2 | `role="button"` without `tabIndex="0"` |
+| Role missing required attributes | 4.1.2 | a role whose states or focusability were never added |
 
 **A note on the 44×44 line.** SC 2.5.5 is **AAA**; the AA floor is 24×24
 (SC 2.5.8). Treating 44×44 as a "serious" finding is a stricter house standard

@@ -8,46 +8,50 @@ UI.
 
 ## `surface-elevation`: Layering Should Whisper · high
 
-> You should barely notice the system working.
+> A layer should be felt as closer, not seen as a different colour.
 
-**Numbers.** In dark mode, each elevation step is **a few percentage points**
-lighter, invisible in isolation, legible when stacked.
+**Numbers.** In dark mode, raise lightness by **2 to 4 points per level** and stop
+after four or five levels `[convention]`. Side by side the step is just visible. In
+use nobody could name it.
 
-| Element | Treatment |
-|---|---|
-| Sidebars | same background as the canvas, separated by a border |
-| Dropdowns | one level above their parent |
-| Inputs | slightly **darker** than their surroundings |
+| Element | Level | Because |
+|---|---|---|
+| Sidebar | same as the page, with a dividing line | a second colour turns one page into two |
+| Menu, popover | one above whatever opened it | on the same level it merges with the surface below |
+| Text field | a little below its surroundings | it holds something, so it reads as recessed (`raised-vs-inset`) |
 
-**Why each one.** A sidebar in a different color fragments the visual space into
-two competing regions rather than one page with a division. A dropdown at the
-same level as its parent blends into it and stops reading as a layer. Inputs are
-*inset*, recessed things are darker, which is the same physics as
-`raised-vs-inset`.
+**Why it holds.** Shadows need light to block, and a dark surface has little of it.
+Lightness takes over the job. Hue should stay the same at every level, or the layers
+look like parts from different products.
 
-**Keep one hue across surfaces and shift only lightness.** Different hues per
-surface is the fastest way to make a system look accidental.
-
-**Where it doesn't.** Dramatic surface jumps are as much a failure as no
-hierarchy. Elevation is a whisper; if you can name the step while using the
-product, it is too loud.
+**Where it doesn't.** A light theme can keep every surface white and separate them
+with shadow. A modal over a dimmed page needs no extra step, because the dimming
+already separates it.
 
 ---
 
 ## `border-discipline`: Findable, Not Visible · high
 
-> If borders are the first thing you see, they are too strong.
+> Someone looking for the edge should find it. Nobody else should notice it.
 
-**In code.** Use **low-opacity `rgba` over solid hex.** A solid border carries
-the same weight onto every surface it lands on, while a translucent one adapts.
-Build a progression: standard separation → softer separation → emphasis → focus
-ring.
+**In code.** Take the border from the text colour at low alpha, not from a fixed
+grey, so it works on every surface it meets:
 
-**The test:** blur your eyes. Hierarchy should still be perceptible and nothing
-should jump out. (The same squint test verifies grouping, `proximity`.)
+```css
+--border:        color-mix(in oklch, currentColor 10%, transparent);
+--border-soft:   color-mix(in oklch, currentColor 6%, transparent);
+--border-strong: color-mix(in oklch, currentColor 20%, transparent);
+```
 
-Avoid harsh borders and thick decorative ones. Where a border exists only for
-depth, `surfaces.md → shadow-as-border` replaces it.
+Three strengths and a separate focus ring cover a product UI. Form controls are the
+exception: where the border is what identifies the control, it needs 3:1
+(SC 1.4.11) `[spec]`.
+
+**The test:** squint, or blur a screenshot by a few pixels. The groups should still
+be there and the lines should not. (The same test checks `proximity`.)
+
+Where a border exists only to suggest depth, `surfaces.md → shadow-as-border`
+replaces it.
 
 **A sub-pixel hairline is a device question, not a style one.** At
 `devicePixelRatio: 1` a `0.5px` border rounds up to `1px` or disappears
@@ -59,44 +63,59 @@ in `data-display.md → table-chrome`, where hairlines carry the most weight.
 
 ## `depth-strategy`: Pick One · high
 
-| Strategy | Reads as | Suits |
+> Choose one way to say "this is on top" and use it everywhere.
+
+| Way | Good for | Cost |
 |---|---|---|
-| Borders only | clean, technical | dense tools |
-| Subtle shadows | soft lift | approachable products |
-| Layered shadows | premium, dimensional | marketing, consumer |
-| Surface color shifts | tints carry hierarchy | dark-mode apps |
+| Lines | tables, editors, admin tools | too many lines become a grid of boxes |
+| Shadow | light themes, cards, menus | nearly invisible on dark |
+| Surface lightness | dark themes | needs a planned scale |
 
-**Do not mix.** Mixed depth strategies are among the clearest signals that a UI
-was assembled rather than designed, each individual choice is defensible and the
-result is incoherent.
+A product may use lines for structure and one other way for depth. It should not have
+some cards with a line, some with a shadow and some with a tint, because then the
+difference looks as if it means something and does not.
 
-Also avoid: dramatic drop shadows, pure white cards on colored backgrounds, and
-large radius on small elements (`corner-radius-tone` caps it at 50% of the
-shortest dimension).
+**Why it holds.** People read a repeated treatment as a rule. Three treatments for
+one meaning teach them that the treatment means nothing.
+
+**Where it doesn't.** Light and dark themes can differ, since shadows stop working
+on dark. That is one strategy per theme, mapped through the same token.
+
+Keep the radius in proportion to the element (`corner-radius-tone` caps it at half of
+the shorter side).
 
 ---
 
 ## `token-architecture`: The Roles a Product UI Actually Needs · high
 
-> Every color traces to a primitive. No literal hex in a component.
+> Components ask for a role. Only the theme knows the value.
 
 **The roles**, extending `color.md → color-naming`:
 
-- **Foreground:** primary, secondary, tertiary, muted: **four levels minimum**.
-- **Background:** the elevation scale.
-- **Border:** the progression scale.
-- **Brand:** **one** accent. Multiple accents dilute focus.
-- **Semantic:** destructive, warning, success.
-- **Control tokens:** dedicated tokens for control background, control border and focus state. **Do not reuse surface tokens for interactive elements.** They will diverge, and the divergence will arrive as a bug.
+| Group | Roles |
+|---|---|
+| Text | default, secondary, disabled, on-accent |
+| Surface | page, raised, overlay, recessed |
+| Line | soft, default, strong |
+| Accent | one, with its hover and pressed steps |
+| Status | danger, warning, success, info |
+| Control | background, line, focus ring |
 
-**Spacing tokens by context, not only by number:** micro (icon gaps), component
-(inside buttons and cards), section (between groups), major (between areas).
-Random values signal no system.
+**Keep control tokens separate from surface tokens**, even when they hold the same
+value today. The first time inputs need more contrast than cards, a shared token
+forces a change to both.
 
-**Naming.** Token names should sound like they belong to **this** product
-(`--ink`, `--parchment`) rather than to any project (`--gray-700`,
-`--surface-2`). **The test:** read your variable names aloud. Do they name this
-product, or every product?
+**Spacing needs the same treatment.** Name the few distances the product uses by
+where they go: inside a control, inside a group, between groups, between sections.
+
+**Why it holds.** A role can be re-pointed for dark mode, a brand or a contrast
+setting without touching a component. A raw value has to be found and judged one use
+at a time.
+
+**The test:** switch the theme. Whatever does not change is a hard-coded value.
+
+**Where it doesn't.** Charts, illustrations and brand marks may use primitives
+directly. A role used exactly once is just a longer name for a value.
 
 ---
 
@@ -151,16 +170,12 @@ defaults rather than choices:
 3. **Broadsheet layout.** Hairline rules, zero radius, dense newspaper columns.
 4. **Violet-to-blue gradient with glass.** A gradient from roughly `#6366F1` to `#A855F7`, translucent blurred cards, a radial glow behind a centred hero. The most generated-looking of the four, because the gradient, the glass and the glow arrive together as one preset.
 
-**Where a brief specifies a direction, follow it exactly, the brief's own words
-always win, including when it asks for one of these.** Where the brief leaves an
-axis free, do not spend that freedom on a default.
+**When the user asks for one of these, build it.** Their direction decides. The rule
+is about the parts nobody specified.
 
-**The swap test:** replace each choice with the most common alternative. Anything
-that would not meaningfully change the result is a place you defaulted.
+**The test:** for each visible choice, finish the sentence "this and not the usual
+one, because...". A choice with no ending was a default. Pick the two or three that
+matter most and decide them from the subject: its material, its vocabulary, its
+audience. Leave the rest plain, because plain is a decision too.
 
-**And then remove one thing.** Spend boldness in one place; let the signature
-element be the memorable one and keep everything around it quiet.
-
-Arriving at a non-default direction (domain exploration, the signature test) is
-`design-engineering` and `frontend-design`. This rule is only the recognition
-step.
+Trying out directions is `commands/explore.md`.

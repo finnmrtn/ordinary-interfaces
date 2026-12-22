@@ -1,18 +1,19 @@
 ---
-name: space
 description: 'Measures spacing against padding-gap-ratio, 8pt-grid and 4pt-system: whether a container''s padding exceeds the gap between its children, which spacing steps the project actually uses, and which fall off the scale. Takes a path to scan or one padding/gap pair to check. Use when deciding how much padding a container needs, when a layout reads as a flat list of boxes, or when a spacing scale needs auditing.'
 argument-hint: '[path] or [padding] [gap]'
-allowed-tools: Bash Read Glob Grep
+allowed-tools: Read Glob Grep Bash(python3 *)
 ---
 
 # Space
+
+`<skill>` is the folder that holds SKILL.md. Installed as a plugin, that is `${CLAUDE_PLUGIN_ROOT}/skills/ordinary-interfaces`.
 
 Target: `$ARGUMENTS`. A path scans it; two numbers check that one pair. If
 empty, scan the working directory.
 
 ```bash
-python3 .claude/skills/ordinary-interfaces/scripts/spacing.py .
-python3 .claude/skills/ordinary-interfaces/scripts/spacing.py --pair 16 24
+python3 "<skill>/scripts/spacing.py" .
+python3 "<skill>/scripts/spacing.py" --pair 16 24
 ```
 
 ## What it decides, and what it cannot

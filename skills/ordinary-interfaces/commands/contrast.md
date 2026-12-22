@@ -1,18 +1,19 @@
 ---
-name: contrast
 description: 'Measures a colour pair against WCAG 2.2 and reports the ratio with pass or fail for normal text, large text and UI components. With --fix it walks the foreground to the nearest passing value while keeping the hue. Use instead of estimating whether a pair passes.'
 argument-hint: '<foreground> <background> [--fix]'
-allowed-tools: Bash
+allowed-tools: Read Glob Grep Bash(python3 *)
 ---
 
 # Contrast
 
+`<skill>` is the folder that holds SKILL.md. Installed as a plugin, that is `${CLAUDE_PLUGIN_ROOT}/skills/ordinary-interfaces`.
+
 ```bash
-python3 .claude/skills/ordinary-interfaces/scripts/contrast.py $ARGUMENTS
+python3 "<skill>/scripts/contrast.py" "<foreground>" "<background>"   # add --fix for the nearest pass
 ```
 
-Installed as a plugin, the script is at
-`${CLAUDE_PLUGIN_ROOT}/skills/ordinary-interfaces/scripts/contrast.py`.
+Take the two colours from `$ARGUMENTS` and keep the quotes. Without them the shell
+reads `#777` as a comment.
 
 The script is dependency-free and read-only. It reports the ratio and pass or
 fail for normal text, large text and UI components; `--fix` returns the nearest
