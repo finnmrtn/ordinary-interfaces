@@ -25,13 +25,13 @@ One large skill is now 31 small ones, and a router that finds the right one.
 
 ### Added
 
-- **`ordinary-data-viz`,** for single charts, with five worked examples and
+- **`ordinary-data-viz`,** for single charts, with four worked examples and
   `check-chart.mjs`, which measures collisions, small text, contrast and clipping at
-  desktop and phone width. It draws two sizes: a calm card in the style of shadcn/ui,
-  and a coloured widget tile for one glance. It was trained over eight rounds with fresh
-  agents. In blind pairs against the same briefs without the skill, the last round won
-  10 of 16 with cards and 4 of 6 with tiles. An earlier, louder look won 15 of 16 and was
-  dropped on purpose. The judge was an AI model, not people.
+  desktop and phone width. It draws a calm card in the style of shadcn/ui: the finding,
+  one main value with what it means, one picture, one quiet line. It was trained over
+  nine rounds with fresh agents. In blind pairs against the same briefs without the skill,
+  the last round won 11 of 16. An earlier, louder look won 15 of 16 and was dropped on
+  purpose. The judge was an AI model, not people.
 - **`ordinary`,** which takes a request in plain words and starts one skill.
 - **Twelve surface skills:** `dashboard`, `data-table`, `navigation`, `mobile-home`,
   `onboarding`, `forms`, `settings`, `landing-page`, `pricing`, `search`, `dialog`

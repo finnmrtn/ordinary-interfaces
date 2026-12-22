@@ -39,7 +39,7 @@ to `/ordinary-data-viz`.
 | | |
 |---|---|
 | `ordinary-dashboard` | Overview pages and metrics |
-| `ordinary-data-viz` | One chart that makes its point, as a card or a widget |
+| `ordinary-data-viz` | One chart that makes its point, on a phone too |
 | `ordinary-data-table` | Tables, admin lists, bulk actions |
 | `ordinary-navigation` | Structure, sidebars, tab bars, finding things |
 | `ordinary-mobile-home` | The first screen of a phone app |

@@ -35,30 +35,35 @@ Open the closest and start from its code: look, tokens and behaviour.
 | `ranked-bars.html` | a real table as the chart, the old value as a thin mark |
 | `gap.html` | a difference drawn directly, missing and running periods |
 | `distribution.html` | a spread in fine steps, and the one group that matters |
-| `glance.html` | six widget tiles: level, range, day, race, count, direction |
+
+## Order the card
+
+1. **Title:** the finding. Under it, only unit and period.
+2. **One main value,** clearly the biggest text, after its short name. Beside it, what it
+   means: "+300 ahead", "5 of 7 short", or what to do: "Order today".
+3. **One picture.** Choose it from the question: how full, in range, what comes, ahead or
+   behind. It repeats no words, and carries only the labels it cannot be read without.
+4. **One muted line** for the caveat.
 
 ## Give it a look
 
 **In a project,** use its tokens. With shadcn/ui, use its `Card`, its `ChartContainer` and
 `--chart-1` to `--chart-5`.
 
-**Without one,** decide how long people look. To read it: the calm card, light and dark.
+**Without one,** build the calm card, light and dark.
 
 - **One card:** 1px border, radius 12px, hardly any shadow.
-- **One sans,** three sizes: title 18px semibold, line 14px muted, labels 12px.
+- **One sans,** title 18px semibold, main value 30px, line 14px muted, labels 12px.
 - **Neutral marks, and colour for what the title names,** on its mark, value and name. One
   thing: `--chart-1`. A second, such as the loser: `--chart-2`, never a darker grey.
 - **Thin structure:** three or four horizontal lines in the border colour. No axis line
   except zero, no ticks, no frame.
 - **Soft marks:** bars with 4px corners, all one thickness. Story line 2.5px, others 1.5px.
 
-**One second, on a widget, watch or tile:** the coloured tile of `glance.html`. The tile
-is the plot, the ground belongs to the subject. Read "At a glance" in `references/cases.md`.
-
 ## Say what the bold version hides
 
 Find what a sceptic would hold against it, and put it at the spot or in the
-footer: one line in medium weight, one muted.
+muted line.
 
 | If you | Then also say |
 |---|---|
@@ -73,7 +78,6 @@ footer: one line in medium weight, one muted.
 
 ## Words
 
-- **Title** is the finding. **The line under it** is only unit and period.
 - **Say each number once,** rounded.
 - **Label the thing itself,** not a legend.
 - **A note sits within 12px of its mark.** Causes only if you were given them.

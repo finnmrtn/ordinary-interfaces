@@ -9,13 +9,15 @@ body{margin:0;padding:16px;background:var(--background);color:var(--foreground);
 figure{margin:0 auto;max-width:760px;box-sizing:border-box;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:24px;box-shadow:0 1px 2px #0000000d}
 h2{margin:0;font-size:18px;line-height:1.3;font-weight:600;letter-spacing:-.015em;text-wrap:balance}
 p{margin:4px 0 0;color:var(--muted-foreground);text-wrap:pretty}
-figcaption{margin-top:20px;color:var(--muted-foreground)}figcaption b{display:block;color:var(--foreground);font-weight:500}
+dl{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;margin:20px 0 0}dt{color:var(--muted-foreground)}dd{margin:0;font-weight:500}dt+dd{font-size:30px;line-height:1.2;font-weight:600;letter-spacing:-.025em}dd+dd{margin-inline-start:auto}
+figcaption{margin-top:20px;color:var(--muted-foreground)}
 svg{display:block;width:100%;margin-top:24px;overflow:visible}text{fill:var(--muted-foreground);font-size:12px}.v{fill:var(--foreground);font-weight:500}.lead{fill:var(--chart-1);font-weight:600}
-@media(max-width:480px){figure{padding:20px 16px}}
+@media(max-width:480px){figure{padding:20px 16px}dd+dd{margin:0;width:100%}}
 </style></head><body><figure>
 <h2>Two weeks caused most of the donor shortage</h2><p>Donors above or below the 1,000 needed each week</p>
+<dl><dt>Donors short</dt><dd>310</dd><dd>280 of them in weeks 6 and 7</dd></dl>
 <svg id="c" role="img" aria-label="Weekly donors against need. Weeks 1 to 4: plus 22, minus 14, plus 31, minus 26. Week 5 was not counted. Weeks 6 and 7: minus 148 and minus 132. Weeks 8 and 9: minus 35 and minus 8. Week 10 is still running."></svg>
-<figcaption><b>310 donors short, 280 of them in weeks 6 and 7</b>That is 4% of what the eight counted weeks needed.</figcaption>
+<figcaption>The shortage is 4% of what the eight counted weeks needed.</figcaption>
 </figure>
 <script>{
 const d=[22,-14,31,-26,null,-148,-132,-35,-8,'now'],worst=-100,svg=document.getElementById('c'),s=v=>(v<0?'−':'+')+Math.abs(v);

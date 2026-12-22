@@ -61,22 +61,6 @@ A guide, not rules. Open the part you need.
 - **Marks reach 3:1** against the ground if they carry meaning. Text in a mark's colour
   needs 4.5:1, so it is often a darker version.
 
-## At a glance
-
-For a widget, a watch or a tile that gets one second. Start from `examples/glance.html`.
-
-- **One number is clearly the biggest,** about 1.6 times all other text: the one that was
-  asked for. The second fact says what it means for me: "+300 m", "5 of 7 short".
-- **If something must be done, that is the second fact:** "Order today". Count the days
-  it takes, not only the limit.
-- **Pick the scene from the question:** how full is a level, in range is an arc, what
-  comes is a curve with a dot at *now*, ahead or behind is a race with your usual self.
-- **The ground belongs to the subject:** one deep hue in a soft gradient. Names and units
-  in its pale tint, values in white.
-- **Light only on *now*:** one glow, one bright mark. Limits are a dotted line with a name.
-- **The mark sits where the number says.** A round end or a wave must not add to it.
-- **Text** is 15px or more, and never on a mark that moves.
-
 ## Building it
 
 - **HTML for bars.** Rows in a real `<table>` or list wrap, resize and are read aloud.

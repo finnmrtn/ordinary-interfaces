@@ -8,13 +8,15 @@ body{margin:0;padding:16px;background:var(--background);color:var(--foreground);
 figure{margin:0 auto;max-width:760px;box-sizing:border-box;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:24px;box-shadow:0 1px 2px #0000000d}
 h2{margin:0;font-size:18px;line-height:1.3;font-weight:600;letter-spacing:-.015em;text-wrap:balance}
 p{margin:4px 0 0;color:var(--muted-foreground);text-wrap:pretty}
-figcaption{margin-top:20px;color:var(--muted-foreground)}figcaption b{display:block;color:var(--foreground);font-weight:500}
+dl{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;margin:20px 0 0}dt{color:var(--muted-foreground)}dd{margin:0;font-weight:500}dt+dd{font-size:30px;line-height:1.2;font-weight:600;letter-spacing:-.025em}dd+dd{margin-inline-start:auto}
+figcaption{margin-top:20px;color:var(--muted-foreground)}
 svg{display:block;width:100%;margin-top:24px;overflow:visible}text{fill:var(--muted-foreground);font-size:12px}.v{fill:var(--foreground);font-weight:500}.lead{fill:var(--chart-1);font-weight:600}
-@media(max-width:480px){figure{padding:20px 16px}}
+@media(max-width:480px){figure{padding:20px 16px}dd+dd{margin:0;width:100%}}
 </style></head><body><figure>
 <h2>Most trains are nearly on time, but 6 in 100 are half an hour late</h2><p>Share of trains by delay, in steps of 2 minutes</p>
+<dl><dt>Half an hour late</dt><dd>6%</dd><dd>Median delay about 3 min</dd></dl>
 <svg id="c" role="img" aria-label="Delay of trains. 64 percent are under 4 minutes late, 30 percent 4 to 14 minutes, none between 14 and 28, and 6 percent 28 to 34 minutes. The median is about 3 minutes."></svg>
-<figcaption><b>Nothing in between: no train was 14 to 28 minutes late</b>The median delay is about 3 minutes.</figcaption>
+<figcaption>No train was 14 to 28 minutes late.</figcaption>
 </figure>
 <script>{
 const bins=[38,26,15,8,4,2,1,0,0,0,0,0,0,0,2,3,1],step=2,hot=14,svg=document.getElementById('c');
