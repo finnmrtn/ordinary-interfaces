@@ -11,34 +11,36 @@ set:
 
 ## [3.0.0] / 2026-12-22
 
-Everything is one skill now. It builds and refines as well as reviews.
+One large skill is now 30 small ones, and a router that finds the right one.
 
 ### Changed
 
-- **The seven command skills and `beyond-screen` moved into the main skill.** Run
-  `/ordinary-interfaces review` where you ran `/review`. As a plugin,
-  `/ordinary-interfaces:review` works as before. `npx skills add ... --skill a11y`
-  no longer does, which is why this is a major version.
-- **`review` reviews uncommitted changes** when it gets no target, and gives a
-  verdict first.
+- **The `ordinary-interfaces` skill is gone.** Its rules moved to the skill that owns
+  each topic: overlays to `ordinary-dialog`, motion to `ordinary-motion`. The ids are
+  the same, and `ordinary-rule` finds them all.
+- **Every skill starts with `ordinary-`,** so `/ordinary` lists them, and `review` no
+  longer collides with other tools. `/review` is now `/ordinary-review`.
 - **`surface-elevation`, `border-discipline`, `depth-strategy`,
   `token-architecture` and `default-tells` are rewritten.** The ids are the same.
 
 ### Added
 
-- **Eleven commands:** `explore`, `adapt`, `mobile`, `type`, `color`, `motion`,
-  `states`, `copy`, `polish`, `ship` and `taste`. Each starts with a gate that can
-  end it, and says when it is done.
+- **`ordinary`,** which takes a request in plain words and starts one skill.
+- **Twelve surface skills:** `dashboard`, `data-table`, `navigation`, `mobile-home`,
+  `onboarding`, `forms`, `settings`, `landing-page`, `pricing`, `search`, `dialog`
+  and `chat`.
+- **Eleven more** for one kind of work: `explore`, `adapt`, `mobile-motion`, `type`,
+  `color`, `motion`, `states`, `copy`, `polish`, `ship` and `taste`.
 - **Nine guides** for judgement the rules do not cover, and ten SwiftUI examples.
 - **The nine `beyond-screen` rules are back in the index.** The count goes from 202
   to 211.
 - **`NOTICE.md`,** crediting the MIT licensed work some rules adapt. Earlier
   versions should have carried it.
-- **Checks** for commands, references, rule counts and outside dependencies.
+- **Checks** for gates, length, routing, references, counts and outside dependencies.
 
 ### Fixed
 
-- **Script paths work wherever the skill is installed.** They assumed
+- **Script paths work wherever the skills are installed.** They assumed
   `.claude/skills/` in the project and failed for global and plugin installs.
 - **`contrast` quotes its colours.** Unquoted, the shell read `#777` as a comment.
 - **No rule sends the reader to a skill they may not have.**

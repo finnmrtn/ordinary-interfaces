@@ -9,9 +9,9 @@ Checks:
   2. RULE_INDEX.md matches the reference files it is generated from
   3. contrast.py still agrees with the two values WCAG margins hinge on
   4. spacing.py keeps its threshold and its axis rule
-  5. every command has a gate, an end and a row in SKILL.md and README.md
-  6. every file, rule id and rule count the text points at exists
-  7. the skill depends on nothing outside its own folder
+  5. every skill has a gate, an end, a size limit and a place in the router
+  6. every file, rule id, skill and count the text points at exists
+  7. no skill depends on anything outside this repository
 """
 import py_compile
 import re
@@ -20,7 +20,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SKILL = ROOT / "skills" / "ordinary-interfaces"
+SKILLS = ROOT / "skills"
+RULE, CONTRAST, SPACE = (SKILLS / f"ordinary-{n}" for n in ("rule", "contrast", "space"))
 FIX = "--fix" in sys.argv
 fails = []
 NOT_RULES = {"sans-serif"}
@@ -44,7 +45,7 @@ for script in sorted(ROOT.glob("**/*.py")):
 
 print("\nRULE_INDEX.md is current")
 for generator, target in (
-    (SKILL / "scripts" / "build-index.py", SKILL / "RULE_INDEX.md"),
+    (ROOT / "scripts" / "build-index.py", RULE / "RULE_INDEX.md"),
 ):
     before = target.read_text()
     result = subprocess.run(
@@ -71,7 +72,7 @@ print("\ncontrast.py")
 # would make that rule wrong.
 for fg, ratio, expect_pass in (("#777777", "4.48", False), ("#767676", "4.54", True)):
     out = subprocess.run(
-        [sys.executable, str(SKILL / "scripts" / "contrast.py"), fg, "#ffffff"],
+        [sys.executable, str(CONTRAST / "scripts" / "contrast.py"), fg, "#ffffff"],
         capture_output=True, text=True,
     )
     verdict = next(
@@ -96,7 +97,7 @@ print("\nspacing.py")
 # carries the verdict, as it does for contrast.py.
 for padding, gap, expect_pass in ((24, 16, True), (16, 24, False), (32, 16, True)):
     out = subprocess.run(
-        [sys.executable, str(SKILL / "scripts" / "spacing.py"), "--pair", str(padding), str(gap)],
+        [sys.executable, str(SPACE / "scripts" / "spacing.py"), "--pair", str(padding), str(gap)],
         capture_output=True, text=True,
     )
     first = out.stdout.splitlines()[0] if out.stdout else out.stderr.strip()
@@ -113,7 +114,7 @@ probe = ROOT / "scripts" / ".spacing-probe.tsx"
 probe.write_text('<div className="px-1 py-8 flex gap-6" />\n')
 try:
     out = subprocess.run(
-        [sys.executable, str(SKILL / "scripts" / "spacing.py"), str(probe)],
+        [sys.executable, str(SPACE / "scripts" / "spacing.py"), str(probe)],
         capture_output=True, text=True,
     )
     report("x-axis" in out.stdout and "y-axis" not in out.stdout,
@@ -122,76 +123,92 @@ try:
 finally:
     probe.unlink(missing_ok=True)
 
-print("\ncommands")
-MEASURE = {"scan", "rule", "contrast", "space"}
-skill_md = (SKILL / "SKILL.md").read_text()
+print("\nskills")
+MEASURE = {"ordinary-scan", "ordinary-rule", "ordinary-contrast", "ordinary-space"}
+ROUTER = SKILLS / "ordinary" / "SKILL.md"
+MAX_WORDS = 950  # one skill, one job. Detail goes to references/
+skills = {p.parent.name: p.read_text() for p in sorted(SKILLS.glob("*/SKILL.md"))}
+routed = set(re.findall(r"`(ordinary-[a-z0-9-]+)`", skills["ordinary"]))
 readme = (ROOT / "README.md").read_text()
-commands = {p.stem: p.read_text() for p in sorted((SKILL / "commands").glob("*.md"))}
-problems = []
-for name, text in commands.items():
-    front = text.split("---\n", 2)[1] if text.startswith("---\n") else ""
-    if not re.search(r"^description: ", front, re.M):
-        problems.append(f"{name}: no description")
-    if "`<skill>` is the folder" not in text:
-        problems.append(f"{name}: does not say what <skill> is")
+shared, problems = set(), []
+for name, text in skills.items():
+    front = text.split("---\n", 2)[1]
+    description = re.search(r"^description: '(.*)'$", front, re.M)
+    if not description:
+        problems.append(f"{name}: no quoted description")
+    elif len(description[1]) > 260:
+        problems.append(f"{name}: description is {len(description[1])} characters, 260 at most")
+    if len(text.split()) > MAX_WORDS:
+        problems.append(f"{name}: {len(text.split())} words, {MAX_WORDS} at most")
+    if name == "ordinary":
+        continue
+    if name not in routed:
+        problems.append(f"{name}: the router does not know it")
+    if f"`{name}`" not in readme:
+        problems.append(f"{name}: not in README.md")
+    shared.add(text.partition("## Shared by every ordinary skill")[2])
     if name not in MEASURE:
-        if "disable-model-invocation: true" not in front:
-            problems.append(f"{name}: a workflow must be user-invoked")
-        for part in ("**Gate.**", "**Done when**"):
-            if part not in text:
-                problems.append(f"{name}: no {part}")
-for label, text in (("SKILL.md", skill_md), ("README.md", readme)):
-    listed = set(re.findall(r"^\| `([a-z0-9]+)` \|", text, re.M))
-    if listed != set(commands):
-        problems.append(f"{label} table differs: {sorted(listed ^ set(commands))}")
-report(not problems, f"{len(commands)} commands complete and listed", "; ".join(problems))
+        if "**Gate.**" not in text and "## Gate" not in text:
+            problems.append(f"{name}: no gate")
+        if "**Done when**" not in text and "## Done when" not in text:
+            problems.append(f"{name}: no end")
+if len(shared) != 1 or "" in shared:
+    problems.append("the shared section differs between skills")
+report(not problems, f"{len(skills)} skills complete, short and routed", "; ".join(problems))
 
 print("\nreferences")
-docs = [SKILL / "SKILL.md", *(SKILL / "commands").glob("*.md"), *(SKILL / "references").glob("*.md")]
-ids = {}
-for ref in (SKILL / "references").glob("*.md"):
+docs = [*SKILLS.glob("*/SKILL.md"), *SKILLS.glob("*/references/*.md")]
+files = {p.name: p for p in SKILLS.glob("*/references/*.md")}
+ids, problems = {}, []
+for ref in files.values():
     for rid in re.findall(r"^## `([a-z0-9-]+)`", ref.read_text(), re.M):
         ids.setdefault(rid, []).append(ref.name)
-problems = [f"{rid} defined in {where}" for rid, where in ids.items() if len(where) > 1]
+problems += [f"{rid} defined in {where}" for rid, where in ids.items() if len(where) > 1]
 for doc in docs:
-    text, here = doc.read_text(), doc.relative_to(SKILL).as_posix()
-    for path in set(re.findall(r"(?:references|commands|examples|scripts)/[\w./-]+\.(?:md|py|swift)", text)):
-        if not (SKILL / path).is_file():
+    text, home = doc.read_text(), SKILLS / doc.relative_to(SKILLS).parts[0]
+    here = doc.relative_to(SKILLS).as_posix()
+    for path in set(re.findall(r"(?:\.\./[\w-]+/)?(?:references|examples|scripts)/[\w-]+\.(?:md|py|swift)|\.\./[\w-]+/SKILL\.md", text)):
+        if not (home / path).resolve().is_file():
             problems.append(f"{here}: no {path}")
     for path in set(re.findall(r"`([a-z0-9-]+\.md)", text)):
-        if not (SKILL / "references" / path).is_file():
+        if path not in files:
             problems.append(f"{here}: no {path}")
     for path in set(re.findall(r"`([A-Z]\w+\.swift)`", text)):
-        if not (SKILL / "examples" / "swiftui" / path).is_file():
+        if not (SKILLS / "ordinary-mobile-motion" / "examples" / path).is_file():
             problems.append(f"{here}: no {path}")
-    # `file.md → rule-id`, and a rule id alone in parentheses
+    for name in set(re.findall(r"`(ordinary-[a-z0-9-]+)`", text)):
+        if name not in skills:
+            problems.append(f"{here}: no skill {name}")
+    # `file.md → rule-id`, and rule ids alone in parentheses
     for path, rid in re.findall(r"`([a-z0-9-]+\.md) → ([a-z0-9-]+)`", text):
         if path not in ids.get(rid, []):
             problems.append(f"{here}: {path} has no {rid}")
     for group in re.findall(r"\((`[a-z0-9-]+`(?:,\s+`[a-z0-9-]+`)*)\)", text):
         for rid in re.findall(r"`([a-z0-9]+(?:-[a-z0-9]+)+)`", group):
-            if rid not in ids and rid not in NOT_RULES:
+            if rid not in ids and rid not in skills and rid not in NOT_RULES:
                 problems.append(f"{here}: unknown rule {rid}")
-    if doc.parent.name == "commands":
-        for rid in re.findall(r"\| `([a-z0-9]+(?:-[a-z0-9]+)+)`", text):
-            if rid not in ids and rid not in NOT_RULES:
-                problems.append(f"{here}: unknown rule {rid}")
-for ref in SKILL.glob("references/*.md"):
+for ref in files.values():
     text = ref.read_text()
     said = re.search(r"^(\d+) rules", text, re.M)
     real = len(re.findall(r"^## `", text, re.M))
     if said and int(said[1]) != real:
         problems.append(f"{ref.name} says {said[1]} rules, has {real}")
-for label, text in (("SKILL.md", skill_md), ("README.md", readme),
+for label, text in (("README.md", readme),
                     ("plugin.json", (ROOT / ".claude-plugin/plugin.json").read_text())):
-    if f"{len(ids)} " not in text:
-        problems.append(f"{label} does not state {len(ids)} rules")
-report(not problems, "files, rule ids and counts resolve", "; ".join(problems))
+    for number, what in ((len(ids), "rules"), (len(skills), "skills")):
+        if not re.search(rf"\b{number}\b[^.]*{what}", text):
+            problems.append(f"{label} does not state {number} {what}")
+notice = (ROOT / "NOTICE.md").read_text()
+for name in re.findall(r"`([a-z0-9-]+\.md)`", notice):
+    copy = files[name].parent.parent / "NOTICE.md"
+    if not copy.is_file() or copy.read_text() != notice:
+        problems.append(f"{copy.parent.name}: NOTICE.md missing or outdated")
+report(not problems, "files, rule ids, skills and counts resolve", "; ".join(problems))
 
 print("\nself-contained")
 OUTSIDE = r"\.claude/skills/|design-engineering|frontend-design|sad-paths|mobile-native|stageshow|ordinary-craft|paid course"
 problems = [f"{d.name}: {m}" for d in docs for m in set(re.findall(OUTSIDE, d.read_text()))]
-report(not problems, "no dependency on another skill or an install path", "; ".join(problems))
+report(not problems, "no dependency on another collection or an install path", "; ".join(problems))
 
 print()
 if fails:

@@ -1,11 +1,10 @@
 {
   "name": "ordinary-interfaces",
-  "description": "One skill for building, refining and reviewing interfaces: 211 evidence-graded UI rules, guides and 18 commands.",
+  "description": "31 skills for interface work: 30 that each do one job, from dashboards and navigation to motion and accessibility, and a router that finds the right one. 211 evidence-graded rules.",
   "version": "3.0.0",
   "author": {
     "name": "Board-ly"
   },
   "homepage": "https://github.com/finnmrtn/ordinary-interfaces",
-  "license": "MIT",
-  "commands": "./skills/ordinary-interfaces/commands/"
+  "license": "MIT"
 }

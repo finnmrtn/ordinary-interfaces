@@ -14,6 +14,6 @@ An honest [convention] is always better than an ambitious [spec].
 
 - [ ] Every new number carries a grade and a primary source
 - [ ] Rules follow the five-part schema (ruling · numbers · why · where it doesn't · in code)
-- [ ] `python3 skills/ordinary-interfaces/scripts/build-index.py` re-run, diff committed
+- [ ] `python3 scripts/build-index.py` re-run, diff committed
 - [ ] Contrast claims came out of `contrast.py`
 - [ ] `SKILL.md` routing updated if the coverage map changed

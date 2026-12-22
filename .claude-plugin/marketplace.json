@@ -8,7 +8,7 @@
     {
       "name": "ordinary-interfaces",
       "source": "./",
-      "description": "One skill for building, refining and reviewing interfaces: 211 evidence-graded UI rules, guides and 18 commands."
+      "description": "31 skills for interface work: 30 that each do one job, from dashboards and navigation to motion and accessibility, and a router that finds the right one. 211 evidence-graded rules."
     }
   ]
 }

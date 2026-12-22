@@ -52,11 +52,11 @@ jobs:
         run: |
           python3 - <<'PY'
           import re, sys, pathlib
-          skill = pathlib.Path("skills/ordinary-interfaces")
+          skills = pathlib.Path("skills")
           defined = set()
-          for ref in (skill / "references").glob("*.md"):
+          for ref in skills.glob("*/references/*.md"):
               defined |= set(re.findall(r"^## `([a-z0-9-]+)`", ref.read_text(), re.M))
-          indexed = set(re.findall(r"`([a-z0-9-]+)`", (skill / "RULE_INDEX.md").read_text()))
+          indexed = set(re.findall(r"^\| `([a-z0-9-]+)`", (skills / "ordinary-rule" / "RULE_INDEX.md").read_text(), re.M))
           orphans = sorted(indexed - defined)
           if orphans:
               sys.exit(f"RULE_INDEX.md lists ids with no rule behind them: {orphans}")

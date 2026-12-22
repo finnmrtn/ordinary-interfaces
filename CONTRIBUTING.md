@@ -20,10 +20,9 @@ good reasoning, not perceptual facts.
 
 ## Adding or changing a rule
 
-1. **Find the right file.** Rules live in
-   `skills/ordinary-interfaces/references/`. If your rule needs a new file, open an
-   issue first; a new area changes the routing table in
-   `SKILL.md`.
+1. **Find the right file.** Every rule file belongs to one skill:
+   `skills/<skill>/references/`. `skills/ordinary-rule/RULE_INDEX.md` shows which.
+   A new file needs an owner, so open an issue first.
 
 2. **Follow the schema.** Every rule is one `##` block, in this order:
 
@@ -53,21 +52,24 @@ good reasoning, not perceptual facts.
    headings. CI fails on drift:
 
    ```bash
-   python3 skills/ordinary-interfaces/scripts/build-index.py
+   python3 scripts/build-index.py
    ```
 
 5. **Measure anything you claim about contrast.**
 
    ```bash
-   python3 skills/ordinary-interfaces/scripts/contrast.py "#767676" "#fff"
+   python3 skills/ordinary-contrast/scripts/contrast.py "#767676" "#fff"
    ```
 
-## Commands and guides
+## Skills and guides
 
-A command lives in `commands/` and does one job. It opens with a **Gate** that can
-end it early, uses tables and exact values where a decision is needed, says when it
-is **Done**, and reports what it could not verify. Add its row to `SKILL.md` and
-`README.md`.
+A skill does one job. It opens with a **Gate** that can end it early, uses tables and
+exact values where a decision is needed, says when it is **Done**, and reports what it
+could not verify. Keep it under 950 words and move detail to `references/`. Add it to
+the router in `skills/ordinary/SKILL.md` and to `README.md`.
+
+A new surface skill has to answer a question the existing ones do not. "Calendar"
+does. "Admin dashboard" does not.
 
 A guide is a reference file without rule ids. It holds judgement. A threshold in a
 guide belongs in a rule instead, or carries its grade.
