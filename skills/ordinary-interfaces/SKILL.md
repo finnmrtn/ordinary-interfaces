@@ -10,8 +10,8 @@ One skill for interface work: 211 rules that carry an evidence grade, guides for
 the judgement calls, and commands that each do one job.
 
 Ordinary means unremarkable in use. The interface behaves the way people already
-expect (`jakobs-law`) and matches the system the project already has . It does not mean generic, which is what happens when
-nothing was decided (`default-tells`).
+expect (`jakobs-law`) and matches the system the project already has. It does not
+mean generic, which is what happens when nothing was decided (`default-tells`).
 
 ## Start here
 
