@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<!-- A spread shown as 100 people, not as an average. The look is a station board: black, amber, one mono face.
+     Works when the reader asks "what will happen to me?" Someone who has to fix the trains
+     needs a histogram with fine steps, the median and the 95th percentile. Invented data. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Delays</title>
+<style>
+:root{color-scheme:dark;--ground:#0d0d0c;--ink:#f3efe4;--soft:#a39d8f;--ok:#7d7768;--late:#ffb000}
+body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.45 ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+figure{margin:auto;max-width:900px;padding:clamp(20px,4vw,48px)}
+h2{font-size:clamp(26px,4.7vw,44px);line-height:1.08;letter-spacing:-.045em;font-weight:600;margin:0 0 12px;max-width:17em;text-wrap:balance}h2 b{color:var(--late);font-weight:600}
+p{margin:0;color:var(--soft);max-width:40em}svg{display:block;width:100%;margin-top:28px;overflow:visible}text{fill:var(--soft);font-size:14px}.hot{fill:var(--late)}
+</style></head><body><figure><h2>Most trains are nearly on time. <b>Seven in a hundred</b> cost you half an hour.</h2><p>Each dot is one train in a hundred, stacked in steps of four minutes.</p>
+<svg id="c" role="img" aria-label="Delay of 100 typical trains. 64 are under 4 minutes late, 29 are 4 to 20 minutes late, none between 20 and 28, and 7 are 28 to 40 minutes late."></svg></figure>
+<script>{
+// how many of 100 trains fall in each 4 minutes. Raw data gets here by rounding shares to a sum of 100.
+const bins=[64,23,3,2,1,0,0,4,2,1],every=4,hot=7,svg=document.getElementById('c');
+function draw(){
+  const W=svg.clientWidth,col=W/bins.length,wide=W<560?3:4,g=(col-(W<560?3:10))/wide,r=g*.43;
+  const base=Math.ceil(Math.max(...bins)/wide)*g+6,H=base+34;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.style.height=H+'px';
+  svg.innerHTML=bins.map((n,b)=>Array.from({length:n},(_,i)=>`<circle cx="${(b*col+g/2+(i%wide)*g).toFixed(1)}" cy="${(base-g/2-Math.floor(i/wide)*g).toFixed(1)}" r="${r.toFixed(1)}" fill="var(--${b>=hot?'late':'ok'})"/>`).join('')).join('')
+  +`<line x1="0" x2="${W}" y1="${base+5}" y2="${base+5}" stroke="var(--ok)"/>`
+  +bins.map((_,b)=>b%(W<560?3:2)?'':`<text x="${b*col}" y="${H-6}">${b*every}${b?'':' min'}</text>`).join('')
+  +`<text class="hot" x="${W}" y="${base-g*1.6-(wide===3?g:0)}" text-anchor="end">Missed connection</text>`;
+}
+new ResizeObserver(draw).observe(svg);
+}</script></body></html>

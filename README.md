@@ -1,6 +1,6 @@
 # Ordinary Interfaces
 
-31 skills for interface work: 30 that each do one job, and one that finds the right one
+32 skills for interface work: 31 that each do one job, and one that finds the right one
 for you. Behind them sit 211 rules with exact numbers, each graded by how well it is evidenced.
 
 ## Install
@@ -30,13 +30,16 @@ Say what you are working on. `ordinary` picks one skill, tells you why, and runs
 /ordinary our admin start page is a wall of numbers
 ```
 
-Or go straight to one. Type `/ordinary` to see them all.
+Or go straight to one. Type `/ordinary` to see them all. For charts, name the skill:
+Claude Code has a chart skill of its own, and a plain request may go there instead of
+to `/ordinary-data-viz`.
 
 **Surfaces** Each knows the problem that kind of screen has to solve.
 
 | | |
 |---|---|
-| `ordinary-dashboard` | Overview pages, metrics and charts |
+| `ordinary-dashboard` | Overview pages and metrics |
+| `ordinary-data-viz` | One chart that makes its point, on a phone too |
 | `ordinary-data-table` | Tables, admin lists, bulk actions |
 | `ordinary-navigation` | Structure, sidebars, tab bars, finding things |
 | `ordinary-mobile-home` | The first screen of a phone app |
@@ -128,7 +131,7 @@ looks one up. Next to them are guides, which hold judgement and not thresholds, 
 
 ## Scripts
 
-Read-only, no dependencies.
+Read-only. The Python ones have no dependencies.
 
 ```bash
 # What has this project already decided?
@@ -140,6 +143,9 @@ python3 skills/ordinary-contrast/scripts/contrast.py "#777" "#fff" --fix
 # Padding against the gap it contains, across a codebase or as one pair
 python3 skills/ordinary-space/scripts/spacing.py src
 python3 skills/ordinary-space/scripts/spacing.py --pair 16 24
+
+# A chart at desktop and phone width, light and dark. Needs Playwright
+node skills/ordinary-data-viz/scripts/check-chart.mjs chart.html
 ```
 
 [CONTRIBUTING.md](CONTRIBUTING.md) has the rule schema and the evidence bar for

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<!-- A ranking with last year behind it. The look is a catalogue: white, one heavy sans, big figures, one green.
+     It is a real table, so it needs no text alternative and prints. Invented data. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Loans</title>
+<style>
+:root{color-scheme:light dark;--ground:light-dark(#fff,#111);--ink:light-dark(#111,#f4f4f4);--bar:light-dark(#d9d9d6,#3a3a3a);--lead:light-dark(#007a3d,#35c777)}
+body{margin:0;background:var(--ground);color:var(--ink);font:17px/1.35 "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif}
+main{max-width:860px;margin:auto;padding:clamp(20px,4vw,48px)}
+h2{font-size:clamp(30px,5.6vw,54px);line-height:1;letter-spacing:-.035em;font-weight:700;margin:0 0 10px;max-width:13em;text-wrap:balance}
+p{margin:0 0 28px;max-width:36em}
+table{width:100%;border-collapse:collapse;display:block}tbody,tr{display:block}caption,thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+tr{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 8.4em;gap:0 16px;align-items:center;padding:7px 0}
+th{font-weight:500;text-align:start;padding:0}td{padding:0;font-variant-numeric:tabular-nums;white-space:nowrap}
+tbody th{font-size:20px;letter-spacing:-.01em}td.n span:first-child{font-size:26px;font-weight:700;letter-spacing:-.03em;line-height:1}.n{align-items:baseline}
+.n{display:flex;justify-content:space-between;gap:10px}.b{position:relative;height:30px}
+/* last year is an outline, this year a fill: both stay visible whichever is longer */
+.b i{position:absolute;inset:0 auto 0 0;width:calc(var(--v)*1%);background:var(--bar)}.b u{position:absolute;inset:0 auto 0 0;width:calc(var(--w)*1%);border:1.5px solid var(--ink);box-sizing:border-box}
+.lead th,.lead td{font-weight:700;color:var(--lead)}.lead .b i{background:var(--lead)}.lead .b u{border-color:var(--ground);border-width:0 2px 0 0}
+.rest{border-top:1.5px solid;margin-top:10px;padding-top:14px}
+@media(max-width:600px){tr{grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;padding:9px 0}.b{grid-row:2;grid-column:1/-1;height:20px}.n{gap:14px}}
+</style></head><body><main><h2>Cookbooks went from sixth to second</h2><p>Loans this year, in thousands. The outline is last year, for cookbooks the white line.</p><table><caption>Loans by section, this year and change on last year</caption><thead><tr><th>Section</th><th>Bar</th><th>Loans and change</th></tr></thead><tbody id="t"></tbody></table></main>
+<script>{
+const rows=[['Crime',48.2,47.1],['Cookbooks',41.6,19.8],['Children under 6',33.9,35.2],['Travel',24.4,27.3],['Biography',22.8,22.1],['Gardening and houseplants',17.5,20.6]],lead='Cookbooks',rest=['Everything else',30.1,31.0];
+const max=Math.max(...[...rows,rest].flatMap(r=>r.slice(1))),n=v=>v.toFixed(1),d=v=>(v<0?'−':'+')+Math.abs(v).toFixed(1);
+document.getElementById('t').innerHTML=[...rows.sort((a,b)=>b[1]-a[1]),rest].map(r=>`<tr class="${r[0]===lead?'lead':r===rest?'rest':''}"><th scope="row">${r[0]}</th><td class="b" aria-hidden="true"><i style="--v:${r[1]/max*100}"></i><u style="--w:${r[2]/max*100}"></u></td><td class="n"><span>${n(r[1])}</span><span>${d(r[1]-r[2])}</span></td></tr>`).join('');
+}</script></body></html>

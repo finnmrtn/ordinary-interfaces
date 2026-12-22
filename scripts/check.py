@@ -167,7 +167,7 @@ problems += [f"{rid} defined in {where}" for rid, where in ids.items() if len(wh
 for doc in docs:
     text, home = doc.read_text(), SKILLS / doc.relative_to(SKILLS).parts[0]
     here = doc.relative_to(SKILLS).as_posix()
-    for path in set(re.findall(r"(?:\.\./[\w-]+/)?(?:references|examples|scripts)/[\w-]+\.(?:md|py|swift)|\.\./[\w-]+/SKILL\.md", text)):
+    for path in set(re.findall(r"(?:\.\./[\w-]+/)?(?:references|examples|scripts)/[\w-]+\.(?:md|py|swift|mjs|html)|\.\./[\w-]+/SKILL\.md", text)):
         if not (home / path).resolve().is_file():
             problems.append(f"{here}: no {path}")
     for path in set(re.findall(r"`([a-z0-9-]+\.md)", text)):
@@ -175,6 +175,9 @@ for doc in docs:
             problems.append(f"{here}: no {path}")
     for path in set(re.findall(r"`([A-Z]\w+\.swift)`", text)):
         if not (SKILLS / "ordinary-mobile-motion" / "examples" / path).is_file():
+            problems.append(f"{here}: no {path}")
+    for path in set(re.findall(r"`([a-z-]+\.html)`", text)):
+        if home.name == "ordinary-data-viz" and not (home / "examples" / path).is_file():
             problems.append(f"{here}: no {path}")
     for name in set(re.findall(r"`(ordinary-[a-z0-9-]+)`", text)):
         if name not in skills:

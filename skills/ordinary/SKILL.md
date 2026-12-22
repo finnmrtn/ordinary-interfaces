@@ -21,7 +21,8 @@ everything below.
 
 | They mention | Skill |
 |---|---|
-| Metrics, KPIs, charts, an overview, an admin start page | `ordinary-dashboard` |
+| Metrics, KPIs, an overview, an admin start page, several charts | `ordinary-dashboard` |
+| One chart, graph, plot or infographic, "show this data" | `ordinary-data-viz` |
 | Rows, columns, sorting, bulk actions, an admin list | `ordinary-data-table` |
 | Sidebar, tabs, menu, breadcrumbs, "people cannot find things" | `ordinary-navigation` |
 | The first screen of a phone app, a feed, a today view | `ordinary-mobile-home` |

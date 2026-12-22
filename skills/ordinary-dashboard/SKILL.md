@@ -1,6 +1,6 @@
 ---
 name: ordinary-dashboard
-description: 'Designs, builds and fixes dashboards and overview pages: what goes first, which metrics earn a place, chart choice, density and live data. Use for any screen of metrics, KPIs or charts.'
+description: 'Designs, builds and fixes dashboards and overview pages: what goes first, which metrics earn a place, density and live data. Use for any screen of several metrics, KPIs or charts.'
 argument-hint: '[the dashboard, or a path]'
 ---
 
@@ -48,17 +48,13 @@ Every number carries three things: a **comparison** ("up 12% on last week"), a
 
 ## Charts
 
-| To show | Use |
-|---|---|
-| change over time | a line, five lines at most, the others in grey |
-| a ranking or comparison | horizontal bars, sorted, starting at zero |
-| parts of a whole | one stacked bar, or just the numbers (`pie-chart-problem`) |
-| one value against a limit | a bar with a marked target, never a gauge |
-| exact figures | a table |
+Each chart is built with `ordinary-data-viz`. For a page of them:
 
-Label the line itself, not a legend. Title it with the finding: "Refunds doubled in
-March" and not "Refunds". Colour marks what matters, and red is only for bad
-(`one-color-one-meaning`).
+- **One gets the space,** the one that answers the question. The others are small.
+- **Same measure, same scale,** so two charts can be compared by eye.
+- **Same thing, same colour** on the whole page (`one-color-one-meaning`).
+- **A sparkline shows direction only.** Its last value is written beside it.
+- **Exact figures are a table.** Use `ordinary-data-table`.
 
 ## Values
 

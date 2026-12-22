@@ -11,7 +11,7 @@ set:
 
 ## [3.0.0] / 2026-12-22
 
-One large skill is now 30 small ones, and a router that finds the right one.
+One large skill is now 31 small ones, and a router that finds the right one.
 
 ### Changed
 
@@ -25,6 +25,11 @@ One large skill is now 30 small ones, and a router that finds the right one.
 
 ### Added
 
+- **`ordinary-data-viz`,** for single charts, with four worked examples and
+  `check-chart.mjs`, which measures collisions, small text, contrast and clipping at
+  desktop and phone width. It was trained over five rounds with fresh agents. In blind
+  pairs against the same briefs without the skill, the last round won 15 of 16. The
+  judge was an AI model, not people.
 - **`ordinary`,** which takes a request in plain words and starts one skill.
 - **Twelve surface skills:** `dashboard`, `data-table`, `navigation`, `mobile-home`,
   `onboarding`, `forms`, `settings`, `landing-page`, `pricing`, `search`, `dialog`
