@@ -8,13 +8,10 @@ argument-hint: '[the question and the data, or a path]'
 
 Target: `$ARGUMENTS`
 
-What goes wrong is rarely the chart type. It is a line through a number, a tiny phone
-version, a caveat left out, and a look that belongs to no one.
-
 ## Gate: what is the point?
 
 1. **Read all of the data:** gaps, an unfinished last period, outliers, and columns
-   nobody mentioned, such as a count that says how far to trust a row.
+   nobody mentioned, such as a count.
 2. **Write the point as one sentence.** It becomes the title.
 3. **Does it need a chart?** One number is a sentence. Five values are a table.
 
@@ -23,42 +20,45 @@ version, a caveat left out, and a look that belongs to no one.
 If the point is a gap, a change or a share, plot **that**, not the two numbers it comes
 from. The thing in the title should be the largest shape in the picture.
 
-For gaps, two units, many series or ranges, see `references/cases.md`.
+**What was asked is drawn,** not left to the footer. Asked about a total, the total gets
+the first mark, and its parts follow.
+
+For gaps, two units, many series or ranges: `references/cases.md`.
 
 ## Start from an example
 
-Open the closest. Take its behaviour, **not its look**.
+Open the closest and start from its code: look, tokens and behaviour.
 
 | `examples/` | Shows |
 |---|---|
 | `line.html` | a cause marked where it happened, reading by finger or keys |
-| `ranked-bars.html` | a real table as the chart, the old value as an outline |
+| `ranked-bars.html` | a real table as the chart, the old value as a thin mark |
 | `gap.html` | a difference drawn directly, missing and running periods |
-| `distribution.html` | a spread as 100 dots, and the one group that matters |
+| `distribution.html` | a spread in fine steps, and the one group that matters |
+| `glance.html` | six widget tiles: level, range, day, race, count, direction |
 
 ## Give it a look
 
-**In a project,** use its fonts, tokens and ground.
+**In a project,** use its tokens. With shadcn/ui, use its `Card`, its `ChartContainer` and
+`--chart-1` to `--chart-5`.
 
-**Without one,** decide these three before any code:
+**Without one,** decide how long people look. To read it: the calm card, light and dark.
 
-1. **The object.** Where will it hang, and what printed or built thing belongs there: a
-   timetable, a seed packet, a lab form, a receipt?
-2. **The type of that object:** book serif, slab, condensed, typewriter or rounded. A
-   neutral sans only if the object uses one.
-3. **Its ground and one strong colour.**
+- **One card:** 1px border, radius 12px, hardly any shadow.
+- **One sans,** three sizes: title 18px semibold, line 14px muted, labels 12px.
+- **Neutral marks, and colour for what the title names,** on its mark, value and name. One
+  thing: `--chart-1`. A second, such as the loser: `--chart-2`, never a darker grey.
+- **Thin structure:** three or four horizontal lines in the border colour. No axis line
+  except zero, no ticks, no frame.
+- **Soft marks:** bars with 4px corners, all one thickness. Story line 2.5px, others 1.5px.
 
-A pastel panel, signal yellow with black, or white with a heavy sans and one red means
-nobody decided.
-
-**One loud thing** gets the colour. A story line is about 3 times thicker, but bars keep
-one thickness, or their area lies. The rest shares one quiet tone. The title is at least
-twice the size of the labels.
+**One second, on a widget, watch or tile:** the coloured tile of `glance.html`. The tile
+is the plot, the ground belongs to the subject. Read "At a glance" in `references/cases.md`.
 
 ## Say what the bold version hides
 
-Find what a sceptic would hold against it, and put it in the line under the title or at
-the spot.
+Find what a sceptic would hold against it, and put it at the spot or in the
+footer: one line in medium weight, one muted.
 
 | If you | Then also say |
 |---|---|
@@ -66,33 +66,31 @@ the spot.
 | name the extremes | what the rest did: "7 of 9 got faster" |
 | show an average of few | how many, and if one of them moves it |
 | start a scale above zero | that it does |
-| use a second fill or line | what it is, beside it |
 | assume or hide something | the assumption. Nothing vital waits for a click |
+| write for experts | their measures on the chart: median, p95 |
 | group values | the step. More than 1/25 of the range hides the shape |
 | show a mix over time | who lost. Lines show it, a stack shifts every band |
 
-Experts also need the axis and their usual measures, such as the median.
-
 ## Words
 
-- **Three layers at most:** title, one line with unit, period and the caveat, labels.
-- **Say each number once.** Round: 150, not 149.6.
+- **Title** is the finding. **The line under it** is only unit and period.
+- **Say each number once,** rounded.
 - **Label the thing itself,** not a legend.
-- **Mark a cause where it happened.** Only one you were given.
+- **A note sits within 12px of its mark.** Causes only if you were given them.
 
 ## Nothing touches a number
 
-Values sit outside the marks or in their own column. Targets, averages and gridlines
-never run through them. Trend lines go behind the dots. End labels stay 20px apart and
-close to their line.
+Values sit outside the marks or in their own column. No target or gridline runs through
+them. End labels stay 20px apart, close to their line.
 
 ## Draw it twice
 
 A phone gets its own drawing at its real width (`ResizeObserver`): text of 12 to 14px,
-labels above bars, fewer ticks, columns on their side, no dot under 4px.
+labels above
+bars, fewer ticks, columns on their side, all 16px inside the card. No dot under 4px.
 
-Exact values are read by pointing, touch or arrow keys, and shown in the line under the
-title. The text alternative states the finding (`alt-by-purpose`).
+Exact values are read by pointing, touch or arrow keys, in a small bordered tooltip.
+The text alternative states the finding (`alt-by-purpose`).
 
 ## Check it
 
@@ -100,19 +98,17 @@ title. The text alternative states the finding (`alt-by-purpose`).
 node "${CLAUDE_SKILL_DIR}/scripts/check-chart.mjs" chart.html
 ```
 
-It measures collisions, small text, contrast and clipping, and saves pictures. Fix what
-it finds, **open the pictures** and ask:
+Fix what it finds, **open the pictures** it saves and ask:
 
-- With the title covered, do I still see the point? Would a sceptic accept it?
-- What can still go?
+- With the title covered, do I still see the point?
 - Do the numbers in the text match the file, calculated again?
 
 ## Done when
 
 The check is clean and you have looked at both widths.
 
-**Report** the point, what you left out, and what is not verified. Several charts on one
-page belong to `ordinary-dashboard`.
+**Report** the point, what you left out and did not verify. Several charts on one page
+belong to `ordinary-dashboard`.
 
 ## Shared by every ordinary skill
 

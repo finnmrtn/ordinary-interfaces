@@ -1,43 +1,47 @@
 <!DOCTYPE html>
-<!-- One story in a line chart. The look is a printed city paper: warm ground, serif, one ink.
-     Copy the behaviour. Replace the look with the one your chart will live in. Invented data. -->
+<!-- One story line, the rest quiet. A tooltip by pointer, touch or arrow keys. Invented data.
+     In a shadcn project drop :root and use its own Card, ChartContainer and tokens. -->
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Night bus</title>
 <style>
-:root{color-scheme:light dark;--ground:light-dark(#f4ecdd,#221c16);--ink:light-dark(#2b211a,#f4ecdd);--soft:light-dark(#6d5d50,#bfae9e);--rest:light-dark(#a8988a,#7d6e61);--lead:light-dark(#b3261e,#ff8a75)}
-body{margin:0;background:var(--ground);color:var(--ink);font:17px/1.45 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
-figure{margin:0 auto;max-width:900px;padding:clamp(20px,4vw,48px)}
-h2{font-size:clamp(30px,5.4vw,52px);line-height:1.02;letter-spacing:-.02em;font-weight:600;margin:0 0 10px;max-width:15em;text-wrap:balance}
-#say{margin:0;color:var(--soft);min-height:2.9em;max-width:34em;font-variant-numeric:tabular-nums}
-svg{display:block;width:100%;overflow:visible;touch-action:pan-y;margin-top:8px}svg:focus-visible{outline:3px solid var(--lead);outline-offset:8px}
-text{fill:var(--soft);font-size:15px}.lead{fill:var(--lead);font-weight:700}.note{fill:var(--ink);font-style:italic}
-</style></head><body><figure><h2>The night bus overtook the tram in August</h2><p id="say" aria-live="polite"></p><svg id="c" role="img" tabindex="0" aria-label="Riders per night, January to December. The night bus rises from 310 to 1,240 and passes the tram in August, when the fare was halved. Tram 900 to 860, metro 640 to 610, ferry 150 to 170. Arrow keys read each month."></svg></figure>
+:root{color-scheme:light dark;--background:light-dark(#fff,#0a0a0a);--card:light-dark(#fff,#171717);--foreground:light-dark(#0a0a0a,#fafafa);--muted-foreground:light-dark(#666,#a1a1a1);--border:light-dark(#e5e5e5,#2e2e2e);--rest:light-dark(#d4d4d4,#525252);--chart-1:light-dark(#2563eb,#60a5fa);--chart-2:light-dark(#c2410c,#fb923c);--radius:12px}
+body{margin:0;padding:16px;background:var(--background);color:var(--foreground);font:14px/1.45 Geist,Inter,ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+figure{margin:0 auto;max-width:760px;box-sizing:border-box;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:24px;box-shadow:0 1px 2px #0000000d}
+h2{margin:0;font-size:18px;line-height:1.3;font-weight:600;letter-spacing:-.015em;text-wrap:balance}
+p{margin:4px 0 0;color:var(--muted-foreground);text-wrap:pretty}
+figcaption{margin-top:20px;color:var(--muted-foreground)}figcaption b{display:block;color:var(--foreground);font-weight:500}
+svg{display:block;width:100%;margin-top:24px;overflow:visible}text{fill:var(--muted-foreground);font-size:12px}.v{fill:var(--foreground);font-weight:500}.lead{fill:var(--chart-1);font-weight:600}
+@media(max-width:480px){figure{padding:20px 16px}}
+.plot{position:relative;touch-action:pan-y;border-radius:8px}.plot:focus-visible{outline:2px solid var(--chart-1);outline-offset:6px}
+#tip{position:absolute;top:0;min-width:128px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--card);box-shadow:0 8px 24px #0000001f;font-size:12px;pointer-events:none}
+#tip b{display:block;font-weight:500;margin-bottom:4px}#tip div{display:flex;justify-content:space-between;gap:16px;color:var(--muted-foreground)}#tip span+span{color:var(--foreground);font-weight:500}</style></head><body><figure>
+<h2>The night bus overtook the tram in August</h2><p>Riders per night, January to December 2026</p>
+<div class="plot" id="plot" tabindex="0" role="img" aria-label="The night bus rises from 310 to 1,240 riders and passes the tram in August, when the fare was halved. Tram 900 to 860, metro 640 to 610, ferry 150 to 170. Arrow keys read each month."><svg id="c"></svg><div id="tip" hidden aria-live="polite"></div></div>
+<figcaption><b>Up 365 riders in the month the fare was halved</b>The other three lines moved by less than 80 over the year.</figcaption>
+</figure>
 <script>{
-const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const data={'Night bus':[310,330,352,371,420,468,540,905,1010,1090,1180,1240],Tram:[900,912,894,905,899,886,890,871,880,868,872,860],Metro:[640,652,633,641,660,655,630,622,618,625,612,610],Ferry:[150,148,160,171,190,212,221,218,190,176,168,170]};
-const lead='Night bus',at=7,rest='Riders per night in 2026. The fare was halved on 1 August, and the bus gained 365 riders in a month.';
-const svg=document.getElementById('c'),say=document.getElementById('say'),f=n=>n.toLocaleString('en');say.textContent=rest;let on=null;
+const lead='Night bus',cause=7,$=i=>document.getElementById(i),svg=$('c'),plot=$('plot'),tip=$('tip'),f=n=>n.toLocaleString('en');let on=null,x,W;
 function draw(){
   // drawn at its real width, so type never shrinks
-  const W=svg.clientWidth,narrow=W<560,H=narrow?330:400,L=2,R=narrow?104:128,T=22,B=30,max=1300;
-  const x=i=>L+i*(W-L-R)/11,y=v=>T+(1-v/max)*(H-T-B);svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.style.height=H+'px';
+  W=svg.clientWidth;const narrow=W<480,H=narrow?250:280,L=40,R=narrow?100:106,T=14,B=26,max=1250,y=v=>T+(1-v/max)*(H-T-B);x=i=>L+i*(W-L-R)/11;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.style.height=H+'px';
   const line=v=>v.map((d,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(d).toFixed(1)).join('');
-  // end labels sit at their line, pushed apart when they would touch
   const ends=Object.entries(data).map(([k,v])=>({k,v:v[11],y:y(v[11])})).sort((a,b)=>a.y-b.y);
-  for(let i=1;i<ends.length;i++)ends[i].y=Math.max(ends[i].y,ends[i-1].y+20);
-  const bus=data[lead];
-  svg.innerHTML=`<line x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}" stroke="var(--rest)"/>`
-  +Object.entries(data).filter(([k])=>k!==lead).map(([,v])=>`<path d="${line(v)}" fill="none" stroke="var(--rest)" stroke-width="1.5"/>`).join('')
-  +`<path d="${line(bus)}" fill="none" stroke="var(--lead)" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>`
-  +ends.map(e=>`<text x="${W-R+10}" y="${e.y+5}" class="${e.k===lead?'lead':''}">${e.k} ${f(e.v)}</text>`).join('')
-  // the cause, written at the place it happened
-  +(on==null?`<circle cx="${x(at)}" cy="${y(bus[at])}" r="6" fill="var(--ground)" stroke="var(--lead)" stroke-width="3"/><text class="note" x="${x(at)-14}" y="${y(bus[at])-22}" text-anchor="end">Fare halved</text>`
-   :`<line x1="${x(on)}" x2="${x(on)}" y1="${T-8}" y2="${y(0)}" stroke="var(--ink)"/>`+Object.entries(data).map(([k,v])=>`<circle cx="${x(on)}" cy="${y(v[on])}" r="5" fill="${k===lead?'var(--lead)':'var(--soft)'}"/>`).join(''))
-  +(narrow?[0,5,11]:[0,2,4,6,8,10]).map(i=>`<text x="${x(i)}" y="${H-4}" text-anchor="${i?'middle':'start'}">${months[i].slice(0,3)}</text>`).join('');
+  for(let i=1;i<ends.length;i++)ends[i].y=Math.max(ends[i].y,ends[i-1].y+18);
+  svg.innerHTML=[0,400,800,1200].map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--border)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${v?f(v):0}</text>`).join('')
+  +Object.entries(data).map(([k,v])=>`<path d="${line(v)}" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke="var(--${k===lead?'chart-1':'rest'})" stroke-width="${k===lead?2.5:1.5}"/>`).join('')
+  +ends.map(e=>`<text x="${W-R+10}" y="${e.y+4}" class="${e.k===lead?'lead':''}">${e.k} ${f(e.v)}</text>`).join('')
+  +(on==null?`<circle cx="${x(cause)}" cy="${y(data[lead][cause])}" r="4" fill="var(--card)" stroke="var(--chart-1)" stroke-width="2"/><text class="v" x="${x(cause)-10}" y="${y(data[lead][cause])-10}" text-anchor="end">Fare halved</text>`
+   :`<line x1="${x(on)}" x2="${x(on)}" y1="${T}" y2="${y(0)}" stroke="var(--rest)"/>`+Object.entries(data).map(([k,v])=>`<circle cx="${x(on)}" cy="${y(v[on])}" r="4" fill="var(--${k===lead?'chart-1':'muted-foreground'})" stroke="var(--card)" stroke-width="2"/>`).join(''))
+  +(narrow?[0,5,11]:[0,2,4,6,8,10]).map(i=>`<text x="${x(i)}" y="${H-4}" text-anchor="middle">${months[i]}</text>`).join('');
 }
-// reading a month replaces the sentence, so nothing floats over the data
-function read(i){on=i;say.textContent=i==null?rest:`${months[i]}: `+Object.entries(data).sort((a,b)=>b[1][i]-a[1][i]).map(([k,v])=>`${k} ${f(v[i])}`).join(', ');draw()}
-svg.onpointermove=svg.onpointerdown=e=>{const b=svg.getBoundingClientRect(),w=b.width-(b.width<560?106:130);read(Math.max(0,Math.min(11,Math.round((e.clientX-b.left-2)/w*11))))};
-svg.onpointerleave=svg.onblur=()=>read(null);
-svg.onkeydown=e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();read(Math.max(0,Math.min(11,(on??(d>0?-1:12))+d)))}if(e.key==='Escape')read(null)};
+function read(i){on=i;draw();tip.hidden=i==null;if(i==null)return;
+  tip.innerHTML=`<b>${months[i]}</b>`+Object.entries(data).sort((a,b)=>b[1][i]-a[1][i]).map(([k,v])=>`<div><span>${k}</span><span>${f(v[i])}</span></div>`).join('');
+  // beside the month, on the side with room
+  const w=tip.offsetWidth;tip.style.left=(x(i)+w+14>W?x(i)-w-14:x(i)+14)+'px'}
+plot.onpointermove=plot.onpointerdown=e=>{const l=svg.getBoundingClientRect().left;read(Math.max(0,Math.min(11,Math.round((e.clientX-l-x(0))/(x(1)-x(0))))))};
+plot.onpointerleave=plot.onblur=()=>read(null);
+plot.onkeydown=e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();read(Math.max(0,Math.min(11,(on??(d>0?-1:12))+d)))}if(e.key==='Escape')read(null)};
 new ResizeObserver(draw).observe(svg);
 }</script></body></html>
