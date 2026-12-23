@@ -14,26 +14,32 @@ same content is a dialog or popover.
 
 **Start from `examples/sheet.html`.** It works without a library. Take its behaviour,
 and use the project's own component library, tokens and words. Its looks are only a
-placeholder: if there is no project to match, design the screen around it too, with real
-content, and check it against `../ordinary-base/SKILL.md`.
+placeholder. If there is no project to match, design the whole screen too, calm and
+grown-up: neutral surfaces, one accent, strong type, exact spacing and believable
+content that carries the page. No emoji as pictures, no cartoon drawings, no candy
+colours, no large empty panel, no paragraph of instructions. `../ordinary-art/SKILL.md`
+helps with the look, `../ordinary-base/SKILL.md` checks it.
 
 ## Build it
 
 1. **`<dialog>` with `showModal()`.** Focus, Esc and the top layer come with it
    (`native-elements-first`).
-2. **Drag from the header and from the content.** At the top of the list, pulling down
-   moves the sheet. Further down it scrolls. A mouse can pull it too.
-3. **Follow the finger exactly downwards.** Upwards, give an eighth of the way. The
-   backdrop fades with the position, not on a clock.
-4. **It can be caught at any moment,** also while it closes.
-5. **On release, look at speed first:** faster than 0.5px per ms closes, past 40% of the
+2. **Make sheet and list one scroller,** as in the example: an empty space first, then
+   the sheet. A pull that starts deep in the list goes on into the sheet without letting
+   go, with the momentum of the phone. Two scrollers inside each other stop dead at the
+   seam.
+3. **Pull it from anywhere:** header, list, and up from the button that opens it. A
+   mouse can pull too.
+4. **The backdrop follows the position,** not a clock.
+5. **It can be caught at any moment,** also while it closes.
+6. **On release, look at speed first:** faster than 0.5px per ms closes, past 40% of the
    height closes, everything else springs back `[convention]`.
-6. **One spring for everything:** opening, letting go, closing. It starts with the speed
+7. **One spring for everything:** opening, letting go, closing. It starts with the speed
    of the finger, without bounce (`spring-physics`). Then call `close()`, and focus goes
    home.
-7. **Height:** by content, 85dvh at most. Keep the button above the keyboard and the
+8. **Height:** by content, 85dvh at most. Keep the button above the keyboard and the
    home bar (`env(safe-area-inset-bottom)`).
-8. **A visible way to close.** Dragging is never the only way.
+9. **A visible way to close.** Dragging is never the only way.
 
 Vaul does most of this in React. If the project has it, use it.
 
@@ -43,7 +49,7 @@ Vaul does most of this in React. If the project has it, use it.
 |---|---|
 | The page scrolls behind it | `overscroll-behavior: contain`, and lock the page (`scroll-lock`) |
 | It lags behind the finger | No transition while dragging |
-| A gap below it when pulled up | Let the surface continue below the edge |
+| Momentum from the list throws the sheet shut | A scroll that began in the list ends at its top |
 | A double click opens and closes it | Ignore the second click |
 | Typed text gone after a swipe | Keep a draft, or ask |
 

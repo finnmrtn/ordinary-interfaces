@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scroll story</title>
+<style>
+/* page */
+*{box-sizing:border-box}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0a0a);--fg:light-dark(#0a0a0a,#fafafa);--muted:light-dark(#666,#a1a1a1);--soft:light-dark(#f4f4f5,#1f1f22);--line:light-dark(#e4e4e7,#2e2e32);--field:light-dark(#8a8a92,#71717a);--accent:light-dark(#2563eb,#60a5fa);--bad:light-dark(#b91c1c,#f87171);--out:cubic-bezier(.23,1,.32,1)}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}
+main{width:min(100%,380px)}h1{font-size:18px;margin:0 0 12px}p{margin:0}.muted{color:var(--muted)}
+button,input{font:inherit;color:inherit}button{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer}
+.main{background:var(--fg);color:var(--bg);border-color:var(--fg)}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ul{list-style:none;margin:0;padding:0}
+
+/* scroll story */
+body{display:block;padding:0}
+.story{height:calc(var(--n)*100vh)}.stage{position:sticky;top:0;height:100vh;height:100dvh;display:grid;grid-template-rows:auto 1fr;overflow:clip}
+nav{display:flex;gap:4px;width:min(100%,1080px);margin:auto;padding:12px 24px}nav a{flex:1;min-height:44px;display:grid;align-items:center;border-top:2px solid var(--line);color:var(--muted);text-decoration:none;font-size:14px}nav a[aria-current]{border-color:var(--fg);color:var(--fg)}
+.scene{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);align-items:center;gap:24px 64px;width:min(100%,1080px);margin:auto;padding:0 24px 24px}
+.words{display:grid}.words div{grid-area:1/1;opacity:0}.words div.on{opacity:1}.words h2{margin:0 0 12px;font-size:clamp(28px,4.4vw,48px);font-weight:600;line-height:1.08;letter-spacing:-.03em;text-wrap:balance}.words p{max-width:36ch;font-size:17px;color:var(--muted)}
+/* the one thing that travels: a real invoice */
+.bill{padding:24px;border:1px solid var(--line);border-radius:14px;background:var(--bg);font-variant-numeric:tabular-nums}.bill header,.row{display:flex;justify-content:space-between;gap:16px}.bill header{margin-bottom:16px;font-weight:600}
+.state{display:grid;font-weight:400;font-size:13px}.state span{grid-area:1/1;justify-self:end;opacity:0}.state .on{opacity:1}
+.row{padding:10px 0;border-top:1px solid var(--line)}.row.sum{font-weight:600}.row.due{font-size:22px;font-weight:600;letter-spacing:-.02em;align-items:baseline;border:0;padding-top:16px}.row.due span{font-size:14px;font-weight:400;letter-spacing:0;color:var(--muted)}
+.bar{height:4px;margin-top:4px;border-radius:4px;background:var(--soft);overflow:clip}.bar i{display:block;height:100%;background:var(--fg);transform-origin:0 0;transform:scaleX(0)}
+.log{display:grid;gap:6px;margin-top:16px;font-size:13px;color:var(--muted)}
+@media(max-width:760px){nav{padding:8px 16px}.scene{grid-template-columns:1fr;align-content:start;padding:16px 16px}.bill{padding:16px}.row{padding:8px 0}}
+@media(prefers-reduced-motion:no-preference){.words div,.state span{transition:opacity .18s}}
+</style>
+</head>
+<body>
+<section class="story" aria-label="How an invoice gets paid"><div class="stage"><nav aria-label="Steps"></nav><div class="scene"><div class="words"></div>
+<div class="bill" aria-hidden="true"><header><span>Invoice 1042</span><span class="state"><span>Draft</span><span>Sent</span><span>Paid</span><span>Booked</span></span></header>
+<div class="row"><span>Product design, 12 days</span><span>€7,800</span></div><div class="row"><span>Prototype</span><span>€1,400</span></div><div class="row"><span>User tests</span><span>€960</span></div><div class="row sum"><span>Total</span><span>€10,160</span></div>
+<div class="row due"><span>Still open</span><b id="due"></b></div><div class="bar"><i></i></div><div class="log"><p>2 March, 09:12. Sent to Northwind</p><p>9 March, 14:40. €10,160 received</p><p>9 March, 14:41. Booked to March, project income</p></div></div></div></div></section>
+<script>
+const steps = [['Write', 'Your hours are already on it', 'The invoice fills itself from the project. You check three lines.'], ['Send', 'It goes out on time', 'Northwind gets a link. You see the moment they open it.'], ['Get paid', 'The money finds its invoice', 'The bank transfer is matched by number and amount.'], ['Book', 'Your books are done too', 'Income, month and project are filled in. Nothing left to type.']];
+const N = steps.length, $ = s => document.querySelector(s), story = $('.story'), nav = $('nav'), words = $('.words'), calm = matchMedia('(prefers-reduced-motion:reduce)'); story.style.setProperty('--n', N);
+nav.innerHTML = steps.map((s, i) => `<a href="#step-${i + 1}">${s[0]}</a>`).join(''); words.innerHTML = steps.map((s, i) => `<div id="step-${i + 1}" tabindex="-1"><h2>${s[1]}</h2><p>${s[2]}</p></div>`).join('');
+const part = (p, a, b) => { const t = Math.max(0, Math.min(1, (p - a) / (b - a))); return t * t * (3 - 2 * t); };
+const start = () => story.getBoundingClientRect().top + scrollY, one = () => (story.offsetHeight - innerHeight) / (N - 1); let now = -1;
+function show() { // p runs from 0 to 3. Around each whole number the picture rests, so words and picture always belong together
+  const raw = Math.max(0, Math.min(N - 1, (scrollY - start()) / one())), i = Math.round(raw), f = raw - Math.floor(raw), p = calm.matches ? i : Math.floor(raw) + part(f, .2, .8);
+  const paid = part(p, 1.2, 2); $('.bar i').style.transform = `scaleX(${paid})`; $('#due').textContent = '€' + Math.round(10160 * (1 - paid)).toLocaleString('en');
+  document.querySelectorAll('.log p').forEach((e, j) => { const t = part(p, j + .5, j + 1); e.style.opacity = t; e.style.transform = `translateY(${(1 - t) * 8}px)`; });
+  if (i !== now) { now = i; [...nav.children].forEach((a, j) => j === i ? a.setAttribute('aria-current', 'step') : a.removeAttribute('aria-current')); [words, $('.state')].forEach(b => [...b.children].forEach((w, j) => w.classList.toggle('on', j === i))); }
+}
+nav.onclick = e => { const i = [...nav.children].indexOf(e.target.closest('a')); if (i < 0) return; e.preventDefault(); scrollTo({ top: start() + i * one(), behavior: e.detail && !calm.matches ? 'smooth' : 'instant' }); if (!e.detail) words.children[i].focus({ preventScroll: true }); };
+addEventListener('scroll', show, { passive: true }); addEventListener('resize', show); show();
+</script>
+</body>
+</html>

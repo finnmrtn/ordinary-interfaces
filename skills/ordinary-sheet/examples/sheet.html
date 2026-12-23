@@ -16,50 +16,51 @@ button,input{font:inherit;color:inherit}button{min-height:40px;padding:0 14px;bo
 ul{list-style:none;margin:0;padding:0}
 
 /* sheet */
-dialog{position:fixed;inset:auto 0 0;width:min(100%,480px);max-width:none;max-height:85dvh;margin:0 auto;padding:0;border:0;background:none;color:var(--fg);overflow:visible;flex-direction:column}dialog[open]{display:flex}
-dialog::backdrop{background:rgb(0 0 0/.45);opacity:var(--open,0)}
-.body{display:flex;flex-direction:column;min-height:0;border-radius:18px 18px 0 0;background:var(--bg);touch-action:none;transform:translateY(100%)}
-.body::after{content:"";position:absolute;inset:100% 0 auto;height:50vh;background:inherit} /* no gap when pulled up */
-.top{padding:0 20px 12px;cursor:grab}.top::before{content:"";display:block;width:36px;height:4px;margin:12px auto 16px;border-radius:4px;background:var(--field)}.top h1{margin:0}
-.list{overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:0 12px}.list label{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 8px;border-radius:10px}.list input{width:18px;height:18px}
-.foot{padding:12px 20px max(16px,env(safe-area-inset-bottom))}.foot button{width:100%}
+/* the dialog is one scroller: first an empty screen of space, then the sheet. Pulling the sheet and scrolling its list are the same native scroll */
+dialog{position:fixed;inset:auto 0 0;width:min(100%,480px);max-width:none;max-height:85dvh;margin:0 auto;padding:0;border:0;background:none;color:var(--fg);overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none;outline:0;scroll-padding:80px 0}
+dialog::-webkit-scrollbar{display:none}dialog::backdrop{background:rgb(0 0 0/.45);opacity:var(--open,0)}
+.body{border-radius:18px 18px 0 0;background:var(--bg)}
+.top{position:sticky;top:0;z-index:1;padding:0 20px 12px;border-radius:inherit;background:inherit;cursor:grab}.top::before{content:"";display:block;width:36px;height:4px;margin:0 auto 16px;border-radius:4px;background:var(--field);translate:0 10px}.top h1{margin:0}
+.list{padding:0 12px}.list label{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 8px;border-radius:10px;user-select:none}.list input{width:18px;height:18px}
+.foot{position:sticky;bottom:0;padding:12px 20px max(16px,env(safe-area-inset-bottom));background:var(--bg)}.foot button{width:100%}#open{touch-action:none}
 </style>
 </head>
 <body>
 <main><button class="main" id="open">Filter</button><p role="status" class="muted">No filter</p></main>
-<dialog aria-labelledby="t"><div class="body"><div class="top"><h1 id="t">Filter</h1></div><div class="list"></div><div class="foot"><button class="main" id="done">Show results</button></div></div></dialog>
+<dialog aria-labelledby="t"><div class="space"></div><div class="body"><div class="top"><h1 id="t">Filter</h1></div><div class="list"></div><div class="foot"><button class="main" id="done">Show results</button></div></div></dialog>
 <script>
-const d = document.querySelector('dialog'), body = d.querySelector('.body'), list = d.querySelector('.list'), calm = matchMedia('(prefers-reduced-motion:reduce)');
-list.innerHTML = ['Vegan', 'No nuts', 'No lactose', 'Hot', 'Cold', 'Under €5', 'Under €10', 'To go', 'New', 'Open now', 'With seats', 'Quiet'].map((t, i) => `<label><input type="checkbox"${i ? '' : ' autofocus'}>${t}</label>`).join('');
-// one position and one speed. Opening, letting go and closing are the same spring with another target
-let y = 0, v = 0, target = 0, frame = 0, H = 1;
-function put(n) { y = n; body.style.transform = `translateY(${n}px)`; d.style.setProperty('--open', Math.max(0, Math.min(1, 1 - n / H))); }
-function to(goal, speed = v) { cancelAnimationFrame(frame); target = goal; v = speed; if (calm.matches) return end(); let last = performance.now();
-  frame = requestAnimationFrame(function step(now) { let dt = Math.min(32, now - last); last = now; for (; dt > 0; dt -= 4) { const h = Math.min(4, dt) / 1000; v += (-420 * (y - goal) - 41 * v) * h; y += v * h; } // stiffness 420, damping 41: no bounce
-    if (goal && y >= H - 1 || Math.abs(y - goal) < .5 && Math.abs(v) < 20) return end(); put(y); frame = requestAnimationFrame(step); }); }
-function end() { put(target); v = 0; if (target) d.close(); }
-function open() { if (!d.open) { d.showModal(); H = body.offsetHeight; put(H); v = 0; } to(0); }
-const close = () => to(H);
-document.getElementById('open').onclick = open; document.getElementById('done').onclick = close;
-d.addEventListener('cancel', e => { e.preventDefault(); close(); });
-d.addEventListener('close', () => { const n = list.querySelectorAll(':checked').length; document.querySelector('[role=status]').textContent = n ? `${n} active` : 'No filter'; });
-let opened = 0; document.getElementById('open').addEventListener('click', e => opened = e.timeStamp);
-d.onclick = e => { if (e.target === d) close(); };
-d.addEventListener('click', e => { if (e.timeStamp - opened < 400 && e.detail > 1) { e.preventDefault(); e.stopPropagation(); } }, true); // the second half of a double click does nothing
-// the finger can catch it at any moment, also on its way out
-let drag = null;
-function grab(py, t) { cancelAnimationFrame(frame); drag = { from: y, py, marks: [[t, py]] }; }
-function pull(py, t) { const n = drag.from + py - drag.py; put(n < 0 ? n / 8 : n); drag.marks.push([t, py]); while (drag.marks.length > 2 && t - drag.marks[0][0] > 80) drag.marks.shift(); }
-function drop(ok = true) { const [a, b] = [drag.marks[0], drag.marks.at(-1)], speed = b[0] > a[0] ? (b[1] - a[1]) / (b[0] - a[0]) * 1000 : 0; drag = null; to(ok && (speed > 500 || y > H * .4 && speed > -200) ? H : 0, speed); }
-body.addEventListener('pointerdown', e => { const inList = list.contains(e.target); if (e.button || y <= 1 && e.target.closest('button') || inList && e.pointerType !== 'mouse') return;
-  const id = e.pointerId, sy = e.clientY, moving = y > 1; let on = false; if (moving) { grab(sy, e.timeStamp); on = true; }
-  const move = e => { if (!on) { if (e.clientY - sy < 6 && (inList || sy - e.clientY < 6) || inList && list.scrollTop > 0) return; on = true; grab(e.clientY, e.timeStamp); } body.setPointerCapture(id); pull(e.clientY, e.timeStamp); };
-  const up = e => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); if (on) { drop(e.type === 'pointerup'); if (Math.abs(e.clientY - sy) > 5) { const stop = c => { c.preventDefault(); c.stopPropagation(); }; addEventListener('click', stop, true); setTimeout(() => removeEventListener('click', stop, true)); } } };
-  addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up); });
-// touch inside the list: the browser scrolls, except when it is at the top and pulled down
-let ty = 0; list.addEventListener('touchstart', e => { ty = e.touches[0].clientY; if (y > 1) grab(ty, e.timeStamp); }, { passive: true });
-list.addEventListener('touchmove', e => { const n = e.touches[0].clientY; if (!drag && list.scrollTop <= 0 && n > ty && e.cancelable) grab(n, e.timeStamp); if (drag) { if (e.cancelable) e.preventDefault(); pull(n, e.timeStamp); } }, { passive: false });
-['touchend', 'touchcancel'].forEach(t => list.addEventListener(t, () => drag && drop(t === 'touchend')));
+const d = document.querySelector('dialog'), space = d.querySelector('.space'), body = d.querySelector('.body'), list = d.querySelector('.list'), trigger = document.getElementById('open'), calm = matchMedia('(prefers-reduced-motion:reduce)');
+list.innerHTML = ['Vegan', 'No nuts', 'No lactose', 'Hot', 'Cold', 'Under €5', 'Under €10', 'To go', 'New', 'Open now', 'With seats', 'Quiet', 'Dogs welcome', 'Card only'].map((t, i) => `<label><input type="checkbox"${i ? '' : ' autofocus'}>${t}</label>`).join('');
+// y is how far the dialog is scrolled: 0 is closed, H is open, more than H is further down the list
+let H = 1, y = 0, frame = 0, held = false, inside = false, marks = [];
+const put = n => { y = n; d.scrollTop = n; shade(); }, shade = () => d.style.setProperty('--open', Math.min(1, y / H));
+const mark = t => { marks.push([t, y]); while (marks.length > 2 && t - marks[0][0] > 80) marks.shift(); }, speed = () => { const [a, b] = [marks[0], marks.at(-1)]; return a && b[0] > a[0] && performance.now() - b[0] < 100 ? (b[1] - a[1]) / (b[0] - a[0]) * 1000 : 0; };
+const stop = () => { cancelAnimationFrame(frame); frame = 0; };
+function to(goal, v = 0) { // one spring for opening, letting go and closing. It takes over position and speed
+  stop(); if (calm.matches) return end(goal); let last = performance.now();
+  frame = requestAnimationFrame(function step(now) { let dt = Math.min(32, now - last), n = y; last = now; for (; dt > 0; dt -= 4) { const h = Math.min(4, dt) / 1000; v += (-380 * (n - goal) - 39 * v) * h; n += v * h; }
+    if (!goal && n <= 1 || Math.abs(n - goal) < .5 && Math.abs(v) < 20) return end(goal); put(n); frame = requestAnimationFrame(step); });
+}
+function end(goal) { frame = 0; put(goal); if (!goal) d.close(); }
+function show() { if (d.open) return; d.showModal(); d.style.height = ''; space.style.height = 0; H = d.clientHeight; d.style.height = space.style.height = H + 'px'; body.style.minHeight = H + 'px'; put(0); }
+const settle = v => to(!inside && (v < -500 || y < H * .6 && v < 200) ? 0 : H, v); // the speed decides first, then the place
+const close = () => { if (d.open) to(0, Math.min(0, speed())); if (y > H) put(H); };
+document.getElementById('done').onclick = close; d.addEventListener('cancel', e => { e.preventDefault(); close(); });
+d.addEventListener('close', () => { stop(); const n = list.querySelectorAll(':checked').length; document.querySelector('[role=status]').textContent = n ? `${n} active` : 'No filter'; });
+// touch: the browser scrolls, with its own momentum. We only listen, and take over when nobody holds it
+d.addEventListener('touchstart', () => { stop(); held = true; marks = []; }, { passive: true });
+['touchend', 'touchcancel'].forEach(t => d.addEventListener(t, () => { held = false; inside = d.scrollTop >= H; if (d.scrollTop < H - 1) settle(speed()); }));
+d.addEventListener('scroll', () => { if (frame || Math.abs(d.scrollTop - y) < 1) return; y = d.scrollTop; mark(performance.now()); shade(); if (!held && y < H - 1) { inside = true; settle(Math.max(-1500, speed())); } }); // momentum or keys from inside the list stop at the top of it
+d.addEventListener('wheel', e => { if (e.deltaY < 0 && d.scrollTop <= H) e.preventDefault(); }, { passive: false });
+// mouse: pull the sheet, the list, or the button itself
+function pull(e, from) { const id = e.pointerId, sy = e.clientY; let on = false;
+  const move = e => { if (e.pointerId !== id) return; if (!on) { if (Math.abs(e.clientY - sy) < 6) return; on = true; stop(); show(); held = true; marks = []; } const n = from + sy - e.clientY, max = d.scrollHeight - H; put(from < H && n > H ? H : Math.min(n, max)); mark(performance.now()); };
+  const up = e => { if (e.pointerId !== id) return; ['pointermove', 'pointerup', 'pointercancel'].forEach((t, i) => removeEventListener(t, i ? up : move)); if (!on) { if (d.open && !frame && y < H - 1) { inside = false; settle(0); } return; } held = false; inside = y >= H; if (!inside) settle(speed()); const no = c => { c.preventDefault(); c.stopPropagation(); }; addEventListener('click', no, true); setTimeout(() => removeEventListener('click', no, true)); };
+  addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up); }
+trigger.addEventListener('pointerdown', e => e.button || pull(e, 0));
+d.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button || !body.contains(e.target)) return; stop(); pull(e, y); });
+let opened = 0; trigger.onclick = e => { opened = e.timeStamp; show(); to(H); };
+d.addEventListener('click', e => { if (e.timeStamp - opened < 400 && e.detail > 1) { e.preventDefault(); e.stopPropagation(); } else if (e.target === d || e.target === space) close(); }, true); // the second half of a double click does nothing
 </script>
 </body>
 </html>

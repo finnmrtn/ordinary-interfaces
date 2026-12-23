@@ -7,17 +7,17 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const root = fileURLToPath(new URL('../skills/', import.meta.url));
-const file = n => `${root}ordinary-${n === 'morph-card' ? 'morph' : n}/examples/${n}.html`;
+const file = n => `${root}ordinary-${{ 'morph-card': 'morph', 'scroll-story': 'scroll' }[n] ?? n}/examples/${n}.html`;
 // a real origin, so that localStorage behaves as it does on a site
 const server = createServer((q, r) => { const f = file(q.url.slice(1)); r.setHeader('content-type', 'text/html'); r.end(existsSync(f) ? readFileSync(f) : ''); });
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const is = (ok, what) => { if (!ok) throw new Error(what); };
 const status = p => p.locator('[role=status]').first().textContent();
-const drag = async (p, sel, dx, dy, steps = 12, pause = 12) => {
+const drag = async (p, sel, dx, dy, steps = 12, pause = 12, rest = 60) => {
   const b = await p.locator(sel).first().boundingBox(), x = b.x + Math.min(b.width / 2, 60), y = b.y + b.height / 2;
   await p.mouse.move(x, y); await p.mouse.down();
   for (let i = 1; i <= steps; i++) { await p.mouse.move(x + dx * i / steps, y + dy * i / steps); await p.waitForTimeout(pause); }
-  await p.waitForTimeout(60); await p.mouse.up(); await p.waitForTimeout(450);
+  await p.waitForTimeout(rest); await p.mouse.up(); await p.waitForTimeout(450);
 };
 const order = p => p.locator('li').evaluateAll(l => l.map(x => x.dataset.t).join());
 const tests = {
@@ -28,7 +28,7 @@ const tests = {
   },
   'morph-card': async p => {
     await p.locator('.card').nth(1).click(); await p.waitForTimeout(120); await p.keyboard.press('Escape'); await p.waitForTimeout(700); is(await p.evaluate(() => document.activeElement.dataset.i === '1'), 'back on the same card');
-    await p.keyboard.press('Enter'); await p.waitForTimeout(600); is(await p.evaluate(() => document.activeElement.tagName === 'H1'), 'opens by keyboard'); is(await p.locator('[style*=view-transition-name]').count() === 0, 'names are removed');
+    await p.keyboard.press('Enter'); await p.waitForTimeout(600); is(await p.evaluate(() => document.activeElement.tagName === 'H1'), 'opens by keyboard'); is(await p.evaluate(() => page.style.clipPath === ''), 'ends clean'); await p.goBack(); await p.waitForTimeout(900); is(await p.evaluate(() => page.hidden && !document.querySelector('.card[style*=opacity]')), 'the back button closes it');
   },
   number: async p => {
     await p.click('[data-by="950"]'); await p.waitForTimeout(1000); is(await p.textContent('#say') === '1,046', 'the value is announced');
@@ -47,14 +47,15 @@ const tests = {
   sheet: async p => {
     const isOpen = () => p.evaluate(() => document.querySelector('dialog').open);
     await p.dblclick('#open'); await p.waitForTimeout(700); is(await isOpen(), 'survives a double click'); await drag(p, '.top', 0, 40, 12, 30); is(await isOpen(), 'a short pull springs back');
-    await drag(p, '.list label', 0, 60, 5, 10); await p.waitForTimeout(300); is(!await isOpen(), 'a flick from the list closes'); is(await p.locator(':checked').count() === 0, 'and ticks nothing');
+    await drag(p, '.list label', 0, 150, 5, 10, 0); await p.waitForTimeout(300); is(!await isOpen(), 'a flick from the list closes'); is(await p.locator(':checked').count() === 0, 'and ticks nothing'); await drag(p, '#open', 0, -200, 8, 10); await p.waitForTimeout(500); is(await isOpen(), 'pulled up from the button'); await p.keyboard.press('Escape'); await p.waitForTimeout(700);
     await p.click('#open'); await p.waitForTimeout(800); await p.mouse.move((await p.evaluate(() => innerWidth)) / 2, 690); await p.keyboard.press('Escape'); await p.waitForTimeout(30); if (await isOpen()) { const Y = 690; const X = (await p.evaluate(() => innerWidth)) / 2; await p.mouse.down(); for (let i = 1; i < 9; i++) { await p.mouse.move(X, Y - i * 8); await p.waitForTimeout(15); } await p.mouse.up(); await p.waitForTimeout(700); is(await isOpen(), 'caught on its way out'); await p.keyboard.press('Escape'); }
     await p.waitForTimeout(700); is(!await isOpen() && await p.evaluate(() => document.activeElement.id === 'open'), 'closes and returns focus');
   },
   pill: async p => { await p.click('#c'); await p.keyboard.press('ArrowRight'); is(await p.getAttribute('#a', 'aria-selected') === 'true', 'arrows wrap'); await p.click('#b'); await p.waitForTimeout(400); const [l, x] = await p.evaluate(() => [parseFloat(document.querySelector('.on').style.getPropertyValue('--l')), b.offsetLeft - 4]); is(l === x, 'the pill sits on the tab'); },
   collapse: async p => { const h = () => p.locator('.fold').first().evaluate(e => e.offsetHeight); await p.locator('.head').first().click(); await p.waitForTimeout(400); is(await h() > 30, 'opens'); await p.locator('.head').first().click(); await p.waitForTimeout(400); is(await h() === 0, 'closes'); is(await p.locator('.fold').first().evaluate(e => getComputedStyle(e).visibility) === 'hidden', 'closed text is out of reach'); },
+  'scroll-story': async p => { const on = () => p.locator('.words .on h2').textContent(); for (let i = 0; i < 4; i++) { await p.locator('nav a').nth(i).focus(); await p.keyboard.press('Enter'); await p.waitForTimeout(250); is(await p.getAttribute(`nav a:nth-child(${i + 1})`, 'aria-current') === 'step', 'step ' + i); } is((await on()).includes('books') && await p.textContent('#due') === '€0', 'lands on a finished picture'); },
   scroll: async p => { await p.evaluate(() => scrollTo(0, 500)); await p.waitForTimeout(100); await p.locator('nav a').nth(2).click(); await p.waitForTimeout(1200); is(await p.getAttribute('nav a:nth-child(3)', 'aria-current') === 'step', 'the step bar follows'); is(await p.locator('.card').evaluateAll(c => c.every(x => getComputedStyle(x).opacity === '1')), 'nothing waits invisibly'); },
-'toast-stack': async p => { const save = p.locator('[data-text]').nth(0), del = p.locator('[data-text]').nth(1), up = p.locator('[data-text]').nth(2); for (let i = 0; i < 5; i++) await save.click(); is((await p.textContent('.toast span')) === 'Saved (5)', 'counts repeats'); await del.click(); await up.click(); await p.waitForTimeout(500); is(await p.locator('.toast:not(.back)').count() === 3 && await p.locator('.toast[inert]').count() === 0, 'everything to act on is in reach'); await p.getByText('Undo').hover(); await p.waitForTimeout(5400); is(await p.locator('.toast').count() === 3, 'waits while hovered'); await p.getByText('Undo').click(); await p.mouse.move(5, 5); await p.waitForTimeout(6000); is(await p.locator('.toast').count() === 1 && (await p.textContent('.toast span')).includes('failed'), 'only the error stays'); },
+'toast-stack': async p => { const save = p.locator('[data-text]').nth(0), del = p.locator('[data-text]').nth(1), up = p.locator('[data-text]').nth(2); for (let i = 0; i < 5; i++) await save.click(); is((await p.textContent('.toast span')) === 'Saved (5)', 'counts repeats'); await del.click(); await up.click(); await p.waitForTimeout(500); is(await p.locator('.toast:not(.back)').count() === 3 && await p.locator('.toast[inert]').count() === 0, 'everything to act on is in reach'); await p.getByText('Undo').hover(); await p.waitForTimeout(5400); is(await p.locator('.toast').count() === 3, 'waits while hovered'); await p.getByText('Undo').click(); await p.click('#net'); await p.click('#net'); is(await p.getByText('Back online').count() === 1 && await p.getByText('offline.').count() === 0, 'a new state replaces the old'); await drag(p, '.toast:has-text("Saved")', 150, 0, 4, 8); is(await p.getByText('Saved').count() === 0, 'swiped away'); await p.mouse.move(5, 5); await p.waitForTimeout(6000); is(await p.locator('.toast').count() === 1 && (await p.textContent('.toast span')).includes('failed'), 'only the error stays'); },
   hold: async p => {
     await p.click('#hold'); is(await p.isVisible('#sure') && !(await status(p)).startsWith('Deleted'), 'a click only offers'); await p.focus('#hold'); await p.keyboard.down('Enter'); await p.waitForTimeout(500); await p.keyboard.up('Enter'); await p.waitForTimeout(1000); is(!(await status(p)).startsWith('Deleted'), 'letting go cancels');
     await p.hover('#hold'); await p.mouse.down(); await p.waitForTimeout(1400); await p.mouse.up(); is((await status(p)).startsWith('Deleted'), 'holding deletes');

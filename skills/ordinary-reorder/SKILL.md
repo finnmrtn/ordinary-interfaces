@@ -13,8 +13,11 @@ name, sort it for them. For more than about 30 items, "Move to top" beats draggi
 
 **Start from `examples/reorder.html`.** It works without a library. Take its behaviour,
 and use the project's own component library, tokens and words. Its looks are only a
-placeholder: if there is no project to match, design the screen around it too, with real
-content, and check it against `../ordinary-base/SKILL.md`.
+placeholder. If there is no project to match, design the whole screen too, calm and
+grown-up: neutral surfaces, one accent, strong type, exact spacing and believable
+content that carries the page. No emoji as pictures, no cartoon drawings, no candy
+colours, no large empty panel, no paragraph of instructions. `../ordinary-art/SKILL.md`
+helps with the look, `../ordinary-base/SKILL.md` checks it.
 
 ## Three ways to do it
 
@@ -32,11 +35,14 @@ content, and check it against `../ordinary-base/SKILL.md`.
 3. **The others move when the edge of the dragged row passes their middle.** Measure
    once at the start, in the layout and not on the screen, where rows may still be
    sliding.
-4. **On drop,** change the real order, then slide each row from where it was seen, in
-   about 200ms, with a transition. A row caught while sliding goes on from there.
-5. **Save at once,** and put it back with a message if that fails
+4. **Every row has a place, a speed and a goal,** and one spring loop moves them all. On
+   drop, change the real order and let the springs bring each row home. The dropped row
+   starts with the speed of the hand (`spring-physics`), and any row can be caught on
+   the way.
+5. **Past both ends it gives a little,** about a sixth of the way.
+6. **Save at once,** and put it back with a message if that fails
    (`optimistic-rollback`).
-6. **Scroll the list** when the row is held near its edge.
+7. **Scroll the list** when the row is held near its edge.
 
 With dnd-kit or a similar library in the project, use it and check the list below.
 
@@ -45,6 +51,8 @@ With dnd-kit or a similar library in the project, use it and check the list belo
 | Look for | Fix |
 |---|---|
 | Focus is lost after a move | Focus the same handle again |
+| Instructions fill the top of a phone | One short sentence. Details in the handle's description |
+| Holding Enter picks up and drops over and over | Ignore repeated key events |
 | Text gets selected while dragging | Capture the pointer on the handle |
 | It says nothing | "Low tide, position 2 of 4" in a live region |
 | Order lost on reload | Save a position per item, not the whole list, if others edit too |

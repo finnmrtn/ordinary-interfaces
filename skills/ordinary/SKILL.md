@@ -16,7 +16,8 @@ with it?" Do not print the whole list.
 
 ## 1. Is it one specific interaction?
 
-If they name one of these, take it, even when it sits on a larger screen.
+**Exists and only feels wrong** (stiff, janky): `ordinary-feel`. **Exists and only looks
+forgettable:** `ordinary-art`. Otherwise take one of these if they name it.
 
 | They mention | Skill |
 |---|---|
@@ -40,13 +41,11 @@ If they name one of these, take it, even when it sits on a larger screen.
 | A dark mode toggle, a flash on load | `ordinary-theme-switch` |
 | A skeleton, a loading state that jumps | `ordinary-skeleton` |
 
-Two of them at once, or none of them quite: `ordinary-motion` for movement,
-`ordinary-dialog` for overlays.
+None quite: `ordinary-motion` for movement, `ordinary-dialog` for overlays.
 
 ## 2. Is there a surface?
 
-A surface skill knows the problem that surface has to solve. Prefer it over
-everything below.
+Prefer it over everything below.
 
 | They mention | Skill |
 |---|---|
@@ -81,22 +80,20 @@ everything below.
 | "Make it look like the Figma file" | `ordinary-match` |
 | Hard-coded values, setting up tokens | `ordinary-tokens` |
 | "We have five different buttons" | `ordinary-unify` |
-| "It feels slow", "janky", "animate this" | `ordinary-motion`, or `ordinary-mobile-motion` for SwiftUI |
+| "Animate this", "does this need motion?" | `ordinary-motion`, or `ordinary-mobile-motion` for SwiftUI |
 | "Hard to read", "the text looks off" | `ordinary-type` |
 | "The colours are wrong", "dark mode" | `ordinary-color` |
 | "What if there is no data?", "it broke with a long name" | `ordinary-states` |
 | "The wording is off" | `ordinary-copy` |
-| "It looks generic", "almost there" | `ordinary-polish` |
+| "Almost there", last details | `ordinary-polish` |
 | "Broken on a phone", any width | `ordinary-responsive` |
 | "In Arabic", for touch, for print, for another platform | `ordinary-adapt` |
-| "Is this any good?" | `ordinary-review` |
+| "Is this any good?", "something is off" on a whole screen | `ordinary-review` |
 | "Is this accessible?" | `ordinary-a11y` |
 | "We launch tomorrow" | `ordinary-ship` |
 | "You keep doing that" | `ordinary-taste` |
 | One number or colour pair | `ordinary-rule`, `ordinary-contrast`, `ordinary-space` |
 | "What does this project already use?" | `ordinary-scan` |
-
-"It feels off" is `ordinary-review`. Its worst finding names the next skill.
 
 ## 4. Run it
 

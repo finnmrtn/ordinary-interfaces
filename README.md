@@ -1,6 +1,6 @@
 # Ordinary Interfaces
 
-63 skills for product design engineers: 62 that each do one job, and one that finds the
+65 skills for product design engineers: 64 that each do one job, and one that finds the
 right one for you. Behind them sit 211 rules with exact numbers, each graded by how well it is evidenced.
 
 ## Install
@@ -103,6 +103,8 @@ is tested with mouse, keyboard, reduced motion and at 320px.
 | `ordinary-base` | The basic rules every screen has to pass, on one page |
 | `ordinary-type` | Fixes scale, line length, wrapping and numerals |
 | `ordinary-color` | Fixes palette, tokens, dark mode and contrast |
+| `ordinary-art` | Gives a page one idea, one graphic device, a palette and strong type |
+| `ordinary-feel` | Records an interaction frame by frame and finds why it feels off |
 | `ordinary-motion` | Decides whether something moves, then builds, fixes or removes it |
 | `ordinary-states` | Finds the missing states and stresses the content |
 | `ordinary-copy` | Rewrites labels, errors and empty states |

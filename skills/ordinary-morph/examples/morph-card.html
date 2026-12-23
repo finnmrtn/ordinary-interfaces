@@ -16,30 +16,41 @@ button,input{font:inherit;color:inherit}button{min-height:40px;padding:0 14px;bo
 ul{list-style:none;margin:0;padding:0}
 
 /* morph card */
-main{width:min(100%,640px)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:16px}.card{display:block;width:100%;padding:0 0 12px;text-align:left;border-radius:14px;overflow:clip}.art{display:grid;place-items:center;aspect-ratio:4/3;font-size:44px;background:var(--c)}.card b,.card span{display:block;padding:0 14px}.card b{padding-top:10px}
-#page{border:1px solid var(--line);border-radius:18px;overflow:clip}#page .art{aspect-ratio:16/9;font-size:88px}#page .text{padding:20px}#page h1{font-size:28px;margin:0}
-/* named only while it moves */
-::view-transition-group(*){animation-duration:.32s;animation-timing-function:cubic-bezier(.23,1,.32,1)}::view-transition-old(*),::view-transition-new(*){animation-duration:.16s;height:100%;object-fit:cover;overflow:clip}
-::view-transition-old(m-name),::view-transition-new(m-name),::view-transition-old(m-price),::view-transition-new(m-price){object-fit:contain;object-position:0 50%}
-::view-transition{pointer-events:none}
+main{width:min(100%,680px)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:16px}
+.card{display:block;width:100%;padding:0;text-align:left;border:0;border-radius:14px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line);overflow:clip}
+.text{padding:16px 16px 0}.name,.value{display:block;width:fit-content;line-height:1.3;margin:0;font-weight:400}.name{font-size:14px;color:var(--muted)}.value{font-size:22px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.line{display:block;width:100%;height:auto;aspect-ratio:3/1;margin-top:12px;overflow:visible}.line path{fill:none;stroke:var(--fg);stroke-width:1.5;vector-effect:non-scaling-stroke;stroke-linejoin:round}.line .under{fill:var(--soft);stroke:none}
+#dim{position:fixed;inset:0;background:rgb(0 0 0/.4);opacity:0}#page{position:fixed;inset:0;width:min(100%,600px);height:min(100dvh,560px);margin:auto;overflow:auto;border-radius:18px;background:var(--bg)}#page .name{font-size:18px;outline-offset:4px;border-radius:2px}#page .value{font-size:44px}#page .text{padding:24px 24px 0}
+@media(max-width:600px){#page{height:100dvh;border-radius:0}}[hidden]{display:none!important}
+.more{padding:8px 24px 24px}.more div{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}.more button{margin-top:20px}
 </style>
 </head>
 <body>
-<main></main>
+<main><div class="grid"></div></main><div id="dim" hidden></div><div id="page" role="dialog" aria-modal="true" aria-labelledby="n" hidden></div>
 <script>
-const main = document.querySelector('main'), calm = matchMedia('(prefers-reduced-motion:reduce)'), plants = [['Fern', '€18', '🌿', '#cfe8d2', 'Likes shade and damp air.'], ['Cactus', '€12', '🌵', '#f3e2b8', 'Water it once a month.'], ['Palm', '€34', '🌴', '#cfe3f0', 'Wants a bright corner.']];
-const grid = () => main.innerHTML = `<div class="grid">${plants.map(([n, p, e, c], i) => `<button class="card" data-i="${i}"><div class="art" style="--c:${c}">${e}</div><b><i style="font-style:normal">${n}</i></b><span><i style="font-style:normal">${p}</i></span></button>`).join('')}</div>`;
-const page = i => { const [n, p, e, c, t] = plants[i]; main.innerHTML = `<div id="page"><div class="art" style="--c:${c}">${e}</div><div class="text"><h1 tabindex="-1"><i style="font-style:normal">${n}</i></h1><p><i style="font-style:normal">${p}</i></p><p class="muted">${t}</p><br><button id="back">Back</button></div></div>`; };
-const parts = box => box ? [[box.querySelector('.art'), 'm-art'], ...[...box.querySelectorAll('i')].map((x, j) => [x, ['m-name', 'm-price'][j]])] : [];
-let run = 0;
-function go(change, box) { // everything both sides share travels on its own: picture, name, price
-  if (calm.matches || !document.startViewTransition) return change(); const me = ++run, name = (b, on) => parts(b).forEach(([el, n]) => el.style.viewTransitionName = on ? n : '');
-  document.querySelectorAll('[style*=view-transition-name]').forEach(e => e.style.viewTransitionName = ''); name(box(), true); const t = document.startViewTransition(() => { change(); name(box(), true); }); t.ready.catch(() => {}); t.finished.finally(() => me === run && name(box(), false));
-}
-let at = 0; const box = () => document.getElementById('page') || main.querySelector(`[data-i="${at}"]`);
-main.onclick = e => { const card = e.target.closest('.card'); if (card) { at = +card.dataset.i; go(() => { page(at); main.querySelector('h1').focus(); }, box); } if (e.target.id === 'back') back(); };
-const back = () => go(() => { grid(); main.querySelector(`[data-i="${at}"]`).focus(); }, box);
-addEventListener('keydown', e => e.key === 'Escape' && document.getElementById('page') && back()); grid();
+const grid = document.querySelector('.grid'), main = document.querySelector('main'), dim = document.getElementById('dim'), page = document.getElementById('page'), calm = matchMedia('(prefers-reduced-motion:reduce)');
+const items = [['Revenue', '€48,210', [30, 34, 31, 42, 46, 44, 58, 63, 71], [['New customers', '€12,940'], ['Renewals', '€31,770'], ['Upgrades', '€3,500']]], ['Orders', '1,204', [52, 48, 55, 51, 60, 58, 54, 62, 64], [['Web', '811'], ['App', '352'], ['Phone', '41']]], ['Refunds', '€1,860', [40, 44, 38, 30, 34, 26, 24, 20, 18], [['Damaged', '€940'], ['Late', '€610'], ['Other', '€310']]]];
+const line = d => { const p = d.map((v, i) => `${i ? 'L' : 'M'}${i * 37.5} ${95 - v}`).join(''); return `<svg class="line" viewBox="0 0 300 100" aria-hidden="true"><path class="under" d="${p}V100H0Z"/><path d="${p}"/></svg>`; };
+const head = (n, v) => `<div class="text">${n}${v}</div>`;
+grid.innerHTML = items.map(([n, v, d], i) => `<button class="card" data-i="${i}">${head(`<span class="name">${n}</span>`, `<span class="value">${v}</span>`)}${line(d)}</button>`).join('');
+let k = 0, v = 0, goal = 0, frame = 0, card = null, ends = null;
+// k says how far it is open, from 0 to 1. Everything is drawn from k, so turning round halfway is only a new goal for the same spring
+const shared = ['.name', '.value', '.line'], mix = (a, b) => a + (b - a) * k;
+function measure() { shared.forEach(s => page.querySelector(s).style.transform = ''); page.scrollTop = 0; const P = page.getBoundingClientRect(), box = (r, s) => r.querySelector(s).getBoundingClientRect(); ends = { P, C: card.getBoundingClientRect(), parts: shared.map(s => [page.querySelector(s), box(card, s), box(page, s)]) }; }
+function draw() { const { P, C, parts } = ends, r = parseFloat(getComputedStyle(page).borderTopLeftRadius);
+  page.style.clipPath = `inset(${mix(C.top - P.top, 0)}px ${mix(P.right - C.right, 0)}px ${mix(P.bottom - C.bottom, 0)}px ${mix(C.left - P.left, 0)}px round ${mix(14, r)}px)`;
+  parts.forEach(([el, a, b]) => { el.style.transformOrigin = '0 0'; const s = mix(a.height / b.height, 1); el.style.transform = `translate(${mix(a.left - b.left, 0)}px,${mix(a.top - b.top, 0)}px) scale(${s})`; }); // the same scale both ways, so nothing stretches
+  page.querySelector('.more').style.opacity = Math.max(0, Math.min(1, (k - .75) / .25)); dim.style.opacity = Math.min(1, k); }
+function run(to) { goal = to; cancelAnimationFrame(frame); if (calm.matches) return end(); let last = performance.now();
+  frame = requestAnimationFrame(function step(now) { let dt = Math.min(32, now - last); last = now; for (; dt > 0; dt -= 4) { const h = Math.min(4, dt) / 1000; v += (-240 * (k - goal) - 29 * v) * h; k += v * h; }
+    if (Math.abs(k - goal) < .002 && Math.abs(v) < .02) return end(); draw(); frame = requestAnimationFrame(step); }); }
+function end() { k = goal; v = 0; if (k) { page.style.clipPath = ''; shared.forEach(s => page.querySelector(s).style.transform = ''); page.querySelector('.more').style.opacity = ''; dim.style.opacity = 1; } else { page.hidden = dim.hidden = true; card.style.opacity = ''; } }
+function open(c) { if (card && card !== c) card.style.opacity = ''; if (card !== c) k = v = 0; card = c; const [name, sum, d, rows] = items[c.dataset.i]; page.innerHTML = head(`<h1 class="name" id="n" tabindex="-1">${name}</h1>`, `<p class="value">${sum}</p>`) + line(d) + `<div class="more">${rows.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}<button>Close</button></div>`; page.hidden = dim.hidden = false; measure(); card.style.opacity = 0; draw(); main.inert = true; page.querySelector('h1').focus({ preventScroll: true }); run(1); }
+function close() { main.inert = false; card.style.opacity = ''; card.focus({ preventScroll: true }); measure(); card.style.opacity = 0; draw(); run(0); }
+grid.onclick = e => { const c = e.target.closest('.card'); if (c) { open(c); history.pushState({ open: 1 }, ''); } };
+addEventListener('popstate', () => goal && close()); const leave = () => goal && history.back(); // the back button closes it too
+page.onclick = e => e.target.closest('.more button') && leave(); dim.onclick = leave;
+addEventListener('keydown', e => { if (e.key === 'Escape') leave(); if (e.key === 'Tab' && goal) { e.preventDefault(); page.querySelector('button').focus(); } });
 </script>
 </body>
 </html>

@@ -14,8 +14,11 @@ decides what is a toast at all.
 
 **Start from `examples/toast-stack.html`.** It works without a library. Take its
 behaviour, and use the project's own component library, tokens and words. Its looks are
-only a placeholder: if there is no project to match, design the screen around it too,
-with real content, and check it against `../ordinary-base/SKILL.md`.
+only a placeholder. If there is no project to match, design the whole screen too, calm
+and grown-up: neutral surfaces, one accent, strong type, exact spacing and believable
+content that carries the page. No emoji as pictures, no cartoon drawings, no candy
+colours, no large empty panel, no paragraph of instructions. `../ordinary-art/SKILL.md`
+helps with the look, `../ordinary-base/SKILL.md` checks it.
 
 ## Values
 
@@ -23,12 +26,13 @@ with real content, and check it against `../ordinary-base/SKILL.md`.
 |---|---|
 | Visible | three at most (`toast-budget`) |
 | Only plain messages | behind each other, 12px higher and 5% smaller each `[convention]` |
+| New state of the same thing | changes the words in place. "Back online" replaces "You're offline" |
 | One has an action | all lie open. "Undo" is never hidden behind another toast |
 | Time | 5s, with undo 10s. It stands still on hover, on focus and in a hidden tab |
 | An error | stays until closed |
 | No room | the oldest plain message goes first, an error never |
 | Opens | on hover, focus or tap, in 350ms |
-| Leaves | in about 200ms, the way it came |
+| Leaves | in about 200ms, the way it came, or thrown to the side by finger or mouse |
 
 ## Build it
 
@@ -40,7 +44,8 @@ with real content, and check it against `../ordinary-base/SKILL.md`.
    moving.
 4. **Close the gaps between open toasts** with a pseudo-element, or the stack collapses
    under the pointer.
-5. **Same message twice?** Count it up: "Saved (3)". Twelve quick saves are one toast.
+5. **Same message twice?** Count it up: "Archived (3)". Each press on Undo takes back
+   one, the latest first.
 6. **Undo also lives elsewhere,** such as in the trash. A toast is only the fast way.
 
 Sonner does this in React. If the project has it, use it.
@@ -51,7 +56,7 @@ Sonner does this in React. If the project has it, use it.
 |---|---|
 | It covers the main button on a phone | Other edge, or above the button |
 | Different heights overlap | Measure each one, and add up the offsets |
-| It covers half of a phone | One line each, and merge what belongs together |
+| It covers half of a phone | Two lines at most, and merge what belongs together |
 | Focus disappears with a closed toast | To the next toast, or back to the trigger |
 
 **Done when** five arrive in a second, one is closed in the middle, one arrives while

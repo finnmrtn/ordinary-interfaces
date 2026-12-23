@@ -14,8 +14,11 @@ updates. Never count up from zero on load: for a second the page shows a false v
 
 **Start from `examples/number.html`.** It works without a library. Take its behaviour,
 and use the project's own component library, tokens and words. Its looks are only a
-placeholder: if there is no project to match, design the screen around it too, with real
-content, and check it against `../ordinary-base/SKILL.md`.
+placeholder. If there is no project to match, design the whole screen too, calm and
+grown-up: neutral surfaces, one accent, strong type, exact spacing and believable
+content that carries the page. No emoji as pictures, no cartoon drawings, no candy
+colours, no large empty panel, no paragraph of instructions. `../ordinary-art/SKILL.md`
+helps with the look, `../ordinary-base/SKILL.md` checks it.
 
 ## Build it
 
@@ -26,8 +29,10 @@ content, and check it against `../ordinary-base/SKILL.md`.
    currency sit where people expect them.
 5. **Hide the digits from screen readers** and put the plain value next to them, updated
    once it has settled.
-6. **400 to 600ms** `[convention]`, and a new value starts from the current position.
-7. **With reduced motion** the figure changes at once and fades in briefly, so the
+6. **Under a slider, do not roll every digit.** While the hand moves, write the value
+   directly. Roll when it jumps.
+7. **400 to 600ms** `[convention]`, and a new value starts from the current position.
+8. **With reduced motion** the figure changes at once and fades in briefly, so the
    change is still seen.
 
 In React, NumberFlow does this. If the project has it, use it.
@@ -39,6 +44,7 @@ In React, NumberFlow does this. If the project has it, use it.
 | Text beside it jumps when a digit is added | Reserve the width, or align the number to that side |
 | Green for up, red for down on every change | Only if up is good, and with a sign or word too (`red-green-color-blindness`) |
 | Every step is announced | Announce the result |
+| A word or digit is cut off while it changes | Give the window the width of the wider one until it is done |
 | Blurry digits at the edge | Clip them, or use a very short fade |
 
 **Done when** it is right after five fast changes, when digits are added and removed,

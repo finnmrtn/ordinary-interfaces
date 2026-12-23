@@ -17,34 +17,40 @@ ul{list-style:none;margin:0;padding:0}
 
 /* toast stack */
 #toasts{position:fixed;inset:auto 16px 16px auto;width:min(340px,calc(100vw - 32px));height:0}
-.toast{position:absolute;inset:auto 0 0;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:56px;padding:8px 8px 8px 16px;border:1px solid var(--line);border-radius:12px;background:var(--bg);box-shadow:0 4px 16px rgb(0 0 0/.1);transform:translateY(calc(var(--i)*-12px)) scale(calc(1 - var(--i)*.05));opacity:1}
-.toast button{min-height:36px}.toast span{flex:1}.toast.new,.toast.gone{transform:translateY(24px);opacity:0}.toast.back{visibility:hidden;opacity:0}
-.wide .toast:not(.new,.gone){transform:translateY(calc(var(--i)*-64px))}
+.toast{position:absolute;inset:auto 0 0;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:56px;padding:8px 8px 8px 16px;border:1px solid var(--line);border-radius:12px;background:var(--bg);box-shadow:0 4px 16px rgb(0 0 0/.1);transform:translateY(calc(var(--i)*-12px)) scale(calc(1 - var(--i)*.05));opacity:1;touch-action:pan-y;user-select:none}
+.toast button{min-height:36px}.toast span{flex:1}.toast.new,.toast.gone{transform:translateY(24px);opacity:0}.toast.away{transform:translate(110%,var(--y))!important}.toast.pull{transition:none!important}.toast.back{visibility:hidden;opacity:0}
+.wide .toast:not(.new,.gone){transform:translateY(var(--y))}
 /* closes the gaps between toasts, so the pointer does not leave the stack */
 .toast::after{content:"";position:absolute;inset:100% 0 auto;height:10px}
 @media(prefers-reduced-motion:no-preference){.toast{transition:transform .35s var(--out),opacity .2s,visibility .2s}}
 </style>
 </head>
 <body>
-<main><button class="main" data-text="Saved">Save</button> <button data-text="Deleted photo" data-act="Undo">Delete</button> <button data-text="Upload failed" data-act="Try again" data-stay>Upload</button></main><div id="toasts" role="region" aria-label="Notifications" aria-live="polite"></div>
+<main><button class="main" data-text="Saved">Save</button> <button data-text="Deleted photo" data-act="Undo">Delete</button> <button data-text="Upload failed" data-act="Try again" data-stay>Upload</button> <button id="net" aria-pressed="false">Go offline</button></main><div id="toasts" role="region" aria-label="Notifications" aria-live="polite"></div>
 <script>
 const box = document.getElementById('toasts'); let over = false, from = null;
 const live = () => [...box.children].filter(t => !t.classList.contains('gone')).reverse(); // newest first
 // plain messages may hide behind each other. As soon as one can be acted on, all lie open
-function lay() { const all = live(), wide = over || all.some(t => t.dataset.act); box.classList.toggle('wide', wide); all.forEach((t, i) => { t.style.setProperty('--i', i); t.classList.toggle('back', i > 2); t.inert = i > 2 || i > 0 && !wide; }); }
+function lay() { const all = live(), wide = over || all.some(t => t.dataset.act); box.classList.toggle('wide', wide); let y = 0; all.forEach((t, i) => { t.style.setProperty('--i', i); t.style.setProperty('--y', -y + 'px'); y += t.offsetHeight + 8; /* real heights, text may wrap */ t.classList.toggle('back', i > 2); t.inert = i > 2 || i > 0 && !wide; }); }
 function remove(t) { if (!t || t.classList.contains('gone')) return; const had = t.contains(document.activeElement); t.classList.add('gone'); t.inert = true; if (!live().length) over = false; lay(); setTimeout(() => t.remove(), 220); if (had) (live()[0]?.querySelector('button') || from).focus(); }
-function add(text, act = '', stay = false) {
-  const same = live().find(t => t.dataset.text === text && !(act && !stay)); // the same again: count, do not pile up. Two undos stay two
-  if (same) { same.count++; same.querySelector('span').textContent = `${text} (${same.count})`; same.left = same.life; return; }
+const write = t => t.querySelector('span').textContent = t.count > 1 ? `${t.dataset.text} (${t.count})` : t.dataset.text;
+function add(text, act = '', stay = false, key = text) {
+  const same = live().find(t => t.key === key); // the same thing again: count it. A new state of the same thing, such as online after offline: change the words
+  if (same) { same.count = same.dataset.text === text ? same.count + 1 : 1; same.dataset.text = text; same.stay = stay; same.left = same.life = stay ? Infinity : act ? 10000 : 5000; write(same); lay(); return; }
   const all = live(); if (all.length > 2) remove(all.findLast(t => !t.dataset.act) || all.findLast(t => !t.stay)); // plain ones make room first
-  const t = Object.assign(document.createElement('div'), { className: 'toast new', count: 1, stay }); t.life = t.left = stay ? Infinity : act ? 10000 : 5000; t.dataset.text = text; t.dataset.act = act;
-  t.innerHTML = '<span></span><button class="act"></button><button aria-label="Close">✕</button>'; t.firstChild.textContent = text; const b = t.querySelector('.act'); b.textContent = act; b.hidden = !act; t.querySelectorAll('button').forEach(b => b.onclick = () => remove(t)); // the action itself goes here
-  box.append(t); t.offsetWidth; t.classList.remove('new'); lay();
+  const t = Object.assign(document.createElement('div'), { className: 'toast new', count: 1, stay, key }); t.life = t.left = stay ? Infinity : act ? 10000 : 5000; t.dataset.text = text; t.dataset.act = act;
+  t.innerHTML = '<span></span><button class="act"></button><button aria-label="Close">✕</button>'; write(t); const [b, x] = t.querySelectorAll('button'); b.textContent = act; b.hidden = !act; x.onclick = () => remove(t);
+  b.onclick = () => { /* undo the latest one here */ if (--t.count) { t.left = t.life; write(t); } else remove(t); }; // each press takes back one, latest first
+  box.append(t); t.offsetWidth; t.classList.remove('new'); lay(); swipe(t);
 }
+function swipe(t) { t.addEventListener('pointerdown', e => { if (e.button || e.target.closest('button')) return; const sx = e.clientX, y = getComputedStyle(t).transform; let marks = [[e.timeStamp, sx]]; const base = new DOMMatrix(y); t.setPointerCapture(e.pointerId);
+  t.onpointermove = e => { const x = e.clientX - sx; marks.push([e.timeStamp, e.clientX]); while (marks.length > 2 && e.timeStamp - marks[0][0] > 80) marks.shift(); t.classList.add('pull'); t.style.transform = `translate(${x < 0 ? x / 8 : x}px,${base.f}px) scale(${base.a})`; };
+  t.onpointerup = t.onpointercancel = e => { t.onpointermove = t.onpointerup = t.onpointercancel = null; const [a, b] = [marks[0], marks.at(-1)], v = (b[1] - a[1]) / Math.max(1, b[0] - a[0]); t.classList.remove('pull'); t.offsetWidth; t.style.transform = ''; if (e.type === 'pointerup' && (v > .4 || b[1] - sx > t.offsetWidth * .4)) { t.classList.add('away'); remove(t); } }; }); }
 const hover = on => { over = on; lay(); };
 box.onpointerenter = () => hover(true); box.onpointerleave = () => hover(false); box.onfocusin = () => hover(true); box.onfocusout = e => { if (!box.contains(e.relatedTarget) && !box.matches(':hover')) hover(false); };
 setInterval(() => { if (!over && !document.hidden) live().forEach(t => (t.left -= 250) <= 0 && remove(t)); }, 250); // time stands still while someone reads
 document.querySelectorAll('[data-text]').forEach(b => b.onclick = () => { from = b; add(b.dataset.text, b.dataset.act, 'stay' in b.dataset); });
+const net = document.getElementById('net'); net.onclick = () => { from = net; const off = net.getAttribute('aria-pressed') === 'false'; net.setAttribute('aria-pressed', off); net.textContent = off ? 'Go online' : 'Go offline'; add(off ? 'You’re offline. Changes are kept here' : 'Back online', '', off, 'net'); };
 </script>
 </body>
 </html>

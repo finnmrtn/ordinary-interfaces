@@ -1,7 +1,7 @@
 {
   "name": "ordinary-interfaces",
-  "description": "63 skills for product design engineers: 62 that each do one job, from morphs and drag to reorder to dashboards, responsive layout and design tokens, and a router that finds the right one. 211 evidence-graded rules.",
-  "version": "3.1.0",
+  "description": "65 skills for product design engineers: 64 that each do one job, from morphs and drag to reorder to dashboards, responsive layout and design tokens, and a router that finds the right one. 211 evidence-graded rules.",
+  "version": "3.2.0",
   "author": {
     "name": "Board-ly"
   },

@@ -9,6 +9,18 @@ set:
 - **minor**: rules or reference files added, scripts gain capabilities
 - **patch**: a number corrected, a citation fixed, wording clarified
 
+## [3.2.0] / 2026-12-23
+
+- **Two new skills:** `ordinary-art` for an art direction of your own, and
+  `ordinary-feel` to record an interaction and find why it feels off.
+- **Springs that keep their speed** in `sheet`, `reorder` and `morph`. All three can be
+  caught and turned round halfway.
+- **One scroller for sheet and list,** so a pull goes from the list into the sheet.
+- **`examples/scroll-story.html`:** words and picture pinned together, also with
+  reduced motion.
+- **Toasts** can be swiped away, a new state replaces the old, and Undo takes back one
+  at a time.
+
 ## [3.1.0] / 2026-12-23
 
 31 more skills. Most do one precise thing.

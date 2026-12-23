@@ -19,45 +19,49 @@ ul{list-style:none;margin:0;padding:0}
 li{display:flex;align-items:center;gap:8px;padding:6px 8px;margin-bottom:8px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
 .grip{width:36px;padding:0;border:0;background:none;color:var(--muted);touch-action:none;cursor:grab}
 li{cursor:grab;user-select:none;-webkit-touch-callout:none}li.held{position:relative;z-index:1;border-color:var(--fg);box-shadow:0 6px 20px rgb(0 0 0/.14)}
-@media(prefers-reduced-motion:no-preference){li:not(.held){transition:transform .22s var(--out)}li.jump{transition:none!important}}
 </style>
 </head>
 <body>
-<main><h1>Playlist</h1><p class="muted" id="how">Drag a row, on a phone by its handle or after a short hold. Or press a handle, then press the place to move it to.</p><br><ul></ul><button id="cancel" hidden>Cancel move</button><p class="sr" role="status"></p></main>
+<main><h1>Playlist</h1><p class="muted" id="how">Drag a song, or press its handle and then a new place.</p><br><ul></ul><button id="cancel" hidden>Cancel move</button><p class="sr" role="status"></p></main>
 <script>
-const list = document.querySelector('ul'), say = document.querySelector('[role=status]'), cancel = document.getElementById('cancel'); let held = null, before = null, moved = false;
+const list = document.querySelector('ul'), say = document.querySelector('[role=status]'), cancel = document.getElementById('cancel'), calm = matchMedia('(prefers-reduced-motion:reduce)'); let held = null, before = null, moved = false;
 list.innerHTML = ['Intro', 'Night bus', 'Low tide', 'Paper moon'].map(t => `<li data-t="${t}"><button class="grip" aria-label="Move ${t}" aria-describedby="how" aria-pressed="false">⠿</button>${t}</li>`).join('');
-const items = () => [...list.children], place = li => `${li.dataset.t}, position ${items().indexOf(li) + 1} of ${items().length}`, shift = li => new DOMMatrix(getComputedStyle(li).transform).f;
-function flip(change) { // remember where each row is seen, change the order, let it slide home. A transition, so it can be caught halfway
-  const all = items(), seen = new Map(all.map(li => [li, li.offsetTop + shift(li)])), focus = document.activeElement;
-  change(); focus?.focus?.({ preventScroll: true }); all.forEach(li => { li.classList.add('jump'); li.style.transform = `translateY(${seen.get(li) - li.offsetTop}px)`; }); list.offsetWidth;
-  all.forEach(li => { li.classList.remove('jump'); li.style.transform = ''; });
-}
+const items = () => [...list.children], place = li => `${li.dataset.t}, position ${items().indexOf(li) + 1} of ${items().length}`;
+// every row has a place, a speed and a goal, and one loop moves them all. So any row can be caught, thrown or sent elsewhere at any time
+items().forEach(li => Object.assign(li, { y: 0, v: 0, goal: 0 })); let frame = 0, last = 0, drag = null;
+const draw = li => li.style.transform = li.y ? `translateY(${li.y}px)` : '';
+function run() { if (!frame) { last = performance.now(); frame = requestAnimationFrame(step); } }
+function step(now) { const time = Math.min(32, now - last); last = now; let busy = false; drag?.edge();
+  items().forEach(li => { if (li === drag?.li) return; for (let dt = calm.matches ? 0 : time; dt > 0; dt -= 4) { const h = Math.min(4, dt) / 1000; li.v += (-480 * (li.y - li.goal) - 38 * li.v) * h; li.y += li.v * h; } // damping a little under critical: a thrown row overshoots slightly, the others do not
+    if (calm.matches || Math.abs(li.y - li.goal) < .3 && Math.abs(li.v) < 10) { li.y = li.goal; li.v = 0; } else busy = true; draw(li); });
+  frame = busy || drag ? requestAnimationFrame(step) : 0; }
+function change(fn) { const all = items(), old = new Map(all.map(li => [li, li.offsetTop])), focus = document.activeElement; fn(); focus?.focus?.({ preventScroll: true }); all.forEach(li => { li.y += old.get(li) - li.offsetTop; li.goal = 0; draw(li); }); run(); } // new order, same picture. Then the springs take over
 function to(li, index) { const rest = items().filter(x => x !== li); list.insertBefore(li, rest[index] || null); }
 function hold(li, on, drag) { held?.classList.remove('held'); held?.firstChild.setAttribute('aria-pressed', false); held = on ? li : null; cancel.hidden = !on || drag; if (on) { before = items(); li.classList.add('held'); li.firstChild.setAttribute('aria-pressed', true); } }
 list.addEventListener('pointerdown', e => {
   const li = e.target.closest('li'); if (!li || e.button || held) return; moved = false;
-  const grip = !!e.target.closest('.grip'), wait = !grip && e.pointerType !== 'mouse', id = e.pointerId, sx = e.clientX, sy = e.clientY, off = shift(li); let i, box, step, target, drag = false, ready = !wait, timer;
-  const start = () => { drag = moved = true; hold(li, true, true); list.setPointerCapture(id); i = target = items().indexOf(li); box = items().map(x => [x.offsetTop, x.offsetHeight]); step = box[i][1] + 8; }; // places in the layout, not on the screen, where rows may still slide
-  if (wait) timer = setTimeout(() => { ready = true; start(); }, 250);
-  const move = e => { const y = off + e.clientY - sy; if (!drag) { if (!ready) { if (Math.hypot(e.clientX - sx, e.clientY - sy) > 8) end(e); return; } if (Math.abs(e.clientY - sy) < 5) return; start(); }
-    li.style.transform = `translateY(${y}px)`; target = i;
-    items().forEach((x, j) => { if (j === i) return; const mid = box[j][0] + box[j][1] / 2, up = j > i && box[i][0] + box[i][1] + y > mid, down = j < i && box[i][0] + y < mid; target += up - down; x.style.transform = up ? `translateY(${-step}px)` : down ? `translateY(${step}px)` : ''; }); };
-  const end = e => { clearTimeout(timer); removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end);
-    if (!drag) return; const ok = e.type === 'pointerup'; flip(() => ok && to(li, target)); hold(li, false); say.textContent = place(li); setTimeout(() => moved = false); };
+  const wait = !e.target.closest('.grip') && e.pointerType !== 'mouse', id = e.pointerId, sx = e.clientX, sy = e.clientY, sp = scrollY, from = li.y; let on = false, ready = !wait, timer, at = sy, i, box, target, marks = [];
+  const follow = () => { let y = from + at - sy + scrollY - sp; const lo = box[0][0] - box[i][0], end = box.at(-1), hi = end[0] + end[1] - box[i][0] - box[i][1]; y = y < lo ? lo + (y - lo) / 6 : y > hi ? hi + (y - hi) / 6 : y; li.y = y; draw(li); target = i; // gives a little past both ends
+    items().forEach((x, j) => { if (j === i) return; const mid = box[j][0] + box[j][1] / 2, up = j > i && box[i][0] + box[i][1] + y > mid, down = j < i && box[i][0] + y < mid; target += up - down; x.goal = up ? -box[i][1] - 8 : down ? box[i][1] + 8 : 0; }); };
+  const start = () => { on = moved = true; hold(li, true, true); list.setPointerCapture(id); i = target = items().indexOf(li); box = items().map(x => [x.offsetTop, x.offsetHeight]); drag = { li, edge: () => { const n = at < 48 ? -7 : at > innerHeight - 48 ? 7 : 0; if (n) { scrollBy(0, n); follow(); } } }; run(); };
+  if (wait) timer = setTimeout(() => { ready = true; start(); follow(); }, 250);
+  const move = e => { if (e.pointerId !== id) return; if (!on) { if (!ready) { if (Math.hypot(e.clientX - sx, e.clientY - sy) > 8) end(e); return; } if (Math.abs(e.clientY - sy) < 5) return; start(); } at = e.clientY; marks.push([e.timeStamp, at]); while (marks.length > 2 && e.timeStamp - marks[0][0] > 80) marks.shift(); follow(); };
+  const end = e => { if (e.pointerId !== id) return; clearTimeout(timer); removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end); if (!on) return;
+    const a = marks[0], b = marks.at(-1); li.v = a && b[0] > a[0] && e.timeStamp - b[0] < 100 ? Math.max(-2500, Math.min(2500, (b[1] - a[1]) / (b[0] - a[0]) * 1000)) : 0; drag = null; // the row leaves the hand with the speed it had
+    change(() => e.type === 'pointerup' && to(li, target)); hold(li, false); say.textContent = place(li); setTimeout(() => moved = false); };
   addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end);
 });
 list.addEventListener('touchmove', e => { if (moved && e.cancelable) e.preventDefault(); }, { passive: false }); // a held row does not scroll the page
-function back() { const h = held; flip(() => before.forEach(x => list.append(x))); hold(h, false); h.firstChild.focus(); say.textContent = `Put back ${place(h)}`; }
+function back() { const h = held; change(() => before.forEach(x => list.append(x))); hold(h, false); h.firstChild.focus(); say.textContent = `Put back ${place(h)}`; }
 cancel.onclick = back;
 list.addEventListener('click', e => { // press to pick up, press a place to drop. Needs no dragging
   if (moved) return moved = false; const li = e.target.closest('li'); if (!li || !held && !e.target.closest('.grip')) return;
   if (!held) { hold(li, true); say.textContent = `Picked up ${place(li)}`; return; }
-  const h = held, i = items().indexOf(li); if (h !== li) flip(() => to(h, i)); hold(h, false); h.firstChild.focus(); say.textContent = `Dropped ${place(h)}`;
+  const h = held, i = items().indexOf(li); if (h !== li) change(() => to(h, i)); hold(h, false); h.firstChild.focus(); say.textContent = `Dropped ${place(h)}`;
 });
-list.addEventListener('keydown', e => { if (!held) return; const h = held, i = items().indexOf(h); if (e.key === 'Escape') return back();
+list.addEventListener('keydown', e => { if (e.repeat && (e.key === 'Enter' || e.key === ' ')) return e.preventDefault(); if (!held) return; const h = held, i = items().indexOf(h); if (e.key === 'Escape') return back();
   const by = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (!by) return; e.preventDefault(); const n = i + by;
-  if (n >= 0 && n < items().length) { flip(() => to(h, n)); h.firstChild.focus(); say.textContent = place(h); } });
+  if (n >= 0 && n < items().length) { change(() => to(h, n)); h.firstChild.focus(); say.textContent = place(h); } });
 </script>
 </body>
 </html>

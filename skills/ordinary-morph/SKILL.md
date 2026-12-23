@@ -14,15 +14,19 @@ at once.
 
 **Start from `examples/morph.html`.** It works without a library. Take its behaviour,
 and use the project's own component library, tokens and words. Its looks are only a
-placeholder: if there is no project to match, design the screen around it too, with real
-content, and check it against `../ordinary-base/SKILL.md`.
+placeholder. If there is no project to match, design the whole screen too, calm and
+grown-up: neutral surfaces, one accent, strong type, exact spacing and believable
+content that carries the page. No emoji as pictures, no cartoon drawings, no candy
+colours, no large empty panel, no paragraph of instructions. `../ordinary-art/SKILL.md`
+helps with the look, `../ordinary-base/SKILL.md` checks it.
 
 ## Pick the technique
 
 | Case | Use |
 |---|---|
 | Button into a panel of the same colour | `clip-path` on the finished panel, as in the example. Text and corners never stretch |
-| Card into a page, thumbnail into a photo | `document.startViewTransition` and shared names, as in `examples/morph-card.html`. Set just before, removed after |
+| Card into a page, thumbnail into a photo, on one page | One number from 0 to 1 that a spring moves, and everything drawn from it, as in `examples/morph-card.html`. It turns round halfway without a jump |
+| Between two real pages | `document.startViewTransition` or `@view-transition`, with shared names set just before and removed after |
 | React with Motion | the same `layoutId` on both, and `layout` on children whose text would stretch |
 
 ## Build it
@@ -31,13 +35,14 @@ content, and check it against `../ordinary-base/SKILL.md`.
 2. **Measure the start when it opens,** not on load. The button may have moved.
 3. **Move the container, fade the content.** The old content is gone in about 80ms, the
    new one follows after about 100ms. Two texts on top of each other look broken.
-4. **Whatever both ends show travels by itself:** picture, name and price each get their
-   own shared name. If they fade out and in again, people see a blank panel and not the
-   same thing.
+4. **Whatever both ends show travels by itself:** picture, name and price each move from
+   their old place to their new one. If they fade out and in again, people see a blank
+   panel and not the same thing.
 5. **Open in 250 to 350ms, close in about 220ms** `[convention]`, back into the place it
    came from. If that place is gone, fade instead.
-6. **Keep it interruptible.** Closing halfway runs back from where it is. Transitions do
-   that, keyframes do not.
+6. **Keep it interruptible.** Closing halfway runs back from where it is, with the speed
+   it has. Keyframes start again and jump.
+7. **On a phone, the back button closes it.** Add a history entry on open.
 
 ## What usually goes wrong
 

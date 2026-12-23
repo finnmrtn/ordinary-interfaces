@@ -14,8 +14,11 @@ not an effect, it is a delay (`load-animation-on-everything`).
 
 **Start from `examples/scroll.html`.** It works without a library. Take its behaviour,
 and use the project's own component library, tokens and words. Its looks are only a
-placeholder: if there is no project to match, design the screen around it too, with real
-content, and check it against `../ordinary-base/SKILL.md`.
+placeholder. If there is no project to match, design the whole screen too, calm and
+grown-up: neutral surfaces, one accent, strong type, exact spacing and believable
+content that carries the page. No emoji as pictures, no cartoon drawings, no candy
+colours, no large empty panel, no paragraph of instructions. `../ordinary-art/SKILL.md`
+helps with the look, `../ordinary-base/SKILL.md` checks it.
 
 ## Two kinds
 
@@ -29,18 +32,23 @@ content, and check it against `../ordinary-base/SKILL.md`.
 
 1. **Finish the page without it.** Everything readable, right order, right height. What
    connects the steps, such as a line, numbers or a step bar that marks where you are,
-   exists without the effect, and with reduced motion too.
+   exists without the effect. With reduced motion the story stays, and changes from step
+   to step without travel.
 2. **Give the effect something to carry.** One real object that changes from step to
-   step says more than text sliding past. Draw it properly and large. A small picture on
-   an empty page looks unfinished.
+   step says more than text sliding past. The best one is the real thing, such as the
+   invoice, the file or the screen itself, shown large and exact. A cartoon or a small
+   picture on an empty page looks unfinished.
 3. **Add the effect inside `@supports (animation-timeline: view())`** and
    `prefers-reduced-motion: no-preference`. Browsers without it show the finished page.
-4. **Only `transform`, `opacity` and `clip-path`,** and no opacity on text people came
+4. **For a story in steps, pin the picture and the words together,** as in
+   `examples/scroll-story.html`. In every position both are in view. The words change
+   quickly at the middle, and the picture rests around each step.
+5. **Only `transform`, `opacity` and `clip-path`,** and no opacity on text people came
    to read.
-5. **Pin with `position: sticky`.** One screen height per step is plenty.
-6. **Every link lands on a finished moment,** not halfway through one. Leave a rest
+6. **Pin with `position: sticky`.** One screen height per step is plenty.
+7. **Every link lands on a finished moment,** not halfway through one. Leave a rest
    between two movements.
-7. **Keep it small:** parallax under about 10% of the screen height, cards shrinking to
+8. **Keep it small:** parallax under about 10% of the screen height, cards shrinking to
    0.88 at least `[convention]`.
 
 ## What usually goes wrong
