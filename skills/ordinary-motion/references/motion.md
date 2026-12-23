@@ -15,15 +15,15 @@ matters. The one hard `[spec]` is `prefers-reduced-motion`.
 
 | Frequency | Decision |
 |---|---|
-| **100+/day.** Shortcuts, command palette | **Never animate** |
-| **Tens/day.** Hover, list navigation | remove or drastically reduce |
-| **Occasional.** Modals, drawers, toasts | standard animation |
-| **Rare.** Onboarding, celebration | delight is allowed |
+| **All day long.** Shortcuts, typing, command menu, moving through a list | none, the change is instant |
+| **Many times a day.** Hover, switching a view | a hint at most, around 100ms |
+| **Now and then.** Dialogs, sheets, messages | a normal transition |
+| **Once or twice ever.** First run, a finished goal | room for something special |
 
 **Why it holds.** An animation is a cost paid on every repetition, and charm
-amortises badly. Raycast has no open/close animation, which is correct for
-something opened hundreds of times a day. **Never animate keyboard-initiated
-actions**, the user who reached for a shortcut was optimising for speed.
+amortises badly. 200ms on something done 200 times a day is 40 seconds of waiting.
+**What the keyboard starts happens at once:** whoever learned the shortcut
+wanted to be fast.
 
 **Every animation answers "why does this animate?"** Valid answers: spatial
 consistency (a toast entering and leaving the same way makes swipe-to-dismiss
@@ -42,9 +42,9 @@ answer is "it looks cool" and users see it often, do not animate it.**
 | Modal, drawer | **200–500ms** |
 | Marketing, explanatory | longer is fine |
 
-**UI animation stays under 300ms** `[convention]`. A 180ms select feels more
-responsive than a 400ms one, and *feels* is the entire measure, since both
-complete faster than the user can act on either.
+**UI animation stays under 300ms** `[convention]`. Past that, people
+start to wait for the interface instead of the other way round. Test it by using
+the control ten times in a row, not once.
 
 ---
 
@@ -228,9 +228,10 @@ drag-to-dismiss and deliberately playful interactions.
 - **Prefer percentage translates.** `translateY(100%)` is relative to the element's own size and works at any dimension.
 - **Keep `blur()` under 20px** (Safari). A 2px blur during an awkward crossfade is a legitimate way to mask a transition that will not tune cleanly.
 
-**Use transitions, not keyframes, for interruptible UI.** Transitions retarget
-mid-flight; keyframes restart from zero. For anything firing rapidly, toasts,
-state toggles, transitions are visibly smoother.
+**Use transitions, not keyframes, for interruptible UI.** A transition
+that is interrupted continues from where it is. A keyframe animation begins again,
+and people see a jump. It shows most where things follow each other quickly, such
+as messages and toggles.
 
 `@starting-style` handles enter states without the mount dance.
 
