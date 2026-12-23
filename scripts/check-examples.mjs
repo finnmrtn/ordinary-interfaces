@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const root = fileURLToPath(new URL('../skills/', import.meta.url));
-const file = n => `${root}ordinary-${n}/examples/${n}.html`;
+const file = n => `${root}ordinary-${n === 'morph-card' ? 'morph' : n}/examples/${n}.html`;
 // a real origin, so that localStorage behaves as it does on a site
 const server = createServer((q, r) => { const f = file(q.url.slice(1)); r.setHeader('content-type', 'text/html'); r.end(existsSync(f) ? readFileSync(f) : ''); });
 await new Promise(r => server.listen(0, '127.0.0.1', r));
@@ -26,29 +26,35 @@ const tests = {
     is(await p.evaluate(() => document.activeElement.id === 'open' && getComputedStyle(panel).visibility === 'hidden'), 'closing halfway returns to the button');
     await p.click('#open'); await p.waitForTimeout(400); is(await p.evaluate(() => document.activeElement.id === 'name'), 'focus moves in');
   },
+  'morph-card': async p => {
+    await p.locator('.card').nth(1).click(); await p.waitForTimeout(120); await p.keyboard.press('Escape'); await p.waitForTimeout(700); is(await p.evaluate(() => document.activeElement.dataset.i === '1'), 'back on the same card');
+    await p.keyboard.press('Enter'); await p.waitForTimeout(600); is(await p.evaluate(() => document.activeElement.tagName === 'H1'), 'opens by keyboard'); is(await p.locator('[style*=view-transition-name]').count() === 0, 'names are removed');
+  },
   number: async p => {
     await p.click('[data-by="950"]'); await p.waitForTimeout(1000); is(await p.textContent('#say') === '1,046', 'the value is announced');
     is(await p.locator('.digit').count() === 4, 'a digit is added'); for (let i = 0; i < 3; i++) await p.click('[data-by="-7"]'); await p.waitForTimeout(500); is(await p.textContent('#say') === '1,025', 'fast clicks count');
   },
   'icon-swap': async p => { await p.click('[data-off="Copy link"]'); is(await status(p) === 'Copied', 'says it worked'); await p.waitForTimeout(1800); is(await p.getAttribute('.icon', 'aria-label') === 'Copy link', 'returns'); await p.click('.menu'); is(await p.getAttribute('.menu', 'aria-label') === 'Close menu', 'label follows'); },
   reorder: async p => {
-    await drag(p, '.grip', 0, 125); is((await order(p)).startsWith('Night bus,Low tide,Intro'), 'drag: ' + await order(p));
+    await drag(p, 'li', 0, 125); is((await order(p)).startsWith('Night bus,Low tide,Intro'), 'drag: ' + await order(p));
     await p.locator('.grip').nth(0).click(); await p.locator('.grip').nth(3).click(); is((await order(p)).endsWith('Night bus'), 'press, then press: ' + await order(p));
-    const was = await order(p); await p.locator('.grip').nth(0).focus(); await p.keyboard.press('Space'); await p.keyboard.press('ArrowDown'); await p.keyboard.press('ArrowDown'); is(await order(p) !== was, 'arrows move'); await p.keyboard.press('Escape'); is(await order(p) === was, 'Esc puts it back');
+    const was = await order(p); await p.locator('.grip').nth(0).focus(); await p.keyboard.press('Space'); await p.keyboard.press('ArrowDown'); await p.keyboard.press('ArrowDown'); is(await order(p) !== was, 'arrows move'); await p.keyboard.press('Escape'); is(await order(p) === was, 'Esc puts it back'); await p.locator('.grip').nth(0).click(); await p.click('#cancel'); is(await order(p) === was, 'cancel by button');
   },
   swipe: async p => {
     await drag(p, '.row', -70, 0); is(await p.locator('li.open').count() === 1, 'a short swipe opens'); await drag(p, 'li', 80, 0); is(await p.locator('li.open').count() === 0, 'and closes');
     await drag(p, '.row', -260, 0); is(await p.locator('li').count() === 2, 'a long swipe archives'); await p.locator('.more').first().click(); await p.keyboard.press('Enter'); await p.waitForTimeout(400); is(await p.locator('li').count() === 1, 'works without swiping');
   },
   sheet: async p => {
-    await p.click('#open'); await p.waitForTimeout(500); await drag(p, '.grab', 0, 30); is(await p.evaluate(() => document.querySelector('dialog').open), 'a short pull springs back');
-    await drag(p, '.grab', 0, 160); is(!await p.evaluate(() => document.querySelector('dialog').open), 'a long pull closes'); await p.click('#open'); await p.waitForTimeout(80); await p.keyboard.press('Escape'); await p.waitForTimeout(400);
-    is(await p.evaluate(() => !document.querySelector('dialog').open && document.activeElement.id === 'open'), 'Esc halfway closes and returns focus');
+    const isOpen = () => p.evaluate(() => document.querySelector('dialog').open);
+    await p.dblclick('#open'); await p.waitForTimeout(700); is(await isOpen(), 'survives a double click'); await drag(p, '.top', 0, 40, 12, 30); is(await isOpen(), 'a short pull springs back');
+    await drag(p, '.list label', 0, 60, 5, 10); await p.waitForTimeout(300); is(!await isOpen(), 'a flick from the list closes'); is(await p.locator(':checked').count() === 0, 'and ticks nothing');
+    await p.click('#open'); await p.waitForTimeout(800); await p.mouse.move((await p.evaluate(() => innerWidth)) / 2, 690); await p.keyboard.press('Escape'); await p.waitForTimeout(30); if (await isOpen()) { const Y = 690; const X = (await p.evaluate(() => innerWidth)) / 2; await p.mouse.down(); for (let i = 1; i < 9; i++) { await p.mouse.move(X, Y - i * 8); await p.waitForTimeout(15); } await p.mouse.up(); await p.waitForTimeout(700); is(await isOpen(), 'caught on its way out'); await p.keyboard.press('Escape'); }
+    await p.waitForTimeout(700); is(!await isOpen() && await p.evaluate(() => document.activeElement.id === 'open'), 'closes and returns focus');
   },
   pill: async p => { await p.click('#c'); await p.keyboard.press('ArrowRight'); is(await p.getAttribute('#a', 'aria-selected') === 'true', 'arrows wrap'); await p.click('#b'); await p.waitForTimeout(400); const [l, x] = await p.evaluate(() => [parseFloat(document.querySelector('.on').style.getPropertyValue('--l')), b.offsetLeft - 4]); is(l === x, 'the pill sits on the tab'); },
   collapse: async p => { const h = () => p.locator('.fold').first().evaluate(e => e.offsetHeight); await p.locator('.head').first().click(); await p.waitForTimeout(400); is(await h() > 30, 'opens'); await p.locator('.head').first().click(); await p.waitForTimeout(400); is(await h() === 0, 'closes'); is(await p.locator('.fold').first().evaluate(e => getComputedStyle(e).visibility) === 'hidden', 'closed text is out of reach'); },
-  scroll: async p => { await p.evaluate(() => scrollTo(0, 500)); await p.waitForTimeout(100); is(await p.locator('.card').evaluateAll(c => c.every(x => getComputedStyle(x).opacity === '1')), 'nothing waits invisibly'); },
-  'toast-stack': async p => { for (let i = 0; i < 5; i++) await p.click('#add'); await p.waitForTimeout(400); is(await p.locator('.toast:not(.back)').count() === 3, 'three show'); await p.hover('.toast:last-child'); await p.waitForTimeout(5600); is(await p.locator('.toast').count() === 5, 'waits while hovered'); await p.locator('.toast:last-child button').click(); await p.waitForTimeout(300); is(await p.locator('.toast').count() === 4, 'closes'); },
+  scroll: async p => { await p.evaluate(() => scrollTo(0, 500)); await p.waitForTimeout(100); await p.locator('nav a').nth(2).click(); await p.waitForTimeout(1200); is(await p.getAttribute('nav a:nth-child(3)', 'aria-current') === 'step', 'the step bar follows'); is(await p.locator('.card').evaluateAll(c => c.every(x => getComputedStyle(x).opacity === '1')), 'nothing waits invisibly'); },
+'toast-stack': async p => { const save = p.locator('[data-text]').nth(0), del = p.locator('[data-text]').nth(1), up = p.locator('[data-text]').nth(2); for (let i = 0; i < 5; i++) await save.click(); is((await p.textContent('.toast span')) === 'Saved (5)', 'counts repeats'); await del.click(); await up.click(); await p.waitForTimeout(500); is(await p.locator('.toast:not(.back)').count() === 3 && await p.locator('.toast[inert]').count() === 0, 'everything to act on is in reach'); await p.getByText('Undo').hover(); await p.waitForTimeout(5400); is(await p.locator('.toast').count() === 3, 'waits while hovered'); await p.getByText('Undo').click(); await p.mouse.move(5, 5); await p.waitForTimeout(6000); is(await p.locator('.toast').count() === 1 && (await p.textContent('.toast span')).includes('failed'), 'only the error stays'); },
   hold: async p => {
     await p.click('#hold'); is(await p.isVisible('#sure') && !(await status(p)).startsWith('Deleted'), 'a click only offers'); await p.focus('#hold'); await p.keyboard.down('Enter'); await p.waitForTimeout(500); await p.keyboard.up('Enter'); await p.waitForTimeout(1000); is(!(await status(p)).startsWith('Deleted'), 'letting go cancels');
     await p.hover('#hold'); await p.mouse.down(); await p.waitForTimeout(1400); await p.mouse.up(); is((await status(p)).startsWith('Deleted'), 'holding deletes');
@@ -66,7 +72,7 @@ const names = process.argv[2] ? [process.argv[2]] : Object.keys(tests), browser 
 await Promise.all(names.map(async n => {
   const errors = [];
   for (const [label, options] of [['320px', { viewport: { width: 320, height: 700 } }], ['reduced motion', { viewport: { width: 1000, height: 700 }, reducedMotion: 'reduce' }], ['desktop', { viewport: { width: 1000, height: 700 } }]]) {
-    const context = await browser.newContext(options), p = await context.newPage(); p.on('pageerror', e => errors.push(`${label}: ${e.message}`)); p.setDefaultTimeout(4000);
+    const context = await browser.newContext(options), p = await context.newPage(); p.on('pageerror', e => errors.push(`${label}: ${e.message}`)); p.setDefaultTimeout(5000);
     try {
       if (!existsSync(file(n))) throw new Error('no example'); await p.goto(`http://127.0.0.1:${server.address().port}/${n}`); await p.waitForTimeout(150);
       if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/${n}-${label[0]}.png` });

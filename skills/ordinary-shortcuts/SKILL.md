@@ -12,7 +12,9 @@ Target: `$ARGUMENTS`
 shortcut. A shortcut is never the only way.
 
 **Start from `examples/shortcuts.html`.** It works without a library. Take its
-behaviour, and use the project's own component library, tokens and words.
+behaviour, and use the project's own component library, tokens and words. Its looks are
+only a placeholder: if there is no project to match, design the screen around it too,
+with real content, and check it against `../ordinary-base/SKILL.md`.
 
 ## Choose the keys
 

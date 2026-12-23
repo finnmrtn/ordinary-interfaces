@@ -12,23 +12,28 @@ Target: `$ARGUMENTS`
 name, sort it for them. For more than about 30 items, "Move to top" beats dragging.
 
 **Start from `examples/reorder.html`.** It works without a library. Take its behaviour,
-and use the project's own component library, tokens and words.
+and use the project's own component library, tokens and words. Its looks are only a
+placeholder: if there is no project to match, design the screen around it too, with real
+content, and check it against `../ordinary-base/SKILL.md`.
 
 ## Three ways to do it
 
 | Way | How |
 |---|---|
-| Drag | By the handle, on touch too. The row follows the pointer exactly, the others make room |
+| Drag | The whole row with a mouse. On touch the handle at once, the rest of the row after a 250ms hold, so the list still scrolls |
 | Keyboard | Space picks up, arrows move, Space drops, Esc puts it back |
-| Without dragging | Press a handle, then press the place. Or "Move up" in a menu. WCAG 2.5.7 `[spec]` |
+| Without dragging | Press a handle, then press the place, with a visible "Cancel". Or "Move up" in a menu. WCAG 2.5.7 `[spec]` |
 
 ## Build it
 
-1. **`touch-action: none` on the handle only,** so the list still scrolls.
+1. **`touch-action: none` on the handle only.** Fields and links inside a row keep
+   working.
 2. **Drag starts after about 5px** `[convention]`. Less is a press.
 3. **The others move when the edge of the dragged row passes their middle.** Measure
-   positions once at the start.
-4. **On drop,** change the real order, then slide each row from its old place in 200ms.
+   once at the start, in the layout and not on the screen, where rows may still be
+   sliding.
+4. **On drop,** change the real order, then slide each row from where it was seen, in
+   about 200ms, with a transition. A row caught while sliding goes on from there.
 5. **Save at once,** and put it back with a message if that fails
    (`optimistic-rollback`).
 6. **Scroll the list** when the row is held near its edge.

@@ -38,7 +38,7 @@ function show(v) {
     if (el.className !== 'digit') { el.className = 'digit'; el.innerHTML = '<span style="--d:0">' + [...'0123456789'].map(n => `<i>${n}</i>`).join('') + '</span>'; el.offsetWidth; }
     el.firstChild.style.setProperty('--d', c);
   });
-  num.dataset.value = text; clearTimeout(wait); wait = setTimeout(() => say.textContent = text, 400); // announce the result, not every step
+  if (num.dataset.value && matchMedia('(prefers-reduced-motion:reduce)').matches) num.animate([{ opacity: .4 }, { opacity: 1 }], 200); num.dataset.value = text; clearTimeout(wait); wait = setTimeout(() => say.textContent = text, 400); // announce the result, not every step
 }
 document.querySelectorAll('[data-by]').forEach(b => b.onclick = () => show(value = Math.max(0, value + +b.dataset.by)));
 show(value);

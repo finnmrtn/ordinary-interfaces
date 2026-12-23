@@ -13,7 +13,9 @@ button or in a menu (WCAG 2.5.7 `[spec]`). No other horizontal gesture may live 
 same place, such as a carousel or the system back swipe at the screen edge.
 
 **Start from `examples/swipe.html`.** It works without a library. Take its behaviour,
-and use the project's own component library, tokens and words.
+and use the project's own component library, tokens and words. Its looks are only a
+placeholder: if there is no project to match, design the screen around it too, with real
+content, and check it against `../ordinary-base/SKILL.md`.
 
 ## Values
 

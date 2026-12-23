@@ -13,7 +13,9 @@ comes next. On a tool people use daily, leave it out. Text that fades in on arri
 not an effect, it is a delay (`load-animation-on-everything`).
 
 **Start from `examples/scroll.html`.** It works without a library. Take its behaviour,
-and use the project's own component library, tokens and words.
+and use the project's own component library, tokens and words. Its looks are only a
+placeholder: if there is no project to match, design the screen around it too, with real
+content, and check it against `../ordinary-base/SKILL.md`.
 
 ## Two kinds
 
@@ -25,13 +27,20 @@ and use the project's own component library, tokens and words.
 
 ## Build it
 
-1. **Finish the page without it.** Everything readable, right order, right height.
-2. **Add the effect inside `@supports (animation-timeline: view())`** and
+1. **Finish the page without it.** Everything readable, right order, right height. What
+   connects the steps, such as a line, numbers or a step bar that marks where you are,
+   exists without the effect, and with reduced motion too.
+2. **Give the effect something to carry.** One real object that changes from step to
+   step says more than text sliding past. Draw it properly and large. A small picture on
+   an empty page looks unfinished.
+3. **Add the effect inside `@supports (animation-timeline: view())`** and
    `prefers-reduced-motion: no-preference`. Browsers without it show the finished page.
-3. **Only `transform`, `opacity` and `clip-path`,** and no opacity on text people came
+4. **Only `transform`, `opacity` and `clip-path`,** and no opacity on text people came
    to read.
-4. **Pin with `position: sticky`.** One screen height per step is plenty.
-5. **Keep it small:** parallax under about 10% of the screen height, cards shrinking to
+5. **Pin with `position: sticky`.** One screen height per step is plenty.
+6. **Every link lands on a finished moment,** not halfway through one. Leave a rest
+   between two movements.
+7. **Keep it small:** parallax under about 10% of the screen height, cards shrinking to
    0.88 at least `[convention]`.
 
 ## What usually goes wrong

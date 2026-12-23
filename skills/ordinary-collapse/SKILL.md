@@ -12,7 +12,9 @@ Target: `$ARGUMENTS`
 requirements stay visible. If nearly everyone opens it, do not hide it.
 
 **Start from `examples/collapse.html`.** It works without a library. Take its behaviour,
-and use the project's own component library, tokens and words.
+and use the project's own component library, tokens and words. Its looks are only a
+placeholder: if there is no project to match, design the screen around it too, with real
+content, and check it against `../ordinary-base/SKILL.md`.
 
 ## Build it
 

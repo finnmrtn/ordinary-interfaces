@@ -13,14 +13,16 @@ not morph, it navigates. Something opened dozens of times a day, or by shortcut,
 at once.
 
 **Start from `examples/morph.html`.** It works without a library. Take its behaviour,
-and use the project's own component library, tokens and words.
+and use the project's own component library, tokens and words. Its looks are only a
+placeholder: if there is no project to match, design the screen around it too, with real
+content, and check it against `../ordinary-base/SKILL.md`.
 
 ## Pick the technique
 
 | Case | Use |
 |---|---|
 | Button into a panel of the same colour | `clip-path` on the finished panel, as in the example. Text and corners never stretch |
-| Card into a page, thumbnail into a photo | `document.startViewTransition` with one shared `view-transition-name`, set just before and removed after |
+| Card into a page, thumbnail into a photo | `document.startViewTransition` and shared names, as in `examples/morph-card.html`. Set just before, removed after |
 | React with Motion | the same `layoutId` on both, and `layout` on children whose text would stretch |
 
 ## Build it
@@ -29,9 +31,12 @@ and use the project's own component library, tokens and words.
 2. **Measure the start when it opens,** not on load. The button may have moved.
 3. **Move the container, fade the content.** The old content is gone in about 80ms, the
    new one follows after about 100ms. Two texts on top of each other look broken.
-4. **Open in 250 to 350ms, close in about 220ms** `[convention]`, back into the place it
+4. **Whatever both ends show travels by itself:** picture, name and price each get their
+   own shared name. If they fade out and in again, people see a blank panel and not the
+   same thing.
+5. **Open in 250 to 350ms, close in about 220ms** `[convention]`, back into the place it
    came from. If that place is gone, fade instead.
-5. **Keep it interruptible.** Closing halfway runs back from where it is. Transitions do
+6. **Keep it interruptible.** Closing halfway runs back from where it is. Transitions do
    that, keyframes do not.
 
 ## What usually goes wrong
@@ -41,6 +46,7 @@ and use the project's own component library, tokens and words.
 | Stretched text or oval corners | Clip or move the container, do not scale the content |
 | A jump at the end | Both ends need the same radius, colour and border |
 | Two elements with one transition name | Name only the one that moves |
+| A blank or cropped moment in the middle | Slow it to 3 seconds and look. Every frame has to show the thing |
 | Focus left behind | Into the panel on open, back to the trigger on close (`focus-trap`) |
 
 **Done when** opened and closed twice quickly, closed halfway, by keyboard, and with

@@ -13,7 +13,9 @@ A figure that is only being read, or one that changes several times a second, ju
 updates. Never count up from zero on load: for a second the page shows a false value.
 
 **Start from `examples/number.html`.** It works without a library. Take its behaviour,
-and use the project's own component library, tokens and words.
+and use the project's own component library, tokens and words. Its looks are only a
+placeholder: if there is no project to match, design the screen around it too, with real
+content, and check it against `../ordinary-base/SKILL.md`.
 
 ## Build it
 
@@ -25,6 +27,8 @@ and use the project's own component library, tokens and words.
 5. **Hide the digits from screen readers** and put the plain value next to them, updated
    once it has settled.
 6. **400 to 600ms** `[convention]`, and a new value starts from the current position.
+7. **With reduced motion** the figure changes at once and fades in briefly, so the
+   change is still seen.
 
 In React, NumberFlow does this. If the project has it, use it.
 
@@ -38,7 +42,7 @@ In React, NumberFlow does this. If the project has it, use it.
 | Blurry digits at the edge | Clip them, or use a very short fade |
 
 **Done when** it is right after five fast changes, when digits are added and removed,
-with a minus sign, and with reduced motion, where it changes at once.
+with a minus sign, and with reduced motion.
 
 **Report** what you built, how to try it, and what is not verified.
 
