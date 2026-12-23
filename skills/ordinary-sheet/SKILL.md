@@ -51,6 +51,8 @@ Vaul does most of this in React. If the project has it, use it.
 | It lags behind the finger | No transition while dragging |
 | Momentum from the list throws the sheet shut | A scroll that began in the list ends at its top |
 | A double click opens and closes it | Ignore the second click |
+| Touching it while it opens closes it | Without a pull it goes on where it was going |
+| Tab to a fixed button makes the list jump | Keep the scroll position when focus lands on it |
 | Typed text gone after a swipe | Keep a draft, or ask |
 
 **Done when** pulled a little, pulled far, thrown, closed halfway through opening, used

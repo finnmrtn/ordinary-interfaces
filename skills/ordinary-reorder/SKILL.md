@@ -55,6 +55,9 @@ With dnd-kit or a similar library in the project, use it and check the list belo
 | Holding Enter picks up and drops over and over | Ignore repeated key events |
 | Text gets selected while dragging | Capture the pointer on the handle |
 | It says nothing | "Low tide, position 2 of 4" in a live region |
+| Tab leaves a row in the air | Leaving the list drops it and saves |
+| Pressing a checkbox moves the held row | Controls in a row do their own job |
+| The row grows when it is picked up | Extra buttons float, or sit where the handle was |
 | Order lost on reload | Save a position per item, not the whole list, if others edit too |
 
 **Done when** first, last and middle rows move by all three ways, and a cancelled drag

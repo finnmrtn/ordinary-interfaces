@@ -50,6 +50,8 @@ helps with the look, `../ordinary-base/SKILL.md` checks it.
 |---|---|
 | Stretched text or oval corners | Clip or move the container, do not scale the content |
 | A jump at the end | Both ends need the same radius, colour and border |
+| It reads as a panel sliding in | Same order at both ends: picture above title stays picture above title. Do not move the title to the other side |
+| The new text pops into an empty panel | Hang it below the shared part, let it ride along, and fade it in from about a third of the way |
 | Two elements with one transition name | Name only the one that moves |
 | A blank or cropped moment in the middle | Slow it to 3 seconds and look. Every frame has to show the thing |
 | Focus left behind | Into the panel on open, back to the trigger on close (`focus-trap`) |

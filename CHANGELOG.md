@@ -9,6 +9,15 @@ set:
 - **minor**: rules or reference files added, scripts gain capabilities
 - **patch**: a number corrected, a citation fixed, wording clarified
 
+## [3.2.1] / 2026-12-23
+
+Fixes from a third blind comparison.
+
+- **`morph`:** the new content rides along below the shared part, so no frame is empty.
+- **`reorder`:** leaving the list drops a held row, and controls in a row keep working.
+- **`sheet`:** a touch while it opens does not close it, and focus on a fixed button
+  does not scroll the list.
+
 ## [3.2.0] / 2026-12-23
 
 - **Two new skills:** `ordinary-art` for an art direction of your own, and

@@ -56,9 +56,11 @@ function back() { const h = held; change(() => before.forEach(x => list.append(x
 cancel.onclick = back;
 list.addEventListener('click', e => { // press to pick up, press a place to drop. Needs no dragging
   if (moved) return moved = false; const li = e.target.closest('li'); if (!li || !held && !e.target.closest('.grip')) return;
+  if (held && e.target.closest('input,a,select,button:not(.grip)')) return hold(held, false); // a control in a row does its own job
   if (!held) { hold(li, true); say.textContent = `Picked up ${place(li)}`; return; }
   const h = held, i = items().indexOf(li); if (h !== li) change(() => to(h, i)); hold(h, false); h.firstChild.focus(); say.textContent = `Dropped ${place(h)}`;
 });
+document.addEventListener('focusin', e => { if (held && !drag && !list.contains(e.target) && e.target !== cancel) { say.textContent = `Dropped ${place(held)}`; hold(held, false); } }); // leaving puts it down where it is. Nothing stays held out of sight. Save here too
 list.addEventListener('keydown', e => { if (e.repeat && (e.key === 'Enter' || e.key === ' ')) return e.preventDefault(); if (!held) return; const h = held, i = items().indexOf(h); if (e.key === 'Escape') return back();
   const by = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (!by) return; e.preventDefault(); const n = i + by;
   if (n >= 0 && n < items().length) { change(() => to(h, n)); h.firstChild.focus(); say.textContent = place(h); } });
