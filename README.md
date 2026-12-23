@@ -1,7 +1,7 @@
 # Ordinary Interfaces
 
-32 skills for interface work: 31 that each do one job, and one that finds the right one
-for you. Behind them sit 211 rules with exact numbers, each graded by how well it is evidenced.
+63 skills for product design engineers: 62 that each do one job, and one that finds the
+right one for you. Behind them sit 211 rules with exact numbers, each graded by how well it is evidenced.
 
 ## Install
 
@@ -28,6 +28,7 @@ Say what you are working on. `ordinary` picks one skill, tells you why, and runs
 
 ```text
 /ordinary our admin start page is a wall of numbers
+/ordinary the button should turn into the panel
 ```
 
 Or go straight to one. Type `/ordinary` to see them all. For charts, name the skill:
@@ -51,20 +52,55 @@ to `/ordinary-data-viz`.
 | `ordinary-search` | Search, filters, command menus |
 | `ordinary-dialog` | Dialogs, sheets, popovers, toasts |
 | `ordinary-chat` | AI assistants, agent steps, approvals |
+| `ordinary-detail-page` | The page of one customer, order or product |
+| `ordinary-calendar` | Calendars, date pickers, booking, time zones |
+| `ordinary-notifications` | What deserves one, channel, wording, badges |
+| `ordinary-upload` | Choosing, dropping, progress, failures |
+| `ordinary-email` | Receipts, invites, resets, digests |
+
+**Interactions** One precise thing each. Every one comes with a small working example that
+is tested with mouse, keyboard, reduced motion and at 320px.
+
+| | |
+|---|---|
+| `ordinary-morph` | One element becomes another |
+| `ordinary-number` | A changing number rolls its digits |
+| `ordinary-icon-swap` | Copy to check, play to pause |
+| `ordinary-pill` | The sliding highlight behind tabs |
+| `ordinary-collapse` | Accordions and "show more" |
+| `ordinary-scroll` | Effects tied to the scroll position |
+| `ordinary-sheet` | A bottom sheet that follows the finger |
+| `ordinary-swipe` | Swipe actions on a row |
+| `ordinary-reorder` | Drag to sort, and the ways without dragging |
+| `ordinary-split` | Panels people can resize |
+| `ordinary-toast-stack` | Several toasts at once |
+| `ordinary-tooltip` | Late the first time, instant the next |
+| `ordinary-hold` | Hold to confirm |
+| `ordinary-undo` | Undo in place of "Are you sure?" |
+| `ordinary-shortcuts` | Keyboard shortcuts and their help |
+| `ordinary-combobox` | A field that suggests while typing |
+| `ordinary-code-input` | One-time codes and PINs |
+| `ordinary-theme-switch` | Light, dark, system, without a flash |
+| `ordinary-skeleton` | Loading placeholders that do not flicker |
 
 **Make**
 
 | | |
 |---|---|
+| `ordinary-flow` | Maps a whole task across screens, then removes steps |
+| `ordinary-prototype` | Builds a throwaway prototype that answers one question |
 | `ordinary-explore` | Builds a few different directions behind a switcher, until you pick one |
 | `ordinary-build` | Builds anything without a surface skill, hardest state first |
-| `ordinary-adapt` | Moves a design to another width, input, language or platform |
+| `ordinary-responsive` | Makes a screen work from 320px to very wide |
+| `ordinary-adapt` | Moves a design to another language, input or platform |
+| `ordinary-match` | Compares a build with its Figma file and fixes the differences |
 | `ordinary-mobile-motion` | Builds one native iOS interaction in SwiftUI |
 
 **Refine**
 
 | | |
 |---|---|
+| `ordinary-base` | The basic rules every screen has to pass, on one page |
 | `ordinary-type` | Fixes scale, line length, wrapping and numerals |
 | `ordinary-color` | Fixes palette, tokens, dark mode and contrast |
 | `ordinary-motion` | Decides whether something moves, then builds, fixes or removes it |
@@ -88,6 +124,8 @@ to `/ordinary-data-viz`.
 | `ordinary-contrast` | Measures a colour pair, and finds the nearest one that passes |
 | `ordinary-space` | Measures padding against the gap it contains |
 | `ordinary-rule` | Looks up one rule: value, grade, where it stops applying |
+| `ordinary-tokens` | Replaces hard-coded values with tokens, step by step |
+| `ordinary-unify` | Finds one thing built five ways, and keeps one |
 | `ordinary-taste` | Turns your corrections into written rules for the next session |
 
 Every skill starts with a gate that can stop it, says when it is done, and says what
@@ -143,6 +181,9 @@ python3 skills/ordinary-contrast/scripts/contrast.py "#777" "#fff" --fix
 # Padding against the gap it contains, across a codebase or as one pair
 python3 skills/ordinary-space/scripts/spacing.py src
 python3 skills/ordinary-space/scripts/spacing.py --pair 16 24
+
+# The interaction examples, used like a person would. Needs Playwright
+node scripts/check-examples.mjs
 
 # A chart at desktop and phone width, light and dark. Needs Playwright
 node skills/ordinary-data-viz/scripts/check-chart.mjs chart.html

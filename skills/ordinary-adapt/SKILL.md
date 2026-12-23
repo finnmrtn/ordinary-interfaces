@@ -1,6 +1,6 @@
 ---
 name: ordinary-adapt
-description: 'Moves an existing design to another width, input method, language or platform by deciding what the new context changes instead of shrinking it.'
+description: 'Moves an existing design to another language, input method, platform or medium, such as Arabic, touch, TV or print, by deciding what the new context changes. For screen widths alone use ordinary-responsive.'
 argument-hint: '[target] [to where]'
 allowed-tools: Read Glob Grep Bash(python3 *)
 ---
@@ -11,7 +11,7 @@ Adapting: `$ARGUMENTS`
 
 **Gate.** Name what changes in the new context: how it is held, how it is operated,
 how long someone stays, and what they came for. If none of those change, this is
-only a width problem, and step 3 is the whole job.
+only a width problem: use `ordinary-responsive`.
 
 1. **Read `references/adaptation.md`.** For a native target, also read
    `../ordinary-mobile-home/references/native-mobile.md`.

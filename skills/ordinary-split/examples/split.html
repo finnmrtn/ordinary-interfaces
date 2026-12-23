@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Split</title>
+<style>
+/* page */
+*{box-sizing:border-box}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0a0a);--fg:light-dark(#0a0a0a,#fafafa);--muted:light-dark(#666,#a1a1a1);--soft:light-dark(#f4f4f5,#1f1f22);--line:light-dark(#e4e4e7,#2e2e32);--field:light-dark(#8a8a92,#71717a);--accent:light-dark(#2563eb,#60a5fa);--bad:light-dark(#b91c1c,#f87171);--out:cubic-bezier(.23,1,.32,1)}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}
+main{width:min(100%,380px)}h1{font-size:18px;margin:0 0 12px}p{margin:0}.muted{color:var(--muted)}
+button,input{font:inherit;color:inherit}button{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer}
+.main{background:var(--fg);color:var(--bg);border-color:var(--fg)}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ul{list-style:none;margin:0;padding:0}
+
+/* split */
+main{width:min(100%,720px)}.split{display:grid;grid-template-columns:minmax(0,var(--a,35%)) 1px minmax(0,1fr);height:280px;border:1px solid var(--line);border-radius:12px;overflow:clip}.pane{padding:16px;overflow:auto}
+.sep{position:relative;background:var(--field);touch-action:none;cursor:col-resize}.sep::before{content:"";position:absolute;inset:0 -12px;z-index:1}.sep:focus-visible,.sep.drag{outline:2px solid var(--accent);outline-offset:0}
+.split.shut{grid-template-columns:0 1px minmax(0,1fr)}.shut .pane:first-child{visibility:hidden;padding:0}
+</style>
+</head>
+<body>
+<main><button id="side" aria-expanded="true" aria-controls="left">Hide files</button><br><br><div class="split"><div class="pane" id="left"><b>Files</b><p>Contract.pdf</p><p>Logo.svg</p></div><div class="sep" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Width of the file list" aria-controls="left" aria-valuemin="20" aria-valuemax="60"></div><div class="pane"><b>Contract</b><p>Drag the line, or focus it and use the arrow keys.</p></div></div></main>
+<script>
+const s = document.querySelector('.split'), sep = document.querySelector('.sep'), side = document.getElementById('side'), KEY = 'split-width'; let w;
+const save = () => { try { localStorage.setItem(KEY, w); } catch {} };
+function set(v) { w = Math.round(Math.min(60, Math.max(20, v))); s.style.setProperty('--a', w + '%'); sep.setAttribute('aria-valuenow', w); sep.setAttribute('aria-valuetext', w + ' percent'); }
+function shut(on) { s.classList.toggle('shut', on); side.setAttribute('aria-expanded', !on); side.textContent = on ? 'Show files' : 'Hide files'; }
+let stored; try { stored = +localStorage.getItem(KEY); } catch {} set(stored || 35);
+sep.onpointerdown = e => { if (e.button) return; e.preventDefault(); sep.focus({ focusVisible: false }); sep.setPointerCapture(e.pointerId); sep.classList.add('drag'); const box = s.getBoundingClientRect();
+  sep.onpointermove = e => { const v = (e.clientX - box.left) / box.width * 100; shut(v < 10); if (v >= 10) set(v); }; // far past the minimum closes it
+  sep.onpointerup = sep.onpointercancel = () => { sep.onpointermove = null; sep.classList.remove('drag'); save(); }; };
+sep.ondblclick = () => { set(35); save(); };
+sep.onkeydown = e => { const v = { ArrowLeft: w - 2, ArrowRight: w + 2, Home: 20, End: 60 }[e.key]; if (v != null) { e.preventDefault(); shut(false); set(v); save(); } if (e.key === 'Enter') shut(!s.classList.contains('shut')); };
+side.onclick = () => shut(!s.classList.contains('shut'));
+</script>
+</body>
+</html>

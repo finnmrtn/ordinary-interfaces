@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Collapse</title>
+<style>
+/* page */
+*{box-sizing:border-box}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0a0a);--fg:light-dark(#0a0a0a,#fafafa);--muted:light-dark(#666,#a1a1a1);--soft:light-dark(#f4f4f5,#1f1f22);--line:light-dark(#e4e4e7,#2e2e32);--field:light-dark(#8a8a92,#71717a);--accent:light-dark(#2563eb,#60a5fa);--bad:light-dark(#b91c1c,#f87171);--out:cubic-bezier(.23,1,.32,1)}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}
+main{width:min(100%,380px)}h1{font-size:18px;margin:0 0 12px}p{margin:0}.muted{color:var(--muted)}
+button,input{font:inherit;color:inherit}button{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer}
+.main{background:var(--fg);color:var(--bg);border-color:var(--fg)}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ul{list-style:none;margin:0;padding:0}
+
+/* collapse */
+main{min-height:320px}section{border-bottom:1px solid var(--line)}h2{margin:0;font:inherit}.head{width:100%;min-height:52px;padding:0 4px;display:flex;align-items:center;justify-content:space-between;border:0;background:none;text-align:left;font-weight:600}
+.head svg{width:18px;fill:none;stroke:currentColor;stroke-width:1.75}.head[aria-expanded=true] svg{transform:rotate(180deg)}
+.fold{display:grid;grid-template-rows:0fr;visibility:hidden}.fold>div{min-height:0;overflow:clip}.fold p{padding:0 4px 16px;color:var(--muted)}
+.open .fold{grid-template-rows:1fr;visibility:visible}
+@media(prefers-reduced-motion:no-preference){.head svg{transition:transform .2s var(--out)}.fold{transition:grid-template-rows .2s var(--out),visibility 0s .2s}.open .fold{transition:grid-template-rows .26s var(--out),visibility 0s}}
+</style>
+</head>
+<body>
+<main></main>
+<script>
+const q = [['Can I cancel at any time?', 'Yes. You keep access until the end of the month you paid for.'], ['Do you charge for viewers?', 'No. Only people who edit need a seat. Viewers can read, comment and export without paying, and you can turn a viewer into an editor later.'], ['Where is my data stored?', 'In Frankfurt.']];
+document.querySelector('main').innerHTML = q.map(([t, a], i) => `<section><h2><button class="head" aria-expanded="false" aria-controls="f${i}">${t}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></h2><div class="fold" id="f${i}"><div><p>${a}</p></div></div></section>`).join('');
+document.querySelectorAll('.head').forEach(b => b.onclick = () => b.setAttribute('aria-expanded', b.closest('section').classList.toggle('open')));
+</script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skeleton</title>
+<style>
+/* page */
+*{box-sizing:border-box}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0a0a);--fg:light-dark(#0a0a0a,#fafafa);--muted:light-dark(#666,#a1a1a1);--soft:light-dark(#f4f4f5,#1f1f22);--line:light-dark(#e4e4e7,#2e2e32);--field:light-dark(#8a8a92,#71717a);--accent:light-dark(#2563eb,#60a5fa);--bad:light-dark(#b91c1c,#f87171);--out:cubic-bezier(.23,1,.32,1)}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}
+main{width:min(100%,380px)}h1{font-size:18px;margin:0 0 12px}p{margin:0}.muted{color:var(--muted)}
+button,input{font:inherit;color:inherit}button{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer}
+.main{background:var(--fg);color:var(--bg);border-color:var(--fg)}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ul{list-style:none;margin:0;padding:0}
+
+/* skeleton */
+.row{display:flex;gap:8px;margin-bottom:16px}.item{display:grid;grid-template-columns:44px 1fr;gap:0 12px;align-items:center;min-height:68px;border-bottom:1px solid var(--line)}.pic{grid-row:span 2;width:44px;height:44px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-weight:600}.item b,.item span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.item span{color:var(--muted)}#list{min-height:204px}
+/* the placeholder is the real row, so nothing moves when the text arrives */
+.wait b,.wait span{color:transparent;justify-self:start;border-radius:5px;background:linear-gradient(var(--soft) 0 0) 0 50%/100% 1em no-repeat}.wait b{width:45%}.wait span{width:70%}
+@media(prefers-reduced-motion:no-preference){.wait{animation:breathe 1.6s ease-in-out infinite}.fresh .item{animation:in .18s ease-out}}@keyframes breathe{50%{opacity:.55}}@keyframes in{from{opacity:.4}}
+</style>
+</head>
+<body>
+<main><div class="row"><button data-ms="120">Fast reply</button><button data-ms="1200">Slow reply</button><button data-ms="-1">Failure</button></div><div id="list" aria-label="People" role="region"></div><p class="sr" role="status"></p></main>
+<script>
+const list = document.getElementById('list'), say = document.querySelector('[role=status]'), people = [['Ada Moreno', 'Joined yesterday'], ['Bo Lindqvist', 'Editing the May report'], ['Chidi Okafor', 'Away until Monday']]; let run = 0;
+const row = (n, s, w = '') => `<div class="item ${w}"><i class="pic" style="font-style:normal">${w ? '' : n[0]}</i><b>${n}</b><span>${s}</span></div>`, sleep = ms => new Promise(r => setTimeout(r, ms));
+const load = async ms => { await sleep(Math.abs(ms) < 2 ? 500 : ms); if (ms < 0) throw 0; return people; }; // stands in for the request
+async function get(ms) { const me = ++run; let shownAt = 0; list.setAttribute('aria-busy', true); list.className = ''; list.innerHTML = '';
+  const t = setTimeout(() => { if (me !== run) return; shownAt = performance.now(); say.textContent = 'Loading'; list.innerHTML = `<div aria-hidden="true">${row('x', 'x', 'wait').repeat(3)}</div>`; }, 200); // a fast reply never shows it
+  let html, text; try { const p = await load(ms); html = p.map(x => row(...x)).join(''); text = `${p.length} people`; } catch { html = '<p>The list did not load.</p><br><button id="again">Try again</button>'; text = 'The list did not load'; }
+  clearTimeout(t); if (shownAt) await sleep(Math.max(0, 400 - (performance.now() - shownAt))); if (me !== run) return; // and once shown, it does not flicker
+  list.innerHTML = html; list.className = 'fresh'; list.setAttribute('aria-busy', false); say.textContent = text; const again = document.getElementById('again'); if (again) again.onclick = () => get(1200); }
+document.querySelectorAll('[data-ms]').forEach(b => b.onclick = () => get(+b.dataset.ms)); get(120);
+</script>
+</body>
+</html>

@@ -71,6 +71,9 @@ the router in `skills/ordinary/SKILL.md` and to `README.md`.
 A new surface skill has to answer a question the existing ones do not. "Calendar"
 does. "Admin dashboard" does not.
 
+An interaction skill does one thing that people ask for by name, such as a morph. It needs
+`examples/<name>.html` without a library, and a test in `scripts/check-examples.mjs`.
+
 A guide is a reference file without rule ids. It holds judgement. A threshold in a
 guide belongs in a rule instead, or carries its grade.
 

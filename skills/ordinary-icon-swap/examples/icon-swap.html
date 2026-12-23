@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Icon swap</title>
+<style>
+/* page */
+*{box-sizing:border-box}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0a0a);--fg:light-dark(#0a0a0a,#fafafa);--muted:light-dark(#666,#a1a1a1);--soft:light-dark(#f4f4f5,#1f1f22);--line:light-dark(#e4e4e7,#2e2e32);--field:light-dark(#8a8a92,#71717a);--accent:light-dark(#2563eb,#60a5fa);--bad:light-dark(#b91c1c,#f87171);--out:cubic-bezier(.23,1,.32,1)}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}
+main{width:min(100%,380px)}h1{font-size:18px;margin:0 0 12px}p{margin:0}.muted{color:var(--muted)}
+button,input{font:inherit;color:inherit}button{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer}
+.main{background:var(--fg);color:var(--bg);border-color:var(--fg)}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ul{list-style:none;margin:0;padding:0}
+
+/* icon swap */
+.row{display:flex;gap:8px}.icon{width:44px;height:44px;padding:0;display:grid;place-items:center}
+.icon svg{grid-area:1/1;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.icon svg:last-of-type,.icon.on svg:first-of-type{opacity:0;transform:scale(.6)}.icon.on svg:last-of-type{opacity:1;transform:none}
+.menu line{transform-origin:12px 12px}.menu.on line:first-child{transform:translateY(4px) rotate(45deg)}.menu.on line:last-child{transform:translateY(-4px) rotate(-45deg)}
+.icon.menu svg{opacity:1!important;transform:none!important}
+@media(prefers-reduced-motion:no-preference){.icon svg{transition:opacity .15s,transform .2s var(--out)}.menu line{transition:transform .22s var(--out)}}
+</style>
+</head>
+<body>
+<main><div class="row">
+<button class="icon" data-off="Copy link" data-on="Copied" data-back aria-label="Copy link"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4V4h11v1"/></svg><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></button>
+<button class="icon" data-off="Play" data-on="Pause" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></button>
+<button class="icon menu" data-off="Open menu" data-on="Close menu" aria-label="Open menu"><svg viewBox="0 0 24 24"><line x1="5" y1="8" x2="19" y2="8"/><line x1="5" y1="16" x2="19" y2="16"/></svg></button>
+</div><p class="sr" role="status"></p></main>
+<script>
+document.querySelectorAll('.icon').forEach(b => { let back;
+  const set = on => { b.classList.toggle('on', on); b.setAttribute('aria-label', on ? b.dataset.on : b.dataset.off); };
+  b.onclick = () => {
+    if (!('back' in b.dataset)) return set(!b.classList.contains('on'));
+    set(true); document.querySelector('[role=status]').textContent = b.dataset.on; // a result: show it, then return
+    clearTimeout(back); back = setTimeout(() => { set(false); document.querySelector('[role=status]').textContent = ''; }, 1600);
+  };
+});
+</script>
+</body>
+</html>

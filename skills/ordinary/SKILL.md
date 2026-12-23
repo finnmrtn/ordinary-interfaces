@@ -14,7 +14,36 @@ rules, so never answer from here.
 **With no request,** ask one question: "What are you working on, and what is wrong
 with it?" Do not print the whole list.
 
-## 1. Is there a surface?
+## 1. Is it one specific interaction?
+
+If they name one of these, take it, even when it sits on a larger screen.
+
+| They mention | Skill |
+|---|---|
+| "The button should become the panel", a card opening into a page | `ordinary-morph` |
+| A counter, price or total that changes | `ordinary-number` |
+| An icon that changes after a press | `ordinary-icon-swap` |
+| Tabs or a segmented control that slides | `ordinary-pill` |
+| An accordion, expanding rows | `ordinary-collapse` |
+| Things that move while scrolling, pinned steps | `ordinary-scroll` |
+| Dragging a bottom sheet | `ordinary-sheet` |
+| Swiping a row to archive or delete | `ordinary-swipe` |
+| Dragging things into an order | `ordinary-reorder` |
+| A divider between two panels | `ordinary-split` |
+| Toasts piling up | `ordinary-toast-stack` |
+| Hints on hover | `ordinary-tooltip` |
+| Holding a button for something final | `ordinary-hold` |
+| Deleting without asking first | `ordinary-undo` |
+| Keyboard shortcuts | `ordinary-shortcuts` |
+| Autocomplete, a searchable select | `ordinary-combobox` |
+| A six-digit code | `ordinary-code-input` |
+| A dark mode toggle, a flash on load | `ordinary-theme-switch` |
+| A skeleton, a loading state that jumps | `ordinary-skeleton` |
+
+Two of them at once, or none of them quite: `ordinary-motion` for movement,
+`ordinary-dialog` for overlays.
+
+## 2. Is there a surface?
 
 A surface skill knows the problem that surface has to solve. Prefer it over
 everything below.
@@ -34,20 +63,32 @@ everything below.
 | Search, filters, results, a command menu | `ordinary-search` |
 | A modal, sheet, popover, menu or toast | `ordinary-dialog` |
 | An assistant, streaming answers, agent steps, approvals | `ordinary-chat` |
+| The page of one thing: a customer, an order, a ticket | `ordinary-detail-page` |
+| Dates, a date picker, booking a slot, time zones | `ordinary-calendar` |
+| Push, badges, an inbox of updates | `ordinary-notifications` |
+| Adding files or photos | `ordinary-upload` |
+| An email the product sends | `ordinary-email` |
 
-## 2. No surface? Go by the complaint
+## 3. Neither? Go by the job
 
 | They say | Skill |
 |---|---|
 | "I don't know what it should look like" | `ordinary-explore` |
+| "Too many steps", several screens for one task | `ordinary-flow` |
+| "Let me try it out first", a question to test | `ordinary-prototype` |
 | "Build this", and no surface fits | `ordinary-build` |
+| A new project, "the basics", basic UI rules | `ordinary-base` |
+| "Make it look like the Figma file" | `ordinary-match` |
+| Hard-coded values, setting up tokens | `ordinary-tokens` |
+| "We have five different buttons" | `ordinary-unify` |
 | "It feels slow", "janky", "animate this" | `ordinary-motion`, or `ordinary-mobile-motion` for SwiftUI |
 | "Hard to read", "the text looks off" | `ordinary-type` |
 | "The colours are wrong", "dark mode" | `ordinary-color` |
 | "What if there is no data?", "it broke with a long name" | `ordinary-states` |
 | "The wording is off" | `ordinary-copy` |
 | "It looks generic", "almost there" | `ordinary-polish` |
-| "Make it work on a phone", "in Arabic" | `ordinary-adapt` |
+| "Broken on a phone", any width | `ordinary-responsive` |
+| "In Arabic", for touch, for print, for another platform | `ordinary-adapt` |
 | "Is this any good?" | `ordinary-review` |
 | "Is this accessible?" | `ordinary-a11y` |
 | "We launch tomorrow" | `ordinary-ship` |
@@ -57,7 +98,7 @@ everything below.
 
 "It feels off" is `ordinary-review`. Its worst finding names the next skill.
 
-## 3. Run it
+## 4. Run it
 
 - **Say it first:** "Using `ordinary-dashboard`, because this is the page people open to see
   how things are going."

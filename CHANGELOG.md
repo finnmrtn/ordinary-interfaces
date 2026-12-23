@@ -9,6 +9,27 @@ set:
 - **minor**: rules or reference files added, scripts gain capabilities
 - **patch**: a number corrected, a citation fixed, wording clarified
 
+## [3.1.0] / 2026-12-23
+
+31 more skills. Most do one precise thing.
+
+### Added
+
+- **Nineteen interaction skills,** each with a working example that needs no library:
+  `morph`, `number`, `icon-swap`, `pill`, `collapse`, `scroll`, `sheet`, `swipe`,
+  `reorder`, `split`, `toast-stack`, `tooltip`, `hold`, `undo`, `shortcuts`, `combobox`,
+  `code-input`, `theme-switch`, `skeleton`.
+- **Five surfaces:** `detail-page`, `calendar`, `notifications`, `upload` and `email`.
+- **`base`,** the basic rules for every screen on one page, and **`responsive`** for widths.
+  `adapt` now covers language, input and platform.
+- **For the work around a screen:** `flow`, `prototype`, `match`, `tokens` and `unify`.
+- **`scripts/check-examples.mjs`,** which uses every example with mouse, keyboard and
+  reduced motion, at 320px and on a desktop.
+
+### Changed
+
+- **`ordinary` looks for one specific interaction first,** then for a surface.
+
 ## [3.0.0] / 2026-12-22
 
 One large skill is now 31 small ones, and a router that finds the right one.

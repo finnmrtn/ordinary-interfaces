@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Theme switch</title>
+<script>
+// in <head>, before anything is painted: no flash of the wrong theme
+try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}
+</script>
+<style>
+/* page */
+*{box-sizing:border-box}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0a0a);--fg:light-dark(#0a0a0a,#fafafa);--muted:light-dark(#666,#a1a1a1);--soft:light-dark(#f4f4f5,#1f1f22);--line:light-dark(#e4e4e7,#2e2e32);--field:light-dark(#8a8a92,#71717a);--accent:light-dark(#2563eb,#60a5fa);--bad:light-dark(#b91c1c,#f87171);--out:cubic-bezier(.23,1,.32,1)}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}
+main{width:min(100%,380px)}h1{font-size:18px;margin:0 0 12px}p{margin:0}.muted{color:var(--muted)}
+button,input{font:inherit;color:inherit}button{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer}
+.main{background:var(--fg);color:var(--bg);border-color:var(--fg)}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ul{list-style:none;margin:0;padding:0}
+
+/* theme switch */
+[data-theme=light]{color-scheme:light}[data-theme=dark]{color-scheme:dark}.still *{transition:none!important}
+fieldset{margin:0 0 16px;padding:0;border:0}fieldset>div{display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--soft)}legend{padding:0 0 6px;font-weight:600}label{position:relative;flex:1;display:grid;place-items:center;min-height:40px;border-radius:8px;cursor:pointer}label input{position:absolute;opacity:0}label:has(:checked){background:var(--bg);box-shadow:0 0 0 1px var(--field)}label:has(:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.card{padding:20px;border:1px solid var(--line);border-radius:14px;transition:background-color .3s,border-color .3s}
+</style>
+</head>
+<body>
+<main><fieldset><legend>Theme</legend><div><label><input type="radio" name="t" value="system" checked>System</label><label><input type="radio" name="t" value="light">Light</label><label><input type="radio" name="t" value="dark">Dark</label></div></fieldset><div class="card"><b>Every colour flips at once</b><p class="muted">Transitions are off for one frame while it changes.</p></div></main>
+<script>
+const root = document.documentElement;
+function set(t, save = true) { root.classList.add('still'); if (t === 'system') delete root.dataset.theme; else root.dataset.theme = t; if (save) try { t === 'system' ? localStorage.removeItem('theme') : localStorage.setItem('theme', t); } catch {} getComputedStyle(root).color; requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('still'))); check(); }
+const check = () => document.querySelector(`[value=${root.dataset.theme || 'system'}]`).checked = true;
+document.querySelectorAll('[name=t]').forEach(r => r.onchange = () => set(r.value)); addEventListener('storage', e => e.key === 'theme' && set(e.newValue || 'system', false)); check();
+</script>
+</body>
+</html>

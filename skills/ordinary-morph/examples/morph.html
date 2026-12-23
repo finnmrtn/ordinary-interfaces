@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Morph</title>
+<style>
+/* page */
+*{box-sizing:border-box}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0a0a);--fg:light-dark(#0a0a0a,#fafafa);--muted:light-dark(#666,#a1a1a1);--soft:light-dark(#f4f4f5,#1f1f22);--line:light-dark(#e4e4e7,#2e2e32);--field:light-dark(#8a8a92,#71717a);--accent:light-dark(#2563eb,#60a5fa);--bad:light-dark(#b91c1c,#f87171);--out:cubic-bezier(.23,1,.32,1)}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}
+main{width:min(100%,380px)}h1{font-size:18px;margin:0 0 12px}p{margin:0}.muted{color:var(--muted)}
+button,input{font:inherit;color:inherit}button{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer}
+.main{background:var(--fg);color:var(--bg);border-color:var(--fg)}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ul{list-style:none;margin:0;padding:0}
+
+/* morph */
+main{min-height:260px}.morph{position:relative}
+.panel{position:absolute;inset:0 auto auto 0;width:min(320px,100%);padding:16px;background:var(--fg);color:var(--bg);visibility:hidden;
+  /* closed, the panel is cut to exactly the size of the button */
+  clip-path:inset(0 calc(100% - var(--w,120px)) calc(100% - var(--h,40px)) 0 round 8px)}
+.panel>*{opacity:0}.open .panel{visibility:visible;clip-path:inset(0 0 0 0 round 14px)}.open .panel>*{opacity:1}
+.panel label{display:block;font-weight:600}.panel input{width:100%;height:40px;margin:6px 0 12px;padding:0 10px;border:1px solid currentColor;border-radius:8px;background:none;color:inherit}
+.panel button{background:none;color:inherit;border-color:currentColor}.panel :focus-visible{outline-color:currentColor}
+@media(prefers-reduced-motion:no-preference){
+  .panel{transition:clip-path .22s var(--out),visibility 0s .22s}.panel>*{transition:opacity .08s}
+  .open .panel{transition:clip-path .32s var(--out),visibility 0s}.open .panel>*{transition:opacity .18s .1s}}
+</style>
+</head>
+<body>
+<main><div class="morph"><button class="main" id="open" aria-expanded="false" aria-controls="panel">New project</button>
+<form class="panel" id="panel" inert><div><label for="name">Project name</label><input id="name" autocomplete="off"></div><div><button>Create</button> <button type="button" id="close">Cancel</button></div></form></div></main>
+<script>
+const box = document.querySelector('.morph'), open = document.getElementById('open'), panel = document.getElementById('panel');
+function set(on) {
+  panel.style.setProperty('--w', open.offsetWidth + 'px'); panel.style.setProperty('--h', open.offsetHeight + 'px');
+  panel.offsetWidth; // start from the measured button
+  box.classList.toggle('open', on); open.setAttribute('aria-expanded', on); panel.inert = !on; open.inert = on;
+  (on ? document.getElementById('name') : open).focus();
+}
+open.onclick = () => set(true);
+document.getElementById('close').onclick = () => set(false);
+panel.onsubmit = e => { e.preventDefault(); set(false); };
+panel.onkeydown = e => { if (e.key === 'Escape') set(false); };
+</script>
+</body>
+</html>

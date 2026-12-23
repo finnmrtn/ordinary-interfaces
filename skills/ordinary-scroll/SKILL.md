@@ -1,0 +1,62 @@
+---
+name: ordinary-scroll
+description: 'Adds effects tied to scrolling: progress bars, stacking cards, pinned steps, parallax, without hiding text or taking over the scroll.'
+argument-hint: '[the page or section]'
+---
+
+# Scroll effects
+
+Target: `$ARGUMENTS`
+
+**Gate.** The effect has to explain something: how far, what belongs together, what
+comes next. On a tool people use daily, leave it out. Text that fades in on arrival is
+not an effect, it is a delay (`load-animation-on-everything`).
+
+**Start from `examples/scroll.html`.** It works without a library. Take its behaviour,
+and use the project's own component library, tokens and words.
+
+## Two kinds
+
+| | Tied to the position | Started once |
+|---|---|---|
+| Example | progress bar, stacking cards | a drawing that plays when seen |
+| Use | `animation-timeline: scroll()` or `view()` | `IntersectionObserver`, then stop watching |
+| Going back up | runs backwards by itself | stays finished |
+
+## Build it
+
+1. **Finish the page without it.** Everything readable, right order, right height.
+2. **Add the effect inside `@supports (animation-timeline: view())`** and
+   `prefers-reduced-motion: no-preference`. Browsers without it show the finished page.
+3. **Only `transform`, `opacity` and `clip-path`,** and no opacity on text people came
+   to read.
+4. **Pin with `position: sticky`.** One screen height per step is plenty.
+5. **Keep it small:** parallax under about 10% of the screen height, cards shrinking to
+   0.88 at least `[convention]`.
+
+## What usually goes wrong
+
+| Look for | Fix |
+|---|---|
+| The scroll wheel is slowed or redirected | Remove it. Scrolling belongs to the browser |
+| Sticky does nothing | A parent has `overflow: hidden`. Use `clip` |
+| A pinned card is taller than a phone screen | Do not pin it there |
+| In-page links land in the wrong place | `scroll-padding-top`, and test each link |
+| Blurs or shadows animate too | Move a flat layer instead |
+
+**Done when** scrolled slowly, thrown to the end, jumped by link, searched with find in
+page, and checked on a slow phone or with the processor slowed 4x.
+
+**Report** what you built, how to try it, and what is not verified.
+
+## Shared by every ordinary skill
+
+- **What wins:** WCAG, then what the user or `DESIGN.md` decided, then the project's
+  own tokens, then the values here. Never add a second system to fix one value.
+- **Evidence:** `[spec]` is required, `[measured]` has a source, `[convention]` is a
+  default, and so is any number without a tag.
+- **An id in brackets,** such as (`touch-target`), is a rule. `ordinary-rule` looks it up.
+- **Paths** start in this skill's folder, `${CLAUDE_SKILL_DIR}`, and `../` is the
+  skill next door. If it is not installed, do the step without it and say so.
+- **Before calling it done:** text at 4.5:1, targets of at least 24px, visible focus,
+  nothing by colour alone, usable at 320px. Look at it running, or say you could not.

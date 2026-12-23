@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reorder</title>
+<style>
+/* page */
+*{box-sizing:border-box}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0a0a);--fg:light-dark(#0a0a0a,#fafafa);--muted:light-dark(#666,#a1a1a1);--soft:light-dark(#f4f4f5,#1f1f22);--line:light-dark(#e4e4e7,#2e2e32);--field:light-dark(#8a8a92,#71717a);--accent:light-dark(#2563eb,#60a5fa);--bad:light-dark(#b91c1c,#f87171);--out:cubic-bezier(.23,1,.32,1)}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}
+main{width:min(100%,380px)}h1{font-size:18px;margin:0 0 12px}p{margin:0}.muted{color:var(--muted)}
+button,input{font:inherit;color:inherit}button{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer}
+.main{background:var(--fg);color:var(--bg);border-color:var(--fg)}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ul{list-style:none;margin:0;padding:0}
+
+/* reorder */
+li{display:flex;align-items:center;gap:8px;padding:6px 8px;margin-bottom:8px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.grip{width:36px;padding:0;border:0;background:none;color:var(--muted);touch-action:none;cursor:grab}
+li.held{position:relative;z-index:1;border-color:var(--fg);box-shadow:0 6px 20px rgb(0 0 0/.14)}
+@media(prefers-reduced-motion:no-preference){.sorting li:not(.held){transition:transform .18s var(--out)}}
+</style>
+</head>
+<body>
+<main><h1>Playlist</h1><p class="muted" id="how">Drag a handle. Or press one, then press the place to move it to.</p><br><ul></ul><p class="sr" role="status"></p></main>
+<script>
+const list = document.querySelector('ul'), say = document.querySelector('[role=status]'); let held = null, before = null, moved = false;
+list.innerHTML = ['Intro', 'Night bus', 'Low tide', 'Paper moon'].map(t => `<li data-t="${t}"><button class="grip" aria-label="Move ${t}" aria-describedby="how" aria-pressed="false">⠿</button>${t}</li>`).join('');
+const items = () => [...list.children], place = li => `${li.dataset.t}, position ${items().indexOf(li) + 1} of ${items().length}`;
+function flip(change) { // remember, change, then slide from the old place
+  const from = new Map(items().map(li => [li, li.getBoundingClientRect().top])), focus = document.activeElement;
+  items().forEach(li => li.style.transform = ''); list.classList.remove('sorting'); change(); focus?.focus?.({ preventScroll: true });
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  items().forEach(li => { const d = from.get(li) - li.getBoundingClientRect().top; if (d) li.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.23,1,.32,1)' }); });
+}
+function to(li, index) { const rest = items().filter(x => x !== li); list.insertBefore(li, rest[index] || null); }
+function hold(li, on) { held?.classList.remove('held'); held?.firstChild.setAttribute('aria-pressed', false); held = on ? li : null; if (on) { before = items(); li.classList.add('held'); li.firstChild.setAttribute('aria-pressed', true); } }
+list.addEventListener('pointerdown', e => {
+  const grip = e.target.closest('.grip'); if (!grip || e.button) return; moved = false;
+  const li = grip.parentNode, start = e.clientY, i = items().indexOf(li), box = items().map(x => x.getBoundingClientRect()), step = box[i].height + 8; let target = i, drag = false;
+  grip.setPointerCapture(e.pointerId);
+  const move = e => { const y = e.clientY - start; if (!drag && Math.abs(y) < 5) return; if (!drag) { drag = moved = true; hold(li, true); list.classList.add('sorting'); }
+    li.style.transform = `translateY(${y}px)`; target = i;
+    items().forEach((x, j) => { if (j === i) return; const mid = box[j].top + box[j].height / 2, up = j > i && box[i].bottom + y > mid, down = j < i && box[i].top + y < mid; target += up - down; x.style.transform = up ? `translateY(${-step}px)` : down ? `translateY(${step}px)` : ''; }); };
+  const end = e => { grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', end); grip.removeEventListener('pointercancel', end);
+    if (!drag) return; const ok = e.type === 'pointerup'; flip(() => ok && to(li, target)); hold(li, false); say.textContent = place(li); };
+  grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
+});
+list.addEventListener('click', e => { // press to pick up, press a place to drop. Needs no dragging
+  const grip = e.target.closest('.grip'); if (!grip || moved) return moved = false; const li = grip.parentNode;
+  if (!held) { hold(li, true); say.textContent = `Picked up ${place(li)}`; return; }
+  const h = held, i = items().indexOf(li); if (h !== li) flip(() => to(h, i)); hold(h, false); h.firstChild.focus(); say.textContent = `Dropped ${place(h)}`;
+});
+list.addEventListener('keydown', e => { if (!held) return; const h = held, i = items().indexOf(h);
+  if (e.key === 'Escape') { flip(() => before.forEach(x => list.append(x))); hold(h, false); say.textContent = `Put back ${place(h)}`; }
+  const by = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (!by) return; e.preventDefault(); const n = i + by;
+  if (n >= 0 && n < items().length) { flip(() => to(h, n)); h.firstChild.focus(); say.textContent = place(h); } });
+</script>
+</body>
+</html>

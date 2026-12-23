@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shortcuts</title>
+<style>
+/* page */
+*{box-sizing:border-box}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0a0a);--fg:light-dark(#0a0a0a,#fafafa);--muted:light-dark(#666,#a1a1a1);--soft:light-dark(#f4f4f5,#1f1f22);--line:light-dark(#e4e4e7,#2e2e32);--field:light-dark(#8a8a92,#71717a);--accent:light-dark(#2563eb,#60a5fa);--bad:light-dark(#b91c1c,#f87171);--out:cubic-bezier(.23,1,.32,1)}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}
+main{width:min(100%,380px)}h1{font-size:18px;margin:0 0 12px}p{margin:0}.muted{color:var(--muted)}
+button,input{font:inherit;color:inherit}button{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer}
+.main{background:var(--fg);color:var(--bg);border-color:var(--fg)}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ul{list-style:none;margin:0;padding:0}
+
+/* shortcuts */
+kbd{display:inline-block;min-width:24px;padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;font:13px/1.5 ui-monospace,monospace;text-align:center}
+dialog{width:min(360px,calc(100vw - 32px));border:1px solid var(--line);border-radius:14px;padding:20px;background:var(--bg);color:var(--fg)}dialog::backdrop{background:rgb(0 0 0/.4)}
+dl{display:grid;grid-template-columns:1fr auto;gap:10px;margin:0 0 16px}dd{margin:0}input[type=text]{width:100%;height:40px;padding:0 10px;margin:12px 0;border:1px solid var(--field);border-radius:8px;background:none}
+</style>
+</head>
+<body>
+<main><button id="help">Shortcuts <kbd>?</kbd></button><input type="text" aria-label="Title" placeholder="Typing here triggers nothing"><p role="status" class="muted">Press a key.</p></main>
+<dialog aria-labelledby="t"><h1 id="t">Keyboard shortcuts</h1><dl></dl><label><input type="checkbox" id="use" checked> Use single-key shortcuts</label><br><br><button id="close" autofocus>Close</button></dialog>
+<script>
+const say = t => document.querySelector('[role=status]').textContent = t, d = document.querySelector('dialog'), mac = /Mac|iP/.test(navigator.platform);
+// one list: it runs the shortcuts and writes the help, so the two cannot disagree
+const keys = [['n', 'New task', () => say('New task')], ['g i', 'Go to inbox', () => say('Inbox')], ['g s', 'Go to settings', () => say('Settings')], ['mod+k', 'Search', () => say('Search')], ['?', 'Show this list', () => d.showModal()]];
+const show = k => k.split(' ').map(p => p.split('+').map(x => `<kbd>${x === 'mod' ? (mac ? '⌘' : 'Ctrl') : x.toUpperCase()}</kbd>`).join(' ')).join(' then ');
+document.querySelector('dl').innerHTML = keys.map(([k, t]) => `<dt>${t}</dt><dd>${show(k)}</dd>`).join('');
+let first = '', timer; const on = document.getElementById('use');
+addEventListener('keydown', e => {
+  if (e.isComposing || e.altKey || d.open) return; const mod = mac ? e.metaKey : e.ctrlKey, typing = e.target.closest('input,textarea,select,[contenteditable]');
+  if (!mod && (typing || e.metaKey || e.ctrlKey || !on.checked || e.key.length > 1)) return;
+  const key = (mod ? 'mod+' : '') + e.key.toLowerCase(), hit = keys.find(([k]) => k === (first ? first + ' ' + key : key)) || keys.find(([k]) => k === key); clearTimeout(timer);
+  if (hit) { e.preventDefault(); first = ''; hit[2](); } else { first = keys.some(([k]) => k.startsWith(key + ' ')) ? key : ''; timer = setTimeout(() => first = '', 1000); }
+});
+document.getElementById('help').onclick = () => d.showModal(); document.getElementById('close').onclick = () => d.close();
+</script>
+</body>
+</html>

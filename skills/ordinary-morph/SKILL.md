@@ -1,0 +1,61 @@
+---
+name: ordinary-morph
+description: 'Morphs one element into another so people see it is the same thing: a button that becomes a panel, a card that becomes a page, a thumbnail that becomes a photo.'
+argument-hint: '[from what, into what]'
+---
+
+# Morph
+
+Target: `$ARGUMENTS`
+
+**Gate.** The two have to be the same thing. A button that opens an unrelated page does
+not morph, it navigates. Something opened dozens of times a day, or by shortcut, changes
+at once.
+
+**Start from `examples/morph.html`.** It works without a library. Take its behaviour,
+and use the project's own component library, tokens and words.
+
+## Pick the technique
+
+| Case | Use |
+|---|---|
+| Button into a panel of the same colour | `clip-path` on the finished panel, as in the example. Text and corners never stretch |
+| Card into a page, thumbnail into a photo | `document.startViewTransition` with one shared `view-transition-name`, set just before and removed after |
+| React with Motion | the same `layoutId` on both, and `layout` on children whose text would stretch |
+
+## Build it
+
+1. **Lay out both ends for real.** Each has its normal size and is right without motion.
+2. **Measure the start when it opens,** not on load. The button may have moved.
+3. **Move the container, fade the content.** The old content is gone in about 80ms, the
+   new one follows after about 100ms. Two texts on top of each other look broken.
+4. **Open in 250 to 350ms, close in about 220ms** `[convention]`, back into the place it
+   came from. If that place is gone, fade instead.
+5. **Keep it interruptible.** Closing halfway runs back from where it is. Transitions do
+   that, keyframes do not.
+
+## What usually goes wrong
+
+| Look for | Fix |
+|---|---|
+| Stretched text or oval corners | Clip or move the container, do not scale the content |
+| A jump at the end | Both ends need the same radius, colour and border |
+| Two elements with one transition name | Name only the one that moves |
+| Focus left behind | Into the panel on open, back to the trigger on close (`focus-trap`) |
+
+**Done when** opened and closed twice quickly, closed halfway, by keyboard, and with
+reduced motion, where it only appears.
+
+**Report** what you built, how to try it, and what is not verified.
+
+## Shared by every ordinary skill
+
+- **What wins:** WCAG, then what the user or `DESIGN.md` decided, then the project's
+  own tokens, then the values here. Never add a second system to fix one value.
+- **Evidence:** `[spec]` is required, `[measured]` has a source, `[convention]` is a
+  default, and so is any number without a tag.
+- **An id in brackets,** such as (`touch-target`), is a rule. `ordinary-rule` looks it up.
+- **Paths** start in this skill's folder, `${CLAUDE_SKILL_DIR}`, and `../` is the
+  skill next door. If it is not installed, do the step without it and say so.
+- **Before calling it done:** text at 4.5:1, targets of at least 24px, visible focus,
+  nothing by colour alone, usable at 320px. Look at it running, or say you could not.
