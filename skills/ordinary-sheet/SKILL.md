@@ -14,11 +14,12 @@ same content is a dialog or popover.
 
 **Start from `examples/sheet.html`.** It works without a library. Take its behaviour,
 and use the project's own component library, tokens and words. Its looks are only a
-placeholder. If there is no project to match, design the whole screen too, calm and
-grown-up: neutral surfaces, one accent, strong type, exact spacing and believable
-content that carries the page. No emoji as pictures, no cartoon drawings, no candy
-colours, no large empty panel, no paragraph of instructions. `../ordinary-art/SKILL.md`
-helps with the look, `../ordinary-base/SKILL.md` checks it.
+placeholder. If there is no project to match, design the whole screen too. **Read
+`../ordinary-art/SKILL.md` first** and write down its four decisions. The moving thing
+itself carries the look: a row that is a book spine, a card that is the poster. Give it
+a confident ground colour and big steps in size, not a white page with grey lines.
+Grown-up all the same: no emoji as pictures, no cartoons, no instructions paragraph.
+Check it against `../ordinary-base/SKILL.md`.
 
 ## Build it
 
@@ -53,6 +54,8 @@ Vaul does most of this in React. If the project has it, use it.
 | A double click opens and closes it | Ignore the second click |
 | Touching it while it opens closes it | Without a pull it goes on where it was going |
 | Tab to a fixed button makes the list jump | Keep the scroll position when focus lands on it |
+| People need the map or list behind it | Not modal: no dimming, and two heights, half and full. The example is the modal kind |
+| A press on the button while it closes is lost | Open it again from where it is |
 | Typed text gone after a swipe | Keep a draft, or ask |
 
 **Done when** pulled a little, pulled far, thrown, closed halfway through opening, used

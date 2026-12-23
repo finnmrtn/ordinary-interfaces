@@ -41,10 +41,12 @@ Write them down before you draw, one line each:
    `[convention]`. A second sentence in a quieter colour does the work of a subtitle.
 6. **Break the pattern once per page,** and only once.
 
-## What looks childish or generic
+## What looks childish, timid or generic
 
 | Look for | Instead |
 |---|---|
+| White page, grey lines, one small accent | A ground in the main colour, and the object in full strength |
+| A decoration next to a plain list | Turn the list itself into the thing: spines, tickets, tracks |
 | Emoji or cartoons as pictures | The real object, or pure geometry |
 | Sun, plant, rocket, smiling faces | The subject's own material |
 | Everything rounded, every colour bright | Sharp and soft mixed, one bright colour |

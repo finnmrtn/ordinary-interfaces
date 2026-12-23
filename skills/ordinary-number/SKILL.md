@@ -14,11 +14,12 @@ updates. Never count up from zero on load: for a second the page shows a false v
 
 **Start from `examples/number.html`.** It works without a library. Take its behaviour,
 and use the project's own component library, tokens and words. Its looks are only a
-placeholder. If there is no project to match, design the whole screen too, calm and
-grown-up: neutral surfaces, one accent, strong type, exact spacing and believable
-content that carries the page. No emoji as pictures, no cartoon drawings, no candy
-colours, no large empty panel, no paragraph of instructions. `../ordinary-art/SKILL.md`
-helps with the look, `../ordinary-base/SKILL.md` checks it.
+placeholder. If there is no project to match, design the whole screen too. **Read
+`../ordinary-art/SKILL.md` first** and write down its four decisions. The moving thing
+itself carries the look: a row that is a book spine, a card that is the poster. Give it
+a confident ground colour and big steps in size, not a white page with grey lines.
+Grown-up all the same: no emoji as pictures, no cartoons, no instructions paragraph.
+Check it against `../ordinary-base/SKILL.md`.
 
 ## Build it
 
@@ -44,6 +45,7 @@ In React, NumberFlow does this. If the project has it, use it.
 | Text beside it jumps when a digit is added | Reserve the width, or align the number to that side |
 | Green for up, red for down on every change | Only if up is good, and with a sign or word too (`red-green-color-blindness`) |
 | Every step is announced | Announce the result |
+| A gap where a new digit will be | Show the digit from the first frame and fade it in, or open its width with it |
 | A word or digit is cut off while it changes | Give the window the width of the wider one until it is done |
 | Blurry digits at the edge | Clip them, or use a very short fade |
 

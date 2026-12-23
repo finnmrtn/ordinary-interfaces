@@ -61,7 +61,7 @@ trigger.addEventListener('pointerdown', e => e.button || pull(e, 0));
 d.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button || !body.contains(e.target)) return; stop(); pull(e, y); });
 d.addEventListener('focusin', e => { if (e.target.closest('.foot,.top') && Math.abs(d.scrollTop - y) > 1 && y >= H) d.scrollTop = y; }); // a button that is always in view does not scroll the list
 let opened = 0; trigger.onclick = e => { opened = e.timeStamp; show(); to(H); };
-d.addEventListener('click', e => { if (e.timeStamp - opened < 400 && e.detail > 1) { e.preventDefault(); e.stopPropagation(); } else if (e.target === d || e.target === space) close(); }, true); // the second half of a double click does nothing
+d.addEventListener('click', e => { if (e.timeStamp - opened < 400 && e.detail > 1) { e.preventDefault(); e.stopPropagation(); } else if (e.target === d || e.target === space) { const b = trigger.getBoundingClientRect(), again = frame && !aim && e.clientX > b.left && e.clientX < b.right && e.clientY > b.top && e.clientY < b.bottom; again ? to(H) : close(); } }, true); // the second half of a double click does nothing
 </script>
 </body>
 </html>

@@ -16,7 +16,9 @@ Fixes from a third blind comparison.
 - **`morph`:** the new content rides along below the shared part, so no frame is empty.
 - **`reorder`:** leaving the list drops a held row, and controls in a row keep working.
 - **`sheet`:** a touch while it opens does not close it, and focus on a fixed button
-  does not scroll the list.
+  does not scroll the list. A press on the button while it closes opens it again.
+- **Every interaction skill** now takes its look from `ordinary-art` when there is no
+  project to match. Before, pages came out grey and timid.
 
 ## [3.2.0] / 2026-12-23
 
