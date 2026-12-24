@@ -9,6 +9,15 @@ set:
 - **minor**: rules or reference files added, scripts gain capabilities
 - **patch**: a number corrected, a citation fixed, wording clarified
 
+## [3.3.0] / 2026-12-24
+
+Quieter by default: lines instead of blocks of colour.
+
+- **`art`** now starts from one ground, thin outlines and one accent. Loud only when asked.
+- **`data-viz`** draws thin lines with a dot instead of bars, outlines instead of filled
+  shapes, no card, two or three hairlines. All four examples are redrawn.
+- **Every interaction skill** follows the same direction when there is no project to match.
+
 ## [3.2.1] / 2026-12-23
 
 Fixes from a third blind comparison.

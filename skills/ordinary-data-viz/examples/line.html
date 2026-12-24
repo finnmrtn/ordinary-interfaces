@@ -5,13 +5,13 @@
 <style>
 :root{color-scheme:light dark;--background:light-dark(#fff,#0a0a0a);--card:light-dark(#fff,#171717);--foreground:light-dark(#0a0a0a,#fafafa);--muted-foreground:light-dark(#666,#a1a1a1);--border:light-dark(#e5e5e5,#2e2e2e);--rest:light-dark(#d4d4d4,#525252);--chart-1:light-dark(#2563eb,#60a5fa);--chart-2:light-dark(#c2410c,#fb923c);--radius:12px}
 body{margin:0;padding:16px;background:var(--background);color:var(--foreground);font:14px/1.45 Geist,Inter,ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums}
-figure{margin:0 auto;max-width:760px;box-sizing:border-box;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:24px;box-shadow:0 1px 2px #0000000d}
-h2{margin:0;font-size:18px;line-height:1.3;font-weight:600;letter-spacing:-.015em;text-wrap:balance}
+figure{margin:0 auto;max-width:760px;box-sizing:border-box;padding:24px}
+h2{margin:0;font-size:18px;line-height:1.3;font-weight:500;letter-spacing:-.015em;text-wrap:balance}
 p{margin:4px 0 0;color:var(--muted-foreground);text-wrap:pretty}
-dl{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;margin:20px 0 0}dt{color:var(--muted-foreground)}dd{margin:0;font-weight:500}dt+dd{font-size:30px;line-height:1.2;font-weight:600;letter-spacing:-.025em}dd+dd{margin-inline-start:auto}
-figcaption{margin-top:20px;color:var(--muted-foreground)}
-svg{display:block;width:100%;margin-top:24px;overflow:visible}text{fill:var(--muted-foreground);font-size:12px}.v{fill:var(--foreground);font-weight:500}.lead{fill:var(--chart-1);font-weight:600}
-@media(max-width:480px){figure{padding:20px 16px}dd+dd{margin:0;width:100%}}
+dl{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;margin:28px 0 0}dt{color:var(--muted-foreground)}dd{margin:0}dt+dd{font-size:32px;line-height:1.2;font-weight:400;letter-spacing:-.025em}dd+dd{margin-inline-start:auto}
+figcaption{margin-top:28px;color:var(--muted-foreground)}
+svg{display:block;width:100%;margin-top:32px;overflow:visible}text{fill:var(--muted-foreground);font-size:12px}.v{fill:var(--foreground)}.lead{fill:var(--chart-1);font-weight:500}
+@media(max-width:480px){figure{padding:16px}dd+dd{margin:0;width:100%}}
 .plot{position:relative;touch-action:pan-y;border-radius:8px}.plot:focus-visible{outline:2px solid var(--chart-1);outline-offset:6px}
 #tip{position:absolute;top:0;min-width:128px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--card);box-shadow:0 8px 24px #0000001f;font-size:12px;pointer-events:none}
 #tip b{display:block;font-weight:500;margin-bottom:4px}#tip div{display:flex;justify-content:space-between;gap:16px;color:var(--muted-foreground)}#tip span+span{color:var(--foreground);font-weight:500}</style></head><body><figure>
@@ -31,10 +31,10 @@ function draw(){
   const line=v=>v.map((d,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(d).toFixed(1)).join('');
   const ends=Object.entries(data).map(([k,v])=>({k,v:v[11],y:y(v[11])})).sort((a,b)=>a.y-b.y);
   for(let i=1;i<ends.length;i++)ends[i].y=Math.max(ends[i].y,ends[i-1].y+18);
-  svg.innerHTML=[0,400,800,1200].map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--border)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${v?f(v):0}</text>`).join('')
-  +Object.entries(data).map(([k,v])=>`<path d="${line(v)}" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke="var(--${k===lead?'chart-1':'rest'})" stroke-width="${k===lead?2.5:1.5}"/>`).join('')
+  svg.innerHTML=[0,600,1200].map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--border)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${v?f(v):0}</text>`).join('')
+  +Object.entries(data).map(([k,v])=>`<path d="${line(v)}" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke="var(--${k===lead?'chart-1':'rest'})" stroke-width="${k===lead?1.75:1.25}"/>`).join('')
   +ends.map(e=>`<text x="${W-R+10}" y="${e.y+4}" class="${e.k===lead?'lead':''}">${e.k} ${f(e.v)}</text>`).join('')
-  +(on==null?`<circle cx="${x(cause)}" cy="${y(data[lead][cause])}" r="4" fill="var(--card)" stroke="var(--chart-1)" stroke-width="2"/><text class="v" x="${x(cause)-10}" y="${y(data[lead][cause])-10}" text-anchor="end">Fare halved</text>`
+  +(on==null?`<circle cx="${x(cause)}" cy="${y(data[lead][cause])}" r="4" fill="var(--card)" stroke="var(--chart-1)" stroke-width="1.5"/><text class="v" x="${x(cause)-10}" y="${y(data[lead][cause])-10}" text-anchor="end">Fare halved</text>`
    :`<line x1="${x(on)}" x2="${x(on)}" y1="${T}" y2="${y(0)}" stroke="var(--rest)"/>`+Object.entries(data).map(([k,v])=>`<circle cx="${x(on)}" cy="${y(v[on])}" r="4" fill="var(--${k===lead?'chart-1':'muted-foreground'})" stroke="var(--card)" stroke-width="2"/>`).join(''))
   +(narrow?[0,5,11]:[0,2,4,6,8,10]).map(i=>`<text x="${x(i)}" y="${H-4}" text-anchor="middle">${months[i]}</text>`).join('');
 }

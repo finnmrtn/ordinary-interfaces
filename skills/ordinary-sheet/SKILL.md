@@ -16,10 +16,10 @@ same content is a dialog or popover.
 and use the project's own component library, tokens and words. Its looks are only a
 placeholder. If there is no project to match, design the whole screen too. **Read
 `../ordinary-art/SKILL.md` first** and write down its four decisions. The moving thing
-itself carries the look: a row that is a book spine, a card that is the poster. Give it
-a confident ground colour and big steps in size, not a white page with grey lines.
-Grown-up all the same: no emoji as pictures, no cartoons, no instructions paragraph.
-Check it against `../ordinary-base/SKILL.md`.
+itself carries the look, exact and drawn with thin lines: a row on a time line, a card
+with an outline drawing. One quiet ground, one accent, much empty space. No poster: no
+blocks of colour, no giant type. No emoji as pictures, no cartoons, no instructions
+paragraph. Check it against `../ordinary-base/SKILL.md`.
 
 ## Build it
 

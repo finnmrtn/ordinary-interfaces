@@ -27,12 +27,12 @@ For gaps, two units, many series or ranges: `references/cases.md`.
 
 ## Start from an example
 
-Open the closest and start from its code: look, tokens and behaviour.
+Start from the code of the closest.
 
 | `examples/` | Shows |
 |---|---|
 | `line.html` | a cause marked where it happened, reading by finger or keys |
-| `ranked-bars.html` | a real table as the chart, the old value as a thin mark |
+| `ranked-bars.html` | a real table as the chart, lines instead of bars, the old value as a tick |
 | `gap.html` | a difference drawn directly, missing and running periods |
 | `distribution.html` | a spread in fine steps, and the one group that matters |
 
@@ -50,15 +50,15 @@ Open the closest and start from its code: look, tokens and behaviour.
 **In a project,** use its tokens. With shadcn/ui, use its `Card`, its `ChartContainer` and
 `--chart-1` to `--chart-5`.
 
-**Without one,** build the calm card, light and dark.
+**Without one,** draw it with lines, light and dark.
 
-- **One card:** 1px border, radius 12px, hardly any shadow.
-- **One sans,** title 18px semibold, main value 30px, line 14px muted, labels 12px.
+- **No box.** Space separates it. A hairline border only among other cards.
+- **One light sans:** title 18px medium, main value 32px regular, line 14px muted, labels 12px.
 - **Neutral marks, and colour for what the title names,** on its mark, value and name. One
-  thing: `--chart-1`. A second, such as the loser: `--chart-2`, never a darker grey.
-- **Thin structure:** three or four horizontal lines in the border colour. No axis line
-  except zero, no ticks, no frame.
-- **Soft marks:** bars with 4px corners, all one thickness. Story line 2.5px, others 1.5px.
+  thing: `--chart-1`. A second: `--chart-2`, never a darker grey.
+- **Two or three hairlines.** No axis line except zero, no ticks, no frame.
+- **Lines, not blocks:** story line 1.75px, others 1.25px. A value is a 1.5px line with an 8px
+  dot at its end, a spread is one outline.
 
 ## Say what the bold version hides
 
