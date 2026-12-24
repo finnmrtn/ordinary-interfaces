@@ -1,14 +1,15 @@
 import React, { useEffect } from 'react';
 import { StyleSheet } from 'react-native';
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { Drawn, SIGNS, Spin } from './parts';
 import { Press, tick, useTheme, webKeys } from './theme';
 
-type Props = { value: boolean; onValueChange: (value: boolean) => void; label: string; disabled?: boolean };
+type Props = { value: boolean; onValueChange: (value: boolean) => void; label: string; /** While your server thinks about it. It has moved already, and a ring turns in the knob. */ busy?: boolean; /** A tick in the knob while it is on, for those who cannot tell by the colour. */ mark?: boolean; disabled?: boolean };
 
 const WIDTH = 46;
 const KNOB = 22;
 
-export function Switch({ value, onValueChange, label, disabled }: Props) {
+export function Switch({ value, onValueChange, label, busy, mark, disabled }: Props) {
   const t = useTheme();
   const on = useSharedValue(value ? 1 : 0);
   const press = useSharedValue(0);
@@ -27,7 +28,7 @@ export function Switch({ value, onValueChange, label, disabled }: Props) {
   });
 
   const toggle = () => {
-    if (disabled) return;
+    if (disabled || busy) return;
     tick('snap');
     onValueChange(!value);
   };
@@ -37,11 +38,12 @@ export function Switch({ value, onValueChange, label, disabled }: Props) {
       radius={14}
       accessibilityRole="switch"
       accessibilityLabel={label}
-      accessibilityState={{ checked: value, disabled }}
+      accessibilityState={{ checked: value, disabled, busy }}
+      aria-busy={busy}
       aria-checked={value}
       disabled={disabled}
       hitSlop={9}
-      veil="rgba(0,0,0,0.08)"
+      veil="rgba(0,0,0,0.05)"
       onPressIn={() => {
         press.value = withSpring(1, t.spring);
       }}
@@ -53,7 +55,7 @@ export function Switch({ value, onValueChange, label, disabled }: Props) {
       style={{ width: WIDTH, opacity: disabled ? 0.45 : 1 }}
     >
       <Animated.View style={[s.track, track]}>
-        <Animated.View style={[s.knob, knob]} />
+        <Animated.View style={[s.knob, knob]}>{busy ? <Spin color="#232322" size={14} /> : mark ? <Drawn d={SIGNS.check} on={value} size={16} color="#232322" /> : null}</Animated.View>
       </Animated.View>
     </Press>
   );
@@ -61,5 +63,5 @@ export function Switch({ value, onValueChange, label, disabled }: Props) {
 
 const s = StyleSheet.create({
   track: { width: WIDTH, height: KNOB + 6, padding: 3, borderRadius: 14 },
-  knob: { height: KNOB, borderRadius: 11, backgroundColor: '#fff', boxShadow: '0 1px 3px rgba(0,0,0,0.25)' },
+  knob: { alignItems: 'center', justifyContent: 'center', height: KNOB, borderRadius: 11, backgroundColor: '#fff', boxShadow: '0 1px 3px rgba(0,0,0,0.25)' },
 });

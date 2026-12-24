@@ -1,5 +1,5 @@
 {
- "version": "0.5.0",
+ "version": "0.6.0",
  "items": [
   {
    "id": "haptics",
@@ -81,8 +81,7 @@
    ],
    "exports": [
     "IconButton"
-   ],
-   "pro": true
+   ]
   },
   {
    "id": "buttongroup",
@@ -98,8 +97,7 @@
    ],
    "exports": [
     "ButtonGroup"
-   ],
-   "pro": true
+   ]
   },
   {
    "id": "splitbutton",
@@ -149,8 +147,7 @@
    ],
    "exports": [
     "Checkbox"
-   ],
-   "pro": true
+   ]
   },
   {
    "id": "checkboxes",
@@ -163,8 +160,7 @@
    "packages": [],
    "exports": [
     "CheckboxGroup"
-   ],
-   "pro": true
+   ]
   },
   {
    "id": "radio",
@@ -180,8 +176,7 @@
    ],
    "exports": [
     "RadioGroup"
-   ],
-   "pro": true
+   ]
   },
   {
    "id": "radiocards",
@@ -214,8 +209,7 @@
    ],
    "exports": [
     "Toggle"
-   ],
-   "pro": true
+   ]
   },
   {
    "id": "togglegroup",
@@ -231,8 +225,7 @@
    ],
    "exports": [
     "ToggleGroup"
-   ],
-   "pro": true
+   ]
   },
   {
    "id": "chip",
@@ -248,8 +241,7 @@
    ],
    "exports": [
     "Chip"
-   ],
-   "pro": true
+   ]
   },
   {
    "id": "chips",
@@ -392,6 +384,7 @@
    "name": "Segmented",
    "file": "Segmented.tsx",
    "needs": [
+    "parts",
     "theme"
    ],
    "packages": [
@@ -408,6 +401,7 @@
    "name": "Switch",
    "file": "Switch.tsx",
    "needs": [
+    "parts",
     "theme"
    ],
    "packages": [
@@ -423,6 +417,7 @@
    "name": "Accordion",
    "file": "Accordion.tsx",
    "needs": [
+    "parts",
     "theme"
    ],
    "packages": [
@@ -462,8 +457,7 @@
    ],
    "exports": [
     "Slider"
-   ],
-   "pro": true
+   ]
   },
   {
    "id": "reorder",
@@ -680,8 +674,7 @@
    "exports": [
     "Bone",
     "Skeleton"
-   ],
-   "pro": true
+   ]
   }
  ],
  "swift": [

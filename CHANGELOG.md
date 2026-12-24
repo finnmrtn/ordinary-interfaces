@@ -9,6 +9,17 @@ set:
 - **minor**: rules or reference files added, scripts gain capabilities
 - **patch**: a number corrected, a citation fixed, wording clarified
 
+## [3.10.0] / 2026-12-24
+
+- **The basic components are free now, 15 for React Native instead of 5.** New in here: IconButton,
+  ButtonGroup, Checkbox, CheckboxGroup, RadioGroup, Toggle, ToggleGroup, Chip, Slider and Skeleton.
+- **Button has five kinds**: `main`, `quiet`, `line`, `plain` and `danger`, and takes a sign after
+  the words. `quiet` still works.
+- **Bright greens and similar colours get white text and signs**, and white signs on them are drawn
+  a little thicker, because they look thinner than they are. `strict: true` still holds 4.5:1.
+- The soft button wears a lighter version of your colour instead of a see-through grey wash.
+- Pressing darkens a little less.
+
 ## [3.9.0] / 2026-12-24
 
 - **Button is its own component now.** `add button` brings a sign, a small size, and a busy state

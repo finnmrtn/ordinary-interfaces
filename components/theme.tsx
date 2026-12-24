@@ -71,7 +71,7 @@ if (Platform.OS === 'web' && typeof document !== 'undefined') {
 type PressProps = Omit<PressableProps, 'style' | 'children'> & { style?: StyleProp<ViewStyle>; radius?: number; /** Colour laid over it under a mouse. */ veil?: string; inset?: boolean; /** How far it gives under a finger. */ give?: number; children?: React.ReactNode };
 
 /** Every button in the collection. Gives under a finger, answers a mouse, shows a ring for keys. */
-export const Press = forwardRef<any, PressProps>(function Press({ style, radius = 0, veil = 'rgba(0,0,0,0.05)', inset, give = 0, children, disabled, onHoverIn, onHoverOut, onFocus, onBlur, onPressIn, onPressOut, ...rest }, ref) {
+export const Press = forwardRef<any, PressProps>(function Press({ style, radius = 0, veil = 'rgba(0,0,0,0.03)', inset, give = 0, children, disabled, onHoverIn, onHoverOut, onFocus, onBlur, onPressIn, onPressOut, ...rest }, ref) {
   const t = useTheme();
   const [ring, setRing] = useState(false);
   const over = useSharedValue(0);
@@ -125,18 +125,28 @@ export function seen(text: string, ground: string) {
 }
 
 /** The text for a coloured ground. Light as long as it can be seen well, dark from there on. Strict keeps 4.5 to 1. */
-export const onColor = (ground: string, strict = false) => (strict ? (1.05 / (light(ground) + 0.05) >= 4.5 ? '#ffffff' : '#000000') : seen('#ffffff', ground) >= 50 ? '#ffffff' : '#1b1b1d');
+export const onColor = (ground: string, strict = false) => (strict ? (1.05 / (light(ground) + 0.05) >= 4.5 ? '#ffffff' : '#000000') : seen('#ffffff', ground) >= 45 ? '#ffffff' : '#1b1b1d');
+
+/** How thick a sign is drawn. White lines on a bright colour look thinner than they are, so they get a little more. */
+export const lineOf = (t: Theme, color?: string) => t.stroke + (color === t.onAccent && color === '#ffffff' && seen(color, t.accent) < 55 ? 0.6 : 0);
+
+/** A lighter version of a colour. Solid, so it looks the same on every ground. */
+export function lighter(color: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+  const much = 0.13 + (0.4 * (Math.max(r, g, b) - Math.min(r, g, b))) / 255;
+  return `#${[r, g, b].map((v) => Math.round(255 + (v - 255) * much).toString(16).padStart(2, '0')).join('')}`;
+}
 
 /** The face and the ink of the main button, for the style the theme asks for. */
 export function buttonLook(t: Theme): { ink: string; face: ViewStyle; weight: '500' | '600' } {
   const weight = '500';
+  // The soft face is your colour made lighter, not a grey wash: the stronger the colour, the more of it stays.
+  const soft = lighter(t.accent), under = t.button === 'soft' ? light(soft) : 1;
   // A pale accent can fill a button, but nobody can read it as text.
-  // On the soft face it sits on a tint of itself, which takes some more away.
-  const own = light(t.accent), under = t.button === 'soft' ? 0.77 + own * 0.12 : 1;
-  const ink = (under + 0.05) / (own + 0.05) >= 4.5 ? t.accent : t.text;
-  if (t.button === 'soft') return { ink, weight, face: { backgroundColor: `${t.accent}1f` } };
+  const ink = (under + 0.05) / (light(t.accent) + 0.05) >= 4.5 ? t.accent : t.text;
+  if (t.button === 'soft') return { ink, weight, face: { backgroundColor: soft } };
   if (t.button === 'line') return { ink, weight, face: { backgroundColor: 'transparent', boxShadow: `inset 0 0 0 1.5px ${ink}` } };
-  if (t.button === 'raised') return { ink, weight, face: { backgroundColor: t.surface, boxShadow: '0 0 0 1px rgba(0,0,0,0.08), 0 2px 5px rgba(0,0,0,0.12), inset 0 -2px 0 rgba(0,0,0,0.05)' } };
+  if (t.button === 'raised') return { ink, weight, face: { backgroundColor: t.surface, boxShadow: '0 0 0 1px rgba(0,0,0,0.08), 0 2px 5px rgba(0,0,0,0.12), inset 0 -2px 0 rgba(0,0,0,0.03)' } };
   // Light letters on a middling colour look thinner than they are. A little weight gives it back.
   return { ink: t.onAccent, weight: seen(t.onAccent, t.accent) < 65 ? '600' : weight, face: { backgroundColor: t.accent } };
 }

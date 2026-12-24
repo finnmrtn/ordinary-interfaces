@@ -38,9 +38,11 @@ npx github:finnmrtn/ordinary-interfaces add switch stepper
 Run it in an Expo or React Native project, or next to your `.xcodeproj` for SwiftUI (iOS 17
 and newer). It sees which one it is.
 
-`segmented`, `switch`, `accordion` and `stepper` are in here and free, in both. So is `button`, for
-React Native. `list` shows
-the rest, which come with Ordinary Pro, for now in React Native only: add them with `--from`
+Fifteen basic components are in here and free for React Native: `button`, `iconbutton`,
+`buttongroup`, `checkbox`, `checkboxes`, `radio`, `switch`, `toggle`, `togglegroup`, `chip`,
+`segmented`, `stepper`, `slider`, `accordion` and `skeleton`. For SwiftUI there are four so far:
+`segmented`, `switch`, `accordion` and `stepper`. `list` shows the rest, which come with
+Ordinary Pro, for now in React Native only: add them with `--from`
 and the path to your download. Files you changed are never overwritten unless you say
 `--force`. Needs Node 18.
 

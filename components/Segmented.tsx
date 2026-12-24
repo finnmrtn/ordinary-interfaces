@@ -3,11 +3,12 @@ import { StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
+import { Sign } from './parts';
 import { Press, tick, useTheme, webKeys } from './theme';
 
-type Props = { items: string[]; value: number; onChange: (index: number) => void; label?: string; disabled?: boolean };
+type Props = { items: string[]; value: number; onChange: (index: number) => void; label?: string; /** One sign for each item, a path on a 24 grid. */ icons?: string[]; /** Signs only. The words are still read out. */ bare?: boolean; small?: boolean; disabled?: boolean };
 
-export function Segmented({ items, value, onChange, label, disabled = false }: Props) {
+export function Segmented({ items, value, onChange, label, icons, bare = false, small = false, disabled = false }: Props) {
   const t = useTheme();
   const [width, setWidth] = useState(0);
   const cell = (width - 8) / items.length;
@@ -77,7 +78,7 @@ export function Segmented({ items, value, onChange, label, disabled = false }: P
         accessibilityRole="radiogroup"
         accessibilityLabel={label}
         onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-        style={[s.track, { backgroundColor: t.muted, borderRadius: t.radius, opacity: disabled ? 0.45 : 1 }]}
+        style={[s.track, { height: small ? 40 : 48, backgroundColor: t.muted, borderRadius: t.radius, opacity: disabled ? 0.45 : 1 }]}
       >
         <Animated.View style={[s.thumb, { backgroundColor: t.surface, borderRadius: Math.max(4, t.radius - 4) }, thumb]} />
         {items.map((item, i) => (
@@ -92,13 +93,14 @@ export function Segmented({ items, value, onChange, label, disabled = false }: P
             disabled={disabled}
             tabIndex={i === value ? 0 : -1}
             accessibilityRole="radio"
+            accessibilityLabel={item}
             accessibilityState={{ checked: i === value, disabled }}
             aria-checked={i === value}
             onPress={() => !dragged.current && choose(i)}
             {...webKeys({ ' ': () => choose(i), ArrowRight: () => go(value + 1), ArrowDown: () => go(value + 1), ArrowLeft: () => go(value - 1), ArrowUp: () => go(value - 1) }, false)}
             style={s.item}
           >
-            <Label x={x} i={i} text={item} />
+            <Label x={x} i={i} text={item} icon={icons?.[i]} bare={bare && !!icons?.[i]} small={small} />
           </Press>
           </View>
         ))}
@@ -107,21 +109,23 @@ export function Segmented({ items, value, onChange, label, disabled = false }: P
   );
 }
 
-function Label({ x, i, text }: { x: SharedValue<number>; i: number; text: string }) {
+function Label({ x, i, text, icon, bare, small }: { x: SharedValue<number>; i: number; text: string; icon?: string; bare: boolean; small: boolean }) {
   const t = useTheme();
   const style = useAnimatedStyle(() => ({
     color: interpolateColor(Math.min(1, Math.abs(x.value - i)), [0, 1], [t.text, t.quiet]),
   }));
+  const sign = useAnimatedStyle(() => ({ opacity: 1 - Math.min(1, Math.abs(x.value - i)) * 0.4 }));
   return (
-    <Animated.Text maxFontSizeMultiplier={1.4} numberOfLines={1} style={[s.text, { fontFamily: t.font }, style]}>
-      {text}
-    </Animated.Text>
+    <>
+      {icon && <Animated.View style={sign}><Sign d={icon} size={small ? 18 : 20} color={t.text} /></Animated.View>}
+      {!bare && <Animated.Text maxFontSizeMultiplier={1.4} numberOfLines={1} style={[s.text, { fontFamily: t.font, fontSize: small ? 15 : 16 }, style]}>{text}</Animated.Text>}
+    </>
   );
 }
 
 const s = StyleSheet.create({
-  track: { flexDirection: 'row', height: 48, padding: 4 },
+  track: { flexDirection: 'row', padding: 4 },
   thumb: { position: 'absolute', left: 4, top: 4, bottom: 4, boxShadow: '0 1px 3px rgba(0,0,0,0.16)' },
-  item: { width: '100%', height: '100%', paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
-  text: { fontSize: 16, fontWeight: '500' },
+  item: { width: '100%', height: '100%', paddingHorizontal: 6, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center' },
+  text: { flexShrink: 1, fontSize: 16, fontWeight: '500' },
 });

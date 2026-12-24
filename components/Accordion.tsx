@@ -1,23 +1,30 @@
 import React, { useEffect, useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { Sign, SIGNS } from './parts';
 import { Press, tick, useTheme } from './theme';
 
 type Item = { title: string; body: string };
-type Props = { items: Item[]; initial?: number | null };
+type Props = { items: Item[]; initial?: number | null; /** Let several stay open. */ many?: boolean; /** Cards with air between, or one list with fine lines. */ look?: 'cards' | 'lines'; /** What turns on the right. */ mark?: 'cross' | 'arrow' };
 
-export function Accordion({ items, initial = 0 }: Props) {
-  const [open, setOpen] = useState<number | null>(initial);
+export function Accordion({ items, initial = 0, many = false, look = 'cards', mark = 'cross' }: Props) {
+  const [open, setOpen] = useState<number[]>(initial === null ? [] : [initial]);
+  useEffect(() => {
+    if (!many) setOpen((o) => o.slice(-1));
+  }, [many]);
   return (
-    <View style={{ gap: 6 }}>
+    <View style={{ gap: look === 'cards' ? 6 : 0 }}>
       {items.map((item, i) => (
         <Row
           key={i}
           item={item}
-          open={open === i}
+          open={open.includes(i)}
+          line={look === 'lines'}
+          last={i === items.length - 1}
+          mark={mark}
           onPress={() => {
             tick();
-            setOpen(open === i ? null : i);
+            setOpen(open.includes(i) ? open.filter((x) => x !== i) : many ? [...open, i] : [i]);
           }}
         />
       ))}
@@ -25,7 +32,7 @@ export function Accordion({ items, initial = 0 }: Props) {
   );
 }
 
-function Row({ item, open, onPress }: { item: Item; open: boolean; onPress: () => void }) {
+function Row({ item, open, line, last, mark, onPress }: { item: Item; open: boolean; line: boolean; last: boolean; mark: 'cross' | 'arrow'; onPress: () => void }) {
   const t = useTheme();
   const [height, setHeight] = useState(0);
   const p = useSharedValue(open ? 1 : 0);
@@ -38,14 +45,16 @@ function Row({ item, open, onPress }: { item: Item; open: boolean; onPress: () =
   const body = useAnimatedStyle(() => ({ height: Math.max(0, p.value * height), opacity: p.value }));
   const bar = useAnimatedStyle(() => ({ transform: [{ rotate: `${90 - p.value * 90}deg` }] }));
 
+  const turn = useAnimatedStyle(() => ({ transform: [{ rotate: `${p.value * 180}deg` }] }));
+
   return (
-    <View style={[s.row, { backgroundColor: t.surface, borderRadius: t.radius }]}>
-      <Press inset radius={t.radius} accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open} onPress={onPress} style={s.head}>
+    <View style={[s.row, line ? { borderBottomWidth: last ? 0 : 1, borderColor: 'rgba(0,0,0,0.1)' } : { backgroundColor: t.surface, borderRadius: t.radius }]}>
+      <Press inset radius={line ? Math.min(t.radius, 12) : t.radius} accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open} onPress={onPress} style={s.head}>
         <Text style={[s.title, { color: t.text, fontFamily: t.font }]}>{item.title}</Text>
-        <View style={s.icon}>
+        {mark === 'arrow' ? <Animated.View style={turn}><Sign d={SIGNS.down} size={22} color={t.text} /></Animated.View> : <View style={s.icon}>
           <View style={[s.bar, { height: t.stroke, backgroundColor: t.text }]} />
           <Animated.View style={[s.bar, { height: t.stroke, backgroundColor: t.text }, bar]} />
-        </View>
+        </View>}
       </Press>
       <Animated.View
         style={[{ overflow: 'hidden' }, body]}

@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
 import Animated, { cancelAnimation, Easing, ReduceMotion, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
-import { useTheme } from './theme';
+import { useTheme, lineOf } from './theme';
 
 /** Signs the components need. All on a 24 grid. Pass your own path wherever an `icon` is asked for. */
 export const SIGNS = {
@@ -24,7 +24,7 @@ export function Sign({ d, size = 22, color, fill = 'none' }: SignProps) {
   const sharp = t.ends === 'sharp';
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <Path d={d} fill={fill} stroke={color ?? t.text} strokeWidth={t.stroke} strokeLinecap={sharp ? 'butt' : 'round'} strokeLinejoin={sharp ? 'miter' : 'round'} />
+      <Path d={d} fill={fill} stroke={color ?? t.text} strokeWidth={lineOf(t, color)} strokeLinecap={sharp ? 'butt' : 'round'} strokeLinejoin={sharp ? 'miter' : 'round'} />
     </Svg>
   );
 }
@@ -41,7 +41,7 @@ export function Drawn({ d, on, size = 24, color, wait = 0 }: { d: string; on: bo
   const sharp = t.ends === 'sharp';
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <Line animatedProps={line} d={d} stroke={color} strokeWidth={t.stroke + 0.5} strokeLinecap={sharp ? 'butt' : 'round'} strokeLinejoin={sharp ? 'miter' : 'round'} strokeDasharray={[18, 18]} />
+      <Line animatedProps={line} d={d} stroke={color} strokeWidth={lineOf(t, color) + 0.5} strokeLinecap={sharp ? 'butt' : 'round'} strokeLinejoin={sharp ? 'miter' : 'round'} strokeDasharray={[18, 18]} />
     </Svg>
   );
 }
