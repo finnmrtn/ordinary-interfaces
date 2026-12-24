@@ -60,10 +60,16 @@ export function Segmented({ items, value, onChange, label, disabled = false }: P
       press.value = withSpring(0, t.bounce);
     });
 
-  const thumb = useAnimatedStyle(() => ({
-    width: cell > 0 ? cell : 0,
-    transform: [{ translateX: x.value * cell }, { scale: 1 - press.value * 0.04 }],
-  }));
+  // At the first and last item there is a wall. The thumb gives way against it, it never leaves the track.
+  const end = items.length - 1;
+  const thumb = useAnimatedStyle(() => {
+    const at = Math.min(end, Math.max(0, x.value));
+    const over = Math.min(0.12, Math.abs(x.value - at));
+    return {
+      width: cell > 0 ? cell * (1 - over) : 0,
+      transform: [{ translateX: (at + (x.value > end ? over : 0)) * cell }, { scale: 1 - press.value * 0.04 }],
+    };
+  });
 
   return (
     <GestureDetector gesture={pan}>

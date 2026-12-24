@@ -24,6 +24,9 @@ SwiftUI, from the same command.
 Style codes know two more fonts, Rubik and Fredoka, and how round the icons are. The theme calls it
 `ends`: sharp, round or pill.
 
+The thumb of `Segmented` no longer swings out of its track at the first and last item. It gives way
+against the edge.
+
 The theme has clearer colours for danger, good, star and focus, and six bright ones in `pop` for icons
 and labels, always with the dark text colour on top.
 
