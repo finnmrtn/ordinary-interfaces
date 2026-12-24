@@ -15,10 +15,11 @@ shortcut. A shortcut is never the only way.
 behaviour, and use the project's own component library, tokens and words. Its looks are
 only a placeholder. If there is no project to match, design the whole screen too. **Read
 `../ordinary-art/SKILL.md` first** and write down its four decisions. The moving thing
-itself carries the look, exact and drawn with thin lines: a row on a time line, a card
-with an outline drawing. One quiet ground, one accent, much empty space. No poster: no
-blocks of colour, no giant type. No emoji as pictures, no cartoons, no instructions
-paragraph. Check it against `../ordinary-base/SKILL.md`.
+carries the look: go close to it. It is white, large and softly shadowed on one quiet
+ground, solid shapes in place of outlines. Its neighbours are smaller, muted, and may
+leave the frame. One accent, three to five things in view. No poster. No emoji as
+pictures, no cartoons, no instructions paragraph. Check it against
+`../ordinary-base/SKILL.md`.
 
 ## Choose the keys
 

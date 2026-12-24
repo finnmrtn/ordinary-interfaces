@@ -27,12 +27,10 @@ For gaps, two units, many series or ranges: `references/cases.md`.
 
 ## Start from an example
 
-Start from the code of the closest.
-
 | `examples/` | Shows |
 |---|---|
 | `line.html` | a cause marked where it happened, reading by finger or keys |
-| `ranked-bars.html` | a real table as the chart, lines instead of bars, the old value as a tick |
+| `ranked-bars.html` | a real table as the chart, solid bars, the old value as a mark |
 | `gap.html` | a difference drawn directly, missing and running periods |
 | `distribution.html` | a spread in fine steps, and the one group that matters |
 
@@ -50,15 +48,16 @@ Start from the code of the closest.
 **In a project,** use its tokens. With shadcn/ui, use its `Card`, its `ChartContainer` and
 `--chart-1` to `--chart-5`.
 
-**Without one,** draw it with lines, light and dark.
+**Without one,** go close: one solid thing leads, light and dark.
 
-- **No box.** Space separates it. A hairline border only among other cards.
-- **One light sans:** title 18px medium, main value 32px regular, line 14px muted, labels 12px.
-- **Neutral marks, and colour for what the title names,** on its mark, value and name. One
-  thing: `--chart-1`. A second: `--chart-2`, never a darker grey.
-- **Two or three hairlines.** No axis line except zero, no ticks, no frame.
-- **Lines, not blocks:** story line 1.75px, others 1.25px. A value is a 1.5px line with an 8px
-  dot at its end, a spread is one outline.
+- **One quiet ground, no frame.**
+- **One sans:** title 20px medium, main value 40px medium, line 14px muted, labels 13px.
+- **Colour only for what the title names:** `--chart-1`, a second thing `--chart-2`.
+- **Solid marks:** story line 5px over a pale area, bars 20 to 28px, radius 6px. The rest
+  is a pale fill or a 2px muted line.
+- **One white label card** with a soft shadow, beside the mark that is the point.
+- **No grid.** Zero is a line only where marks cross it.
+- **Close, not cropped:** all the data stays in the frame.
 
 ## Say what the bold version hides
 
@@ -93,7 +92,7 @@ A phone gets its own drawing at its real width (`ResizeObserver`): text of 12 to
 labels above
 bars, fewer ticks, columns on their side, all 16px inside the card. No dot under 4px.
 
-Exact values are read by pointing, touch or arrow keys, in a small bordered tooltip.
+Exact values are read by pointing, touch or arrow keys, in the same white card.
 The text alternative states the finding (`alt-by-purpose`).
 
 ## Check it

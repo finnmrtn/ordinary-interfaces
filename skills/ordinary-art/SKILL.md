@@ -24,34 +24,38 @@ Write them down before you draw, one line each:
 | Decision | Good | Weak |
 |---|---|---|
 | **The object** | The real thing, exact and in use: the interface, the ticket, the file | An illustration about it |
-| **The device** | One graphic idea from the subject, repeated: a line that is also the time, an outline that opens, a grid that is also the data | Blobs, gradients, floating shapes that mean nothing |
-| **The palette** | One quiet ground, one ink, one accent for the thing that matters now | Every section or card another colour |
+| **The device** | One graphic idea from the subject, repeated: a line that is also the time, a card that opens, a shape that is also the amount | Blobs, gradients, floating shapes that mean nothing |
+| **The palette** | One quiet ground, white for the thing in focus, one ink, one accent | Every section or card another colour |
 | **The type** | One family in light weights, one large size and one small | Five sizes that are nearly the same |
 
 ## 3. Build it
 
 1. **Object first.** Real names, real numbers, true states. Dense and small is fine if
    it is exact.
-2. **Draw with lines.** Thin outlines of one weight, 1 to 1.5px, few of them, with space
-   inside. Fill only what is small and matters now. The lines keep their weight when the
-   drawing grows.
-3. **Let the device do a job.** It leads the eye, marks a section or shows a quantity.
-4. **Empty space is the frame.** Before adding a box, a colour or a label, try distance.
+2. **Go close.** Find the one moment that matters and frame it as if the camera were near:
+   three to five things in view, the focus 1.3 to 1.6 times its neighbours. What is less
+   important is muted, or leaves the frame. Cut through a shape or a card, never
+   through a word or a control, and let people scroll or drag to the rest.
+3. **Solid, not outlined.** Flat filled shapes. The thing in focus is white with one soft
+   shadow and a radius of 20 to 32px `[convention]`. Nothing else has a shadow or a border.
+4. **Let the device do a job.** It leads the eye, marks a section or shows a quantity.
+5. **Empty space is the frame.** Before adding a box, a colour or a label, try distance.
    Then take out one more thing.
-5. **Headline** at 32 to 56px on a page, 24 to 28px inside a product, line height
+6. **Headline** at 32 to 56px on a page, 24 to 28px inside a product, line height
    1.05 to 1.2, weight 400 to 500 `[convention]`. Only one thing on a screen is large.
-6. **Break the pattern once per page,** and only once.
+7. **Break the pattern once per page,** and only once.
 
 ## What looks childish, loud or generic
 
 | Look for | Instead |
 |---|---|
-| It shouts like a poster: blocks of colour, giant or cropped type | One ground, outlines, one accent. Loud only if the user asks for it |
+| It shouts like a poster: blocks of colour, type cut off for effect | One ground, one white thing in focus, one accent. Loud only if the user asks for it |
+| Everything has a thin outline, nothing leads | Take the outlines away, make one thing near and solid |
 | Quiet, but it could be any product | The subject drawn exactly: its real parts, its real numbers |
 | A decoration next to a plain list | Turn the list itself into the thing: a time line, a plan, a score |
 | Emoji or cartoons as pictures | The real object, or pure geometry |
 | Sun, plant, rocket, smiling faces | The subject's own material |
-| Colour in equal amounts | About 90 percent ground, 9 ink, 1 accent |
+| Colour in equal amounts | Mostly ground and white, then ink, the accent in one or two places |
 | Purple gradient, glass cards, glow | Flat colour and type |
 | Decoration behind text | Leave it out, or beside it |
 | A texture that takes seconds to draw | CSS, SVG or one small canvas, drawn once. No heavy shader |

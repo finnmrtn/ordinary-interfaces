@@ -9,6 +9,16 @@ set:
 - **minor**: rules or reference files added, scripts gain capabilities
 - **patch**: a number corrected, a citation fixed, wording clarified
 
+## [3.4.0] / 2026-12-24
+
+Close-up by default, in place of thin outlines.
+
+- **`art`** goes near the one moment that matters: large, white and solid on a quiet
+  ground, with its neighbours smaller, muted or out of the frame.
+- **`data-viz`** draws one solid mark over pale ones, with one white label card and no grid.
+  All four examples are redrawn, and all four can be read by pointer, touch and keys.
+- **Every interaction skill** follows the same direction when there is no project to match.
+
 ## [3.3.0] / 2026-12-24
 
 Quieter by default: lines instead of blocks of colour.
