@@ -9,6 +9,19 @@ set:
 - **minor**: rules or reference files added, scripts gain capabilities
 - **patch**: a number corrected, a citation fixed, wording clarified
 
+## [3.9.0] / 2026-12-24
+
+- **Button is its own component now.** `add button` brings a sign, a small size, and a busy state
+  that says what it is doing while light runs through the words. It moved out of `theme.tsx`, so
+  import it from `./Button`.
+- **Text on your colour is picked by how well the eye sees it** (APCA), so a mid blue gets light text
+  instead of dark. This can be under WCAG 4.5:1. Put `strict: true` in your theme to hold 4.5:1
+  everywhere, for public services and anyone who has to prove it. If you leave out `onAccent`, the
+  theme works it out.
+- Quiet text is a little darker, so it holds 4.5:1 on the grey ground too.
+- `parts.tsx`: the signs, the drawn tick, the ring, the rolling text and the shimmer that components
+  share.
+
 ## [3.8.0] / 2026-12-24
 
 - **Allo as a font for your style**, in three roundings: straight, friendly and round. Allo is by

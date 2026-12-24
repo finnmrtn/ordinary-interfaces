@@ -1,5 +1,5 @@
 import React, { createContext, forwardRef, useContext, useEffect, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, Pressable, StyleSheet, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 export const defaultTheme = {
@@ -8,7 +8,7 @@ export const defaultTheme = {
   surface: '#ffffff',
   muted: '#e9e9ec',
   text: '#232322',
-  quiet: '#6b6b72',
+  quiet: '#66666d',
   danger: '#e5173a',
   onDanger: '#ffffff',
   good: '#00853f',
@@ -23,6 +23,8 @@ export const defaultTheme = {
   /** For things that land after you let go. Livelier. */
   bounce: { duration: 520, dampingRatio: 0.58 },
   font: undefined as string | undefined,
+  /** Hold every text on your colour to 4.5 to 1. For public services and anyone who has to prove it. */
+  strict: false,
   /** How the main button is drawn. */
   button: 'solid' as 'solid' | 'soft' | 'line' | 'raised',
   /** Line weight of every sign, in points on a 24 grid. */
@@ -36,7 +38,9 @@ const Context = createContext<Theme>(defaultTheme);
 
 /** Wrap your app once. Pass only the values you want to change. */
 export function ThemeProvider({ theme, children }: { theme?: Partial<Theme>; children: React.ReactNode }) {
-  return <Context.Provider value={{ ...defaultTheme, ...theme }}>{children}</Context.Provider>;
+  // Say your colour and the text on it is worked out. Say `onAccent` too and yours wins.
+  const on = theme?.accent && !theme.onAccent ? { onAccent: onColor(theme.accent, theme.strict) } : undefined;
+  return <Context.Provider value={{ ...defaultTheme, ...theme, ...on }}>{children}</Context.Provider>;
 }
 export const useTheme = () => useContext(Context);
 
@@ -106,24 +110,33 @@ export function light(hex: string) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-/** The face and the ink of the main button, for the style the theme asks for. */
-export function buttonLook(t: Theme): { ink: string; face: ViewStyle } {
-  // A pale accent can fill a button, but nobody can read it as text.
-  const ink = 1.05 / (light(t.accent) + 0.05) >= 4.5 ? t.accent : t.text;
-  if (t.button === 'soft') return { ink, face: { backgroundColor: `${t.accent}1f` } };
-  if (t.button === 'line') return { ink, face: { backgroundColor: 'transparent', boxShadow: `inset 0 0 0 1.5px ${ink}` } };
-  if (t.button === 'raised') return { ink, face: { backgroundColor: t.surface, boxShadow: '0 0 0 1px rgba(0,0,0,0.08), 0 2px 5px rgba(0,0,0,0.12), inset 0 -2px 0 rgba(0,0,0,0.05)' } };
-  return { ink: t.onAccent, face: { backgroundColor: t.accent } };
+/**
+ * How well text can be seen on a colour, 0 to about 106. It follows the eye (APCA 0.1.9):
+ * light on a mid blue reads better than the older 4.5 to 1 sum says, dark on orange worse.
+ */
+export function seen(text: string, ground: string) {
+  const y = (hex: string) => {
+    const v = [1, 3, 5].reduce((sum, i, n) => sum + (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.4 * [0.2126729, 0.7151522, 0.072175][n], 0);
+    return v < 0.022 ? v + (0.022 - v) ** 1.414 : v;
+  };
+  const a = y(text), b = y(ground);
+  const c = b > a ? (b ** 0.56 - a ** 0.57) * 1.14 : (a ** 0.62 - b ** 0.65) * 1.14;
+  return c < 0.1 ? 0 : (c - 0.027) * 100;
 }
 
-type ButtonProps = { label: string; onPress: () => void; disabled?: boolean; quiet?: boolean };
-/** The plain one. Everything special has its own component. */
-export function Button({ label, onPress, disabled, quiet }: ButtonProps) {
-  const t = useTheme();
-  const { ink, face } = quiet ? { ink: t.text, face: { backgroundColor: t.muted } } : buttonLook(t);
-  return (
-    <Press give={0.03} radius={t.radius} veil={quiet || t.button !== 'solid' ? undefined : 'rgba(255,255,255,0.12)'} accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={[{ minHeight: 48, paddingHorizontal: 20, paddingVertical: 10, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.45 : 1 }, face]}>
-      <Text maxFontSizeMultiplier={1.4} style={{ color: ink, fontSize: 16, fontWeight: '500', textAlign: 'center', fontFamily: t.font }}>{label}</Text>
-    </Press>
-  );
+/** The text for a coloured ground. Light as long as it can be seen well, dark from there on. Strict keeps 4.5 to 1. */
+export const onColor = (ground: string, strict = false) => (strict ? (1.05 / (light(ground) + 0.05) >= 4.5 ? '#ffffff' : '#000000') : seen('#ffffff', ground) >= 50 ? '#ffffff' : '#1b1b1d');
+
+/** The face and the ink of the main button, for the style the theme asks for. */
+export function buttonLook(t: Theme): { ink: string; face: ViewStyle; weight: '500' | '600' } {
+  const weight = '500';
+  // A pale accent can fill a button, but nobody can read it as text.
+  // On the soft face it sits on a tint of itself, which takes some more away.
+  const own = light(t.accent), under = t.button === 'soft' ? 0.77 + own * 0.12 : 1;
+  const ink = (under + 0.05) / (own + 0.05) >= 4.5 ? t.accent : t.text;
+  if (t.button === 'soft') return { ink, weight, face: { backgroundColor: `${t.accent}1f` } };
+  if (t.button === 'line') return { ink, weight, face: { backgroundColor: 'transparent', boxShadow: `inset 0 0 0 1.5px ${ink}` } };
+  if (t.button === 'raised') return { ink, weight, face: { backgroundColor: t.surface, boxShadow: '0 0 0 1px rgba(0,0,0,0.08), 0 2px 5px rgba(0,0,0,0.12), inset 0 -2px 0 rgba(0,0,0,0.05)' } };
+  // Light letters on a middling colour look thinner than they are. A little weight gives it back.
+  return { ink: t.onAccent, weight: seen(t.onAccent, t.accent) < 65 ? '600' : weight, face: { backgroundColor: t.accent } };
 }

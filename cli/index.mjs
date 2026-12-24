@@ -138,7 +138,9 @@ function style(code) {
   const m = /^(solid|soft|line|raised)-(\d{1,2})-([0-2])-(\d|1[01])-(\d|10)-([0-9a-f]{6})$/i.exec(code);
   if (!m || +m[2] > 40) fail(`"${code}" is not a style code. It looks like solid-18-1-1-0-232322.`);
   const [, button, radius, mo, ic, fo, hex] = m;
-  const lum = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+  // Light text as long as the eye sees it well. The same rule as onColor in theme.tsx (APCA 0.1.9).
+  const sum = [0, 2, 4].reduce((s, i, n) => s + (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.4 * [0.2126729, 0.7151522, 0.072175][n], 0);
+  const white = (1.0000001 ** 0.62 - (sum < 0.022 ? sum + (0.022 - sum) ** 1.414 : sum) ** 0.65) * 1.14 - 0.027 >= 0.5;
   const font = FONT[fo];
   // The icon number holds two answers: the weight, and how round they are.
   const ends = ['round', 'sharp', 'pill'][Math.floor(ic / 4)];
@@ -151,7 +153,7 @@ extension OrdinaryStyle {
     /// Your style. Change it here and every component follows.
     static let app = OrdinaryStyle(
         accent: Color(hex: 0x${hex.toUpperCase()}),
-        onAccent: ${1.05 / (lum + 0.05) >= 4.5 ? '.white' : 'Color(hex: 0x1B1B1D)'},
+        onAccent: ${white ? '.white' : 'Color(hex: 0x1B1B1D)'},
         radius: ${+radius},
         letters: .${letters},
         stroke: ${STROKE[ic % 4]},
@@ -174,7 +176,7 @@ extension OrdinaryStyle {
 /** Your style. Change it here and every component follows. */
 export const style: Partial<Theme> = {
   accent: '#${hex.toLowerCase()}',
-  onAccent: '${1.05 / (lum + 0.05) >= 4.5 ? '#ffffff' : '#1b1b1d'}',
+  onAccent: '${white ? '#ffffff' : '#1b1b1d'}',
   radius: ${+radius},
   button: '${button.toLowerCase()}',
   stroke: ${STROKE[ic % 4]},

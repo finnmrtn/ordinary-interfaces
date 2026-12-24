@@ -1,5 +1,5 @@
 {
- "version": "0.4.0",
+ "version": "0.5.0",
  "items": [
   {
    "id": "haptics",
@@ -26,11 +26,366 @@
     "react-native-worklets"
    ],
    "exports": [
-    "Button",
     "Press",
     "ThemeProvider"
    ],
    "shared": true
+  },
+  {
+   "id": "parts",
+   "name": "parts",
+   "file": "parts.tsx",
+   "needs": [
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-svg",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "Drawn",
+    "SIGNS",
+    "Shimmer",
+    "Sign",
+    "Spin",
+    "SwapSign",
+    "SwapText"
+   ],
+   "shared": true
+  },
+  {
+   "id": "button",
+   "name": "Button",
+   "file": "Button.tsx",
+   "needs": [
+    "parts",
+    "theme"
+   ],
+   "packages": [],
+   "exports": [
+    "Button"
+   ]
+  },
+  {
+   "id": "iconbutton",
+   "name": "IconButton",
+   "file": "IconButton.tsx",
+   "needs": [
+    "parts",
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "IconButton"
+   ],
+   "pro": true
+  },
+  {
+   "id": "buttongroup",
+   "name": "ButtonGroup",
+   "file": "ButtonGroup.tsx",
+   "needs": [
+    "parts",
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "ButtonGroup"
+   ],
+   "pro": true
+  },
+  {
+   "id": "splitbutton",
+   "name": "SplitButton",
+   "file": "SplitButton.tsx",
+   "needs": [
+    "parts",
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "SplitButton"
+   ],
+   "pro": true
+  },
+  {
+   "id": "floating",
+   "name": "FloatingButton",
+   "file": "FloatingButton.tsx",
+   "needs": [
+    "parts",
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "FloatingButton"
+   ],
+   "pro": true
+  },
+  {
+   "id": "checkbox",
+   "name": "Checkbox",
+   "file": "Checkbox.tsx",
+   "needs": [
+    "parts",
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "Checkbox"
+   ],
+   "pro": true
+  },
+  {
+   "id": "checkboxes",
+   "name": "CheckboxGroup",
+   "file": "CheckboxGroup.tsx",
+   "needs": [
+    "checkbox",
+    "theme"
+   ],
+   "packages": [],
+   "exports": [
+    "CheckboxGroup"
+   ],
+   "pro": true
+  },
+  {
+   "id": "radio",
+   "name": "RadioGroup",
+   "file": "RadioGroup.tsx",
+   "needs": [
+    "parts",
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "RadioGroup"
+   ],
+   "pro": true
+  },
+  {
+   "id": "radiocards",
+   "name": "RadioCards",
+   "file": "RadioCards.tsx",
+   "needs": [
+    "parts",
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "RadioCards"
+   ],
+   "pro": true
+  },
+  {
+   "id": "toggle",
+   "name": "Toggle",
+   "file": "Toggle.tsx",
+   "needs": [
+    "parts",
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "Toggle"
+   ],
+   "pro": true
+  },
+  {
+   "id": "togglegroup",
+   "name": "ToggleGroup",
+   "file": "ToggleGroup.tsx",
+   "needs": [
+    "parts",
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "ToggleGroup"
+   ],
+   "pro": true
+  },
+  {
+   "id": "chip",
+   "name": "Chip",
+   "file": "Chip.tsx",
+   "needs": [
+    "parts",
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "Chip"
+   ],
+   "pro": true
+  },
+  {
+   "id": "chips",
+   "name": "ChipGroup",
+   "file": "ChipGroup.tsx",
+   "needs": [
+    "chip",
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "ChipGroup"
+   ],
+   "pro": true
+  },
+  {
+   "id": "range",
+   "name": "RangeSlider",
+   "file": "RangeSlider.tsx",
+   "needs": [
+    "theme"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "RangeSlider"
+   ],
+   "pro": true
+  },
+  {
+   "id": "dial",
+   "name": "Dial",
+   "file": "Dial.tsx",
+   "needs": [
+    "theme"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-reanimated",
+    "react-native-svg",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "Dial"
+   ],
+   "pro": true
+  },
+  {
+   "id": "rating",
+   "name": "Rating",
+   "file": "Rating.tsx",
+   "needs": [
+    "parts",
+    "theme"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "Rating"
+   ],
+   "pro": true
+  },
+  {
+   "id": "like",
+   "name": "LikeButton",
+   "file": "LikeButton.tsx",
+   "needs": [
+    "parts",
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "LikeButton"
+   ],
+   "pro": true
+  },
+  {
+   "id": "copy",
+   "name": "CopyButton",
+   "file": "CopyButton.tsx",
+   "needs": [
+    "parts",
+    "theme"
+   ],
+   "packages": [],
+   "exports": [
+    "CopyButton"
+   ],
+   "pro": true
+  },
+  {
+   "id": "share",
+   "name": "ShareButton",
+   "file": "ShareButton.tsx",
+   "needs": [
+    "parts",
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "ShareButton"
+   ],
+   "pro": true
+  },
+  {
+   "id": "confirm",
+   "name": "SwipeToConfirm",
+   "file": "SwipeToConfirm.tsx",
+   "needs": [
+    "parts",
+    "theme"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "SwipeToConfirm"
+   ],
+   "pro": true
   },
   {
    "id": "segmented",

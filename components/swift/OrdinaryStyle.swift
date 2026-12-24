@@ -7,7 +7,7 @@ struct OrdinaryStyle {
     var surface = Color.white
     var muted = Color(hex: 0xE9E9EC)
     var text = Color(hex: 0x232322)
-    var quiet = Color(hex: 0x6B6B72)
+    var quiet = Color(hex: 0x66666D)
     var radius: CGFloat = 18
     var letters = Font.Design.default
     /// Line weight of every sign.
