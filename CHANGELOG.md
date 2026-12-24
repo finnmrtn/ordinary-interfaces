@@ -19,6 +19,8 @@ Fixes from a third blind comparison.
   does not scroll the list. A press on the button while it closes opens it again.
 - **Every interaction skill** now takes its look from `ordinary-art` when there is no
   project to match. Before, pages came out grey and timid.
+- **`sheet`:** the header pulls the sheet also when the list is scrolled, by finger too.
+- **`reorder`:** the keys are shown while a row is held by keyboard.
 
 ## [3.2.0] / 2026-12-23
 

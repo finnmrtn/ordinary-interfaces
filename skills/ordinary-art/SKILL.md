@@ -53,6 +53,7 @@ Write them down before you draw, one line each:
 | Colour in equal amounts | About 70, 20 and 10 percent |
 | Purple gradient, glass cards, glow | Flat colour and type |
 | Decoration behind text | Decoration beside it, at full strength |
+| A texture that takes seconds to draw | CSS, SVG or one small canvas, drawn once. No heavy shader |
 
 **Done when** you can say the idea in one sentence, the page is recognisable with the
 logo covered, text passes 4.5:1, and it still works at 390px.

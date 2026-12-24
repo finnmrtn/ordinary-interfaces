@@ -47,7 +47,7 @@ In React, NumberFlow does this. If the project has it, use it.
 | Every step is announced | Announce the result |
 | A gap where a new digit will be | Show the digit from the first frame and fade it in, or open its width with it |
 | A word or digit is cut off while it changes | Give the window the width of the wider one until it is done |
-| Blurry digits at the edge | Clip them, or use a very short fade |
+| Large digits look sliced while they roll | A short fade at the top and bottom edge |
 
 **Done when** it is right after five fast changes, when digits are added and removed,
 with a minus sign, and with reduced motion.

@@ -54,6 +54,7 @@ Vaul does most of this in React. If the project has it, use it.
 | A double click opens and closes it | Ignore the second click |
 | Touching it while it opens closes it | Without a pull it goes on where it was going |
 | Tab to a fixed button makes the list jump | Keep the scroll position when focus lands on it |
+| The header does nothing once the list is scrolled | Hold the list where it is and move the sheet, as in the example |
 | People need the map or list behind it | Not modal: no dimming, and two heights, half and full. The example is the modal kind |
 | A press on the button while it closes is lost | Open it again from where it is |
 | Typed text gone after a swipe | Keep a draft, or ask |

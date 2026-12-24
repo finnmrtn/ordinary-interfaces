@@ -22,7 +22,7 @@ li{cursor:grab;user-select:none;-webkit-touch-callout:none}li.held{position:rela
 </style>
 </head>
 <body>
-<main><h1>Playlist</h1><p class="muted" id="how">Drag a song, or press its handle and then a new place.</p><br><ul></ul><button id="cancel" hidden>Cancel move</button><p class="sr" role="status"></p></main>
+<main><h1>Playlist</h1><p class="muted" id="how">Drag a song, or press its handle and then a new place.</p><br><ul></ul><button id="cancel" hidden>Cancel move</button> <span id="keys" class="muted" hidden>↑ ↓ move, Space drops, Esc cancels</span><p class="sr" role="status"></p></main>
 <script>
 const list = document.querySelector('ul'), say = document.querySelector('[role=status]'), cancel = document.getElementById('cancel'), calm = matchMedia('(prefers-reduced-motion:reduce)'); let held = null, before = null, moved = false;
 list.innerHTML = ['Intro', 'Night bus', 'Low tide', 'Paper moon'].map(t => `<li data-t="${t}"><button class="grip" aria-label="Move ${t}" aria-describedby="how" aria-pressed="false">⠿</button>${t}</li>`).join('');
@@ -37,7 +37,7 @@ function step(now) { const time = Math.min(32, now - last); last = now; let busy
   frame = busy || drag ? requestAnimationFrame(step) : 0; }
 function change(fn) { const all = items(), old = new Map(all.map(li => [li, li.offsetTop])), focus = document.activeElement; fn(); focus?.focus?.({ preventScroll: true }); all.forEach(li => { li.y += old.get(li) - li.offsetTop; li.goal = 0; draw(li); }); run(); } // new order, same picture. Then the springs take over
 function to(li, index) { const rest = items().filter(x => x !== li); list.insertBefore(li, rest[index] || null); }
-function hold(li, on, drag) { held?.classList.remove('held'); held?.firstChild.setAttribute('aria-pressed', false); held = on ? li : null; cancel.hidden = !on || drag; if (on) { before = items(); li.classList.add('held'); li.firstChild.setAttribute('aria-pressed', true); } }
+function hold(li, on, drag) { held?.classList.remove('held'); held?.firstChild.setAttribute('aria-pressed', false); held = on ? li : null; cancel.hidden = !on || drag; document.getElementById('keys').hidden = !on || drag || !li.firstChild.matches(':focus-visible'); if (on) { before = items(); li.classList.add('held'); li.firstChild.setAttribute('aria-pressed', true); } }
 list.addEventListener('pointerdown', e => {
   const li = e.target.closest('li'); if (!li || e.button || held) return; moved = false;
   const wait = !e.target.closest('.grip') && e.pointerType !== 'mouse', id = e.pointerId, sx = e.clientX, sy = e.clientY, sp = scrollY, from = li.y; let on = false, ready = !wait, timer, at = sy, i, box, target, marks = [];

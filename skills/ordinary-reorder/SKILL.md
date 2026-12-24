@@ -59,6 +59,8 @@ With dnd-kit or a similar library in the project, use it and check the list belo
 | Tab leaves a row in the air | Leaving the list drops it and saves |
 | Pressing a checkbox moves the held row | Controls in a row do their own job |
 | The row grows when it is picked up | Extra buttons float, or sit where the handle was |
+| Keyboard users never learn the keys | Show them while a row is held: arrows, Space, Esc |
+| Dropped in the wrong place | Offer Undo after the drop |
 | Order lost on reload | Save a position per item, not the whole list, if others edit too |
 
 **Done when** first, last and middle rows move by all three ways, and a cancelled drag
