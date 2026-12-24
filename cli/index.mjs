@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Adds Ordinary components to a React Native project. The code is copied, not installed,
+// Adds Ordinary components to a React Native or SwiftUI project. The code is copied, not installed,
 // so it belongs to the project from then on. No dependencies, nothing is sent anywhere.
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -22,7 +22,8 @@ ${bold('Ordinary components')}
   add <name...>           add components, with everything they need
   list                    show what there is
 
-  --path <folder>         where they go. Default: components/ordinary
+  --swift                 SwiftUI. Found by itself next to an Xcode project or Package.swift
+  --path <folder>         where they go
   --from <folder>         your Pro folder, for the Pro components
   --force                 also overwrite files you changed
   --no-install            only copy, install the packages yourself
@@ -31,7 +32,7 @@ Get a style code at the end of "Find your style" on the Ordinary Interfaces page
 `;
 
 // Arguments
-const FLAGS = { '--style': 1, '--path': 1, '--from': 1, '--force': 0, '--no-install': 0, '--help': 0, '-h': 0 };
+const FLAGS = { '--style': 1, '--path': 1, '--from': 1, '--swift': 0, '--force': 0, '--no-install': 0, '--help': 0, '-h': 0 };
 const flags = {}, words = [];
 const argv = process.argv.slice(2);
 for (let i = 0; i < argv.length; i++) {
@@ -49,26 +50,61 @@ const [command, ...names] = words;
 if (!command || flags['--help'] || flags['-h']) { console.log(HELP); process.exit(0); }
 
 const root = process.cwd();
-const config = json(join(root, CONFIG), { path: 'components/ordinary', files: {} });
+const saved = existsSync(join(root, CONFIG));
+const config = json(join(root, CONFIG), {});
 config.files ??= {};
+const here = readdirSync(root);
+const xcode = here.find((f) => f.endsWith('.xcodeproj'));
+const swift = !!flags['--swift'] || (saved ? !!config.swift : !here.includes('package.json') && (!!xcode || here.includes('Package.swift')));
+if (saved && flags['--swift'] && !config.swift) fail(`${CONFIG} in this folder is for React Native. Run this in the folder of your Xcode project.`);
+if (swift) config.swift = true;
+// Next to the app's own code: Xcode 16 and newer pick up new files there by themselves.
+function home() {
+  if (!swift) return 'components/ordinary';
+  const dir = (d) => existsSync(join(root, d)) && statSync(join(root, d)).isDirectory();
+  const app = xcode?.replace(/\.xcodeproj$/, '');
+  if (app && dir(app)) return `${app}/Ordinary`;
+  const targets = dir('Sources') ? readdirSync(join(root, 'Sources')).filter((d) => dir(join('Sources', d))) : [];
+  return targets.length === 1 ? `Sources/${targets[0]}/Ordinary` : 'Ordinary';
+}
+config.path ??= home();
 if (flags['--path']) config.path = flags['--path'];
 const target = resolve(root, config.path);
 if (relative(root, target).startsWith('..')) fail('--path has to be inside the project.');
 
-const free = json(join(HOME, 'registry.json'));
+// Each kind of project has its own list and its own folder of files.
+const read = (at) => { const r = json(join(at, 'registry.json')); return swift ? { at: join(at, 'swift'), version: r.version, items: r.swift ?? [] } : { at, version: r.version, items: r.items }; };
+const all = json(join(HOME, 'registry.json')).items;
+const free = read(HOME);
 function pro() {
   const from = flags['--from'] ?? config.from;
   if (!from) return null;
   const at = [join(resolve(root, from), 'components'), resolve(root, from)].find((d) => existsSync(join(d, 'registry.json')));
   if (!at) { if (flags['--from']) fail(`There are no components in ${from}. Point --from at the unpacked ordinary-pro folder.`); return null; }
-  return { at, ...json(join(at, 'registry.json')) };
+  return read(at);
 }
 const extra = pro();
 // Both folders have the shared files. The newer set wins, so theme and components always fit.
 const newer = (a, b) => a.split('.').map(Number).reduce((r, v, i) => r || v - (Number(b.split('.')[i]) || 0), 0) > 0;
-const sets = extra ? (newer(free.version, extra.version) ? [{ at: HOME, ...free }, extra] : [extra, { at: HOME, ...free }]) : [{ at: HOME, ...free }];
+const sets = extra ? (newer(free.version, extra.version) ? [free, extra] : [extra, free]) : [free];
 const find = (id) => { for (const s of sets) { const x = s.items.find((i) => i.id === id); if (x && existsSync(join(s.at, x.file))) return { ...x, at: s.at }; } };
-const byName = (word) => { const w = word.toLowerCase().replace(/\.tsx?$/, ''); return free.items.find((i) => i.id === w || i.name.toLowerCase() === w); };
+const byName = (word) => { const w = word.toLowerCase().replace(/\.(tsx?|swift)$/, '').replace(/^ordinary/, ''); return all.find((i) => !i.shared && (i.id === w || i.name.toLowerCase() === w)); };
+
+// What Pro is, for anyone who asks for something from it. BUY gets the link once checkout is open.
+const BUY = '';
+function wall(closed) {
+  const main = all.filter((i) => !i.shared), four = main.filter((i) => !i.pro);
+  const missing = swift ? closed.filter((i) => !free.items.some((x) => x.id === i.id)) : [];
+  const names = (l) => l.map((i) => i.name).join(', ');
+  console.error(`
+${bold(`${names(closed)} ${closed.length > 1 ? 'are' : 'is'} part of Ordinary Pro.`)}
+${missing.length ? `There is no SwiftUI version of ${names(missing)} yet. Pro has ${missing.length > 1 ? 'them' : 'it'} for React Native.\n` : ''}
+  Free   ${four.map((i) => i.id).join(', ')}
+  Pro    all ${main.length} components and 6 more skills, $99 a year or $179 once
+
+${BUY ? `Get it: ${BUY}` : 'Pro is not on sale yet.'}
+${missing.length ? '' : `Have it already? Say where you unpacked it:\n  add ${closed.map((i) => i.id).join(' ')} --from ./ordinary-pro\n`}`);
+}
 
 const packages = new Set();
 const wrote = [], same = [], kept = [];
@@ -104,6 +140,25 @@ function style(code) {
   const [, button, radius, mo, ic, fo, hex] = m;
   const lum = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
   const font = FONT[fo];
+  if (swift) {
+    const letters = ['default', 'default', 'rounded', 'default', 'serif', 'monospaced'][fo];
+    const spring = ([d, z]) => `.spring(response: ${d / 1000}, dampingFraction: ${z})`;
+    return { text: `import SwiftUI
+
+extension OrdinaryStyle {
+    /// Your style. Change it here and every component follows.
+    static let app = OrdinaryStyle(
+        accent: Color(hex: 0x${hex.toUpperCase()}),
+        onAccent: ${1.05 / (lum + 0.05) >= 4.5 ? '.white' : 'Color(hex: 0x1B1B1D)'},
+        radius: ${+radius},
+        letters: .${letters},
+        stroke: ${STROKE[ic]},
+        spring: ${spring(MOTION[mo][0])},
+        bounce: ${spring(MOTION[mo][1])}
+    )
+}
+` };
+  }
   const spring = ([d, z]) => `{ duration: ${d}, dampingRatio: ${z} }`;
   if (font) packages.add(font[1]).add('expo-font');
   return {
@@ -147,28 +202,39 @@ function report() {
   say(kept, 'Kept    ');
   if (kept.length) console.log('\nYou changed these, so they were left alone. Use --force to replace them.');
 }
-const project = () => { if (!existsSync(join(root, 'package.json'))) fail('There is no package.json here. Run this in the folder of your app.'); };
+const project = () => { if (!swift && !existsSync(join(root, 'package.json'))) fail('There is no app here. Run this in the folder with your package.json, or with your Xcode project.'); };
 
+const STYLE = swift ? 'OrdinaryStyle+App.swift' : 'style.ts';
 if (command === 'list') {
-  for (const i of free.items.filter((x) => !x.shared)) console.log(`${i.id.padEnd(12)}${i.name.padEnd(14)}${i.pro ? (find(i.id) ? 'Pro, ready' : 'Pro') : 'Free'}`);
+  const has = (i) => free.items.some((x) => x.id === i.id);
+  for (const [title, pro] of [['Free', false], ['Pro', true]]) {
+    console.log(`\n${bold(title)}`);
+    for (const i of all.filter((x) => !x.shared && !!x.pro === pro)) console.log(`  ${i.id.padEnd(12)}${dim(swift && !has(i) ? 'not in SwiftUI yet' : pro && find(i.id) ? 'ready' : i.name)}`);
+  }
+  console.log('');
 } else if (command === 'init') {
   project();
   add('theme');
   const s = style(flags['--style'] ?? 'solid-18-1-1-1-232322');
-  if (existsSync(join(target, 'style.ts')) && !flags['--style']) kept.push('style.ts');
-  else { delete config.files['style.ts']; writeFileSync(join(target, 'style.ts'), s.text); wrote.push('style.ts'); }
+  if (existsSync(join(target, STYLE)) && !flags['--style']) kept.push(STYLE);
+  else { delete config.files[STYLE]; writeFileSync(join(target, STYLE), s.text); wrote.push(STYLE); }
   install();
   report();
-  console.log(`\nNow wrap your app once:\n\n  <GestureHandlerRootView style={{ flex: 1 }}>\n    <ThemeProvider theme={style}>...</ThemeProvider>\n  </GestureHandlerRootView>\n\nThen: add switch\n`);
+  if (swift) console.log(`\nThe files are in ${config.path}. If Xcode does not show them, drag that folder into your project.\n\nNow put your style on the first view once:\n\n  ContentView()\n      .ordinaryStyle(.app)\n\nThen: add switch\n`);
+  else console.log(`\nNow wrap your app once:\n\n  <GestureHandlerRootView style={{ flex: 1 }}>\n    <ThemeProvider theme={style}>...</ThemeProvider>\n  </GestureHandlerRootView>\n\nThen: add switch\n`);
 } else if (command === 'add') {
   project();
   if (!names.length) fail('Which one? For example: add switch. See all of them with: list');
-  const items = names.map((n) => byName(n) ?? fail(`There is no "${n}". See all of them with: list`));
-  const closed = items.filter((i) => !find(i.id));
-  if (closed.length) fail(`${closed.map((i) => i.name).join(', ')} ${closed.length > 1 ? 'are' : 'is'} part of Ordinary Pro.\nHave it already? Add --from with the path to your unpacked ordinary-pro folder.`);
-  if (flags['--from']) config.from = flags['--from'];
-  new Set(items.map((i) => i.id)).forEach((id) => add(id));
-  install();
-  report();
-  console.log(`\n${items.map((i) => `import { ${i.exports.join(', ')} } from './${config.path}/${i.name}';`).join('\n')}\n`);
+  const items = [...new Set(names.map((n) => byName(n) ?? fail(`There is no "${n}". See all of them with: list`)))];
+  const open = items.filter((i) => find(i.id)), closed = items.filter((i) => !find(i.id));
+  // What is free still arrives, even if something next to it is not.
+  if (open.length) {
+    if (flags['--from']) config.from = flags['--from'];
+    open.forEach((i) => add(i.id));
+    install();
+    report();
+    if (swift) console.log(`\nHow to use each one is at the bottom of its file.\n`);
+    else console.log(`\n${open.map((i) => `import { ${i.exports.join(', ')} } from './${config.path}/${i.name}';`).join('\n')}\n`);
+  }
+  if (closed.length) { wall(closed); process.exitCode = 1; }
 } else fail(`There is no "${command}". Try --help.`);

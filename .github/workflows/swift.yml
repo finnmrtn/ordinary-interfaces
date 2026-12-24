@@ -1,0 +1,36 @@
+name: SwiftUI components
+on:
+  push:
+    paths: ['components/swift/**', 'scripts/swift-demo/**', 'cli/**', '.github/workflows/swift.yml']
+permissions: { contents: read }
+jobs:
+  iphone:
+    runs-on: macos-15
+    timeout-minutes: 25
+    defaults: { run: { working-directory: scripts/swift-demo } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - name: Add the components with our own command
+        run: |
+          node ../../cli/index.mjs init --swift --path Ordinary
+          node ../../cli/index.mjs add segmented switch accordion stepper
+          xcodegen
+      - name: Build
+        run: |
+          UDID=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone 16"))][0].udid')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID"
+          xcodebuild build-for-testing -project Demo.xcodeproj -scheme Demo -destination "id=$UDID" -derivedDataPath out -quiet
+      - name: Use every component in the simulator
+        run: |
+          xcrun simctl io "$UDID" recordVideo --codec h264 --force demo.mp4 & REC=$!
+          sleep 2; set +e
+          xcodebuild test-without-building -project Demo.xcodeproj -scheme Demo -destination "id=$UDID" -derivedDataPath out | grep -E "error:|passed|failed|Executed"
+          CODE=${PIPESTATUS[0]}
+          xcrun simctl io "$UDID" screenshot end.png
+          kill -INT $REC; wait $REC || true
+          exit $CODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: iphone, path: "scripts/swift-demo/*.mp4\nscripts/swift-demo/*.png", retention-days: 7 }

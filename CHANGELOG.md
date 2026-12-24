@@ -9,6 +9,18 @@ set:
 - **minor**: rules or reference files added, scripts gain capabilities
 - **patch**: a number corrected, a citation fixed, wording clarified
 
+## [3.7.0] / 2026-12-24
+
+SwiftUI, from the same command.
+
+- **`init` and `add` work next to an Xcode project** or a `Package.swift`, and copy SwiftUI
+  files there. Your style code sets colours, corners, letters and springs in both worlds.
+- **Four free components in SwiftUI**: Segmented, Switch, Accordion, Stepper. The switch is a
+  style for the normal `Toggle`. All of them are built and used in an iPhone simulator on
+  every change.
+- **Asking for a Pro component** says what is free, what Pro has and what it costs. Free ones
+  in the same command still arrive.
+
 ## [3.6.0] / 2026-12-24
 
 Components, one command away.

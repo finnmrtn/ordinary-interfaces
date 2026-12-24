@@ -24,7 +24,7 @@ As a Claude Code plugin:
 
 ## Components
 
-React Native components with the same care in them. One command copies the code into your
+React Native and SwiftUI components with the same care in them. One command copies the code into your
 project, in your colours, corners and springs. It is yours from then on.
 
 ```bash
@@ -35,10 +35,13 @@ npx github:finnmrtn/ordinary-interfaces init
 npx github:finnmrtn/ordinary-interfaces add switch stepper
 ```
 
-`segmented`, `switch`, `accordion` and `stepper` are in here and free. `list` shows the rest,
-which come with Ordinary Pro: add them with `--from` and the path to your download. Files you
-changed are never overwritten unless you say `--force`. Needs Node 18 and a React Native or
-Expo project.
+Run it in an Expo or React Native project, or next to your `.xcodeproj` for SwiftUI (iOS 17
+and newer). It sees which one it is.
+
+`segmented`, `switch`, `accordion` and `stepper` are in here and free, in both. `list` shows
+the rest, which come with Ordinary Pro, for now in React Native only: add them with `--from`
+and the path to your download. Files you changed are never overwritten unless you say
+`--force`. Needs Node 18.
 
 ## Start here
 

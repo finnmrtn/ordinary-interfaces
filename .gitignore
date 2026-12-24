@@ -1,3 +1,6 @@
 __pycache__/
 *.pyc
 .DS_Store
+scripts/swift-demo/Ordinary/
+scripts/swift-demo/ordinary.json
+scripts/swift-demo/*.xcodeproj/

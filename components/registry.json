@@ -1,5 +1,5 @@
 {
- "version": "0.3.0",
+ "version": "0.4.0",
  "items": [
   {
    "id": "haptics",
@@ -327,6 +327,57 @@
     "Skeleton"
    ],
    "pro": true
+  }
+ ],
+ "swift": [
+  {
+   "id": "theme",
+   "name": "OrdinaryStyle",
+   "file": "OrdinaryStyle.swift",
+   "needs": [],
+   "packages": [],
+   "exports": [],
+   "shared": true
+  },
+  {
+   "id": "segmented",
+   "name": "OrdinarySegmented",
+   "file": "OrdinarySegmented.swift",
+   "needs": [
+    "theme"
+   ],
+   "packages": [],
+   "exports": []
+  },
+  {
+   "id": "switch",
+   "name": "OrdinarySwitch",
+   "file": "OrdinarySwitch.swift",
+   "needs": [
+    "theme"
+   ],
+   "packages": [],
+   "exports": []
+  },
+  {
+   "id": "accordion",
+   "name": "OrdinaryAccordion",
+   "file": "OrdinaryAccordion.swift",
+   "needs": [
+    "theme"
+   ],
+   "packages": [],
+   "exports": []
+  },
+  {
+   "id": "stepper",
+   "name": "OrdinaryStepper",
+   "file": "OrdinaryStepper.swift",
+   "needs": [
+    "theme"
+   ],
+   "packages": [],
+   "exports": []
   }
  ]
 }

@@ -1,0 +1,48 @@
+import SwiftUI
+
+/// Colours, corners and springs for every Ordinary component. iOS 17 and later.
+struct OrdinaryStyle {
+    var accent = Color(hex: 0x232322)
+    var onAccent = Color.white
+    var surface = Color.white
+    var muted = Color(hex: 0xE9E9EC)
+    var text = Color(hex: 0x232322)
+    var quiet = Color(hex: 0x6B6B72)
+    var radius: CGFloat = 18
+    var letters = Font.Design.default
+    /// Line weight of every sign.
+    var stroke: CGFloat = 1.75
+    /// For things that follow or change in place. Calm.
+    var spring = Animation.spring(response: 0.42, dampingFraction: 0.86)
+    /// For things that land after you let go. Livelier.
+    var bounce = Animation.spring(response: 0.52, dampingFraction: 0.58)
+}
+
+private struct OrdinaryStyleKey: EnvironmentKey {
+    static let defaultValue = OrdinaryStyle()
+}
+
+extension EnvironmentValues {
+    var ordinary: OrdinaryStyle {
+        get { self[OrdinaryStyleKey.self] }
+        set { self[OrdinaryStyleKey.self] = newValue }
+    }
+}
+
+extension View {
+    /// Put this on your first view once. Every component inside follows.
+    func ordinaryStyle(_ style: OrdinaryStyle) -> some View {
+        environment(\.ordinary, style).fontDesign(style.letters)
+    }
+}
+
+extension Color {
+    init(hex: UInt32) {
+        self.init(
+            .sRGB,
+            red: Double((hex >> 16) & 0xFF) / 255,
+            green: Double((hex >> 8) & 0xFF) / 255,
+            blue: Double(hex & 0xFF) / 255
+        )
+    }
+}

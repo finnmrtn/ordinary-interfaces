@@ -1,7 +1,7 @@
 {
   "name": "ordinary-interfaces",
-  "version": "3.6.0",
-  "description": "Skills and React Native components for interfaces with care in them",
+  "version": "3.7.0",
+  "description": "Skills, React Native and SwiftUI components for interfaces with care in them",
   "license": "MIT",
   "repository": "github:finnmrtn/ordinary-interfaces",
   "type": "module",
