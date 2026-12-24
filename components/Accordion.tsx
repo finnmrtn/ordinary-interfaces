@@ -1,0 +1,74 @@
+import React, { useEffect, useState } from 'react';
+import { Platform, StyleSheet, Text, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { Press, tick, useTheme } from './theme';
+
+type Item = { title: string; body: string };
+type Props = { items: Item[]; initial?: number | null };
+
+export function Accordion({ items, initial = 0 }: Props) {
+  const [open, setOpen] = useState<number | null>(initial);
+  return (
+    <View style={{ gap: 6 }}>
+      {items.map((item, i) => (
+        <Row
+          key={i}
+          item={item}
+          open={open === i}
+          onPress={() => {
+            tick();
+            setOpen(open === i ? null : i);
+          }}
+        />
+      ))}
+    </View>
+  );
+}
+
+function Row({ item, open, onPress }: { item: Item; open: boolean; onPress: () => void }) {
+  const t = useTheme();
+  const [height, setHeight] = useState(0);
+  const p = useSharedValue(open ? 1 : 0);
+
+  useEffect(() => {
+    p.value = withSpring(open ? 1 : 0, t.spring);
+  }, [open, p, t.spring]);
+
+  // The text stays where it is. Only the edge below it moves.
+  const body = useAnimatedStyle(() => ({ height: Math.max(0, p.value * height), opacity: p.value }));
+  const bar = useAnimatedStyle(() => ({ transform: [{ rotate: `${90 - p.value * 90}deg` }] }));
+
+  return (
+    <View style={[s.row, { backgroundColor: t.surface, borderRadius: t.radius }]}>
+      <Press inset radius={t.radius} accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open} onPress={onPress} style={s.head}>
+        <Text style={[s.title, { color: t.text, fontFamily: t.font }]}>{item.title}</Text>
+        <View style={s.icon}>
+          <View style={[s.bar, { height: t.stroke, backgroundColor: t.text }]} />
+          <Animated.View style={[s.bar, { height: t.stroke, backgroundColor: t.text }, bar]} />
+        </View>
+      </Press>
+      <Animated.View
+        style={[{ overflow: 'hidden' }, body]}
+        // Closed answers are out of the tab order too, links inside them included.
+        {...(Platform.OS === 'web' ? { inert: !open } : {})}
+        aria-hidden={!open}
+        accessibilityElementsHidden={!open}
+        importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}
+      >
+        <View style={s.body} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
+          <Text style={[s.text, { color: t.quiet, fontFamily: t.font }]}>{item.body}</Text>
+        </View>
+      </Animated.View>
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  row: { overflow: 'hidden' },
+  head: { minHeight: 52, paddingVertical: 14, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  title: { flexShrink: 1, fontSize: 16, fontWeight: '500' },
+  icon: { width: 14, height: 14, justifyContent: 'center' },
+  bar: { position: 'absolute', width: 14, height: 1.75, borderRadius: 1 },
+  body: { position: 'absolute', left: 0, right: 0, top: 0, paddingHorizontal: 18, paddingBottom: 18 },
+  text: { fontSize: 15, lineHeight: 22 },
+});

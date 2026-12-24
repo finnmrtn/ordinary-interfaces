@@ -22,6 +22,24 @@ As a Claude Code plugin:
 /plugin install ordinary-interfaces --marketplace finnmrtn/ordinary-interfaces
 ```
 
+## Components
+
+React Native components with the same care in them. One command copies the code into your
+project, in your colours, corners and springs. It is yours from then on.
+
+```bash
+npx github:finnmrtn/ordinary-interfaces init
+```
+
+```bash
+npx github:finnmrtn/ordinary-interfaces add switch stepper
+```
+
+`segmented`, `switch`, `accordion` and `stepper` are in here and free. `list` shows the rest,
+which come with Ordinary Pro: add them with `--from` and the path to your download. Files you
+changed are never overwritten unless you say `--force`. Needs Node 18 and a React Native or
+Expo project.
+
 ## Start here
 
 Say what you are working on. `ordinary` picks one skill, tells you why, and runs it.

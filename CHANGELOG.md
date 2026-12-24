@@ -9,6 +9,16 @@ set:
 - **minor**: rules or reference files added, scripts gain capabilities
 - **patch**: a number corrected, a citation fixed, wording clarified
 
+## [3.6.0] / 2026-12-24
+
+Components, one command away.
+
+- **`npx github:finnmrtn/ordinary-interfaces`** with `init`, `add` and `list`. It copies React
+  Native components into your project, with a style code for your colours, corners and springs.
+  No dependencies, and files you changed stay as they are.
+- **Four free components** in `components/`: Segmented, Switch, Accordion, Stepper. They
+  share one theme and one set of nine haptics, each with one meaning.
+
 ## [3.5.0] / 2026-12-24
 
 Three values in every skill, and landings with some life in them.

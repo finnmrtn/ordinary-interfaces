@@ -1,0 +1,332 @@
+{
+ "version": "0.3.0",
+ "items": [
+  {
+   "id": "haptics",
+   "name": "haptics",
+   "file": "haptics.ts",
+   "needs": [],
+   "packages": [
+    "expo-haptics"
+   ],
+   "exports": [
+    "FEELS"
+   ],
+   "shared": true
+  },
+  {
+   "id": "theme",
+   "name": "theme",
+   "file": "theme.tsx",
+   "needs": [
+    "haptics"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "Button",
+    "Press",
+    "ThemeProvider"
+   ],
+   "shared": true
+  },
+  {
+   "id": "segmented",
+   "name": "Segmented",
+   "file": "Segmented.tsx",
+   "needs": [
+    "theme"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "Segmented"
+   ]
+  },
+  {
+   "id": "switch",
+   "name": "Switch",
+   "file": "Switch.tsx",
+   "needs": [
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "Switch"
+   ]
+  },
+  {
+   "id": "accordion",
+   "name": "Accordion",
+   "file": "Accordion.tsx",
+   "needs": [
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "Accordion"
+   ]
+  },
+  {
+   "id": "stepper",
+   "name": "Stepper",
+   "file": "Stepper.tsx",
+   "needs": [
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "Stepper"
+   ]
+  },
+  {
+   "id": "slider",
+   "name": "Slider",
+   "file": "Slider.tsx",
+   "needs": [
+    "theme"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "Slider"
+   ],
+   "pro": true
+  },
+  {
+   "id": "reorder",
+   "name": "ReorderList",
+   "file": "ReorderList.tsx",
+   "needs": [
+    "theme"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "ReorderList"
+   ],
+   "pro": true
+  },
+  {
+   "id": "sheet",
+   "name": "Sheet",
+   "file": "Sheet.tsx",
+   "needs": [
+    "theme"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "Sheet"
+   ],
+   "pro": true
+  },
+  {
+   "id": "swipe",
+   "name": "SwipeRow",
+   "file": "SwipeRow.tsx",
+   "needs": [
+    "theme"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "SwipeRow",
+    "SwipeText"
+   ],
+   "pro": true
+  },
+  {
+   "id": "hold",
+   "name": "HoldButton",
+   "file": "HoldButton.tsx",
+   "needs": [
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "HoldButton"
+   ],
+   "pro": true
+  },
+  {
+   "id": "code",
+   "name": "CodeInput",
+   "file": "CodeInput.tsx",
+   "needs": [
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "CodeInput"
+   ],
+   "pro": true
+  },
+  {
+   "id": "save",
+   "name": "SaveButton",
+   "file": "SaveButton.tsx",
+   "needs": [
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-svg",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "SaveButton"
+   ],
+   "pro": true
+  },
+  {
+   "id": "toasts",
+   "name": "Toasts",
+   "file": "Toasts.tsx",
+   "needs": [
+    "theme"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "Toasts"
+   ],
+   "pro": true
+  },
+  {
+   "id": "pins",
+   "name": "PinList",
+   "file": "PinList.tsx",
+   "needs": [
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-svg",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "PinList"
+   ],
+   "pro": true
+  },
+  {
+   "id": "status",
+   "name": "StatusPill",
+   "file": "StatusPill.tsx",
+   "needs": [
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-svg",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "StatusPill"
+   ],
+   "pro": true
+  },
+  {
+   "id": "steps",
+   "name": "Steps",
+   "file": "Steps.tsx",
+   "needs": [
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-svg",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "Steps"
+   ],
+   "pro": true
+  },
+  {
+   "id": "nudge",
+   "name": "NudgeButton",
+   "file": "NudgeButton.tsx",
+   "needs": [
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "NudgeButton"
+   ],
+   "pro": true
+  },
+  {
+   "id": "live",
+   "name": "LiveText",
+   "file": "LiveText.tsx",
+   "needs": [
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "LiveText"
+   ],
+   "pro": true
+  },
+  {
+   "id": "skeleton",
+   "name": "Skeleton",
+   "file": "Skeleton.tsx",
+   "needs": [
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "Bone",
+    "Skeleton"
+   ],
+   "pro": true
+  }
+ ]
+}
