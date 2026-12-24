@@ -9,12 +9,14 @@ export const defaultTheme = {
   muted: '#e9e9ec',
   text: '#232322',
   quiet: '#6b6b72',
-  danger: '#d1301a',
+  danger: '#e5173a',
   onDanger: '#ffffff',
-  good: '#12813f',
-  star: '#f5a81c',
+  good: '#00853f',
+  star: '#ffb800',
+  /** For icons, labels and pictures. Always with `text` on top, never as text. */
+  pop: { sky: '#8bdcff', pink: '#ffb3d6', sun: '#ffd043', mint: '#7fe8ad', grape: '#cdb8ff', coral: '#ffa98a' },
   /** The ring around what the keyboard is on. */
-  focus: '#0a6cf0',
+  focus: '#0a7cff',
   radius: 18,
   /** For things that follow or change in place. Calm. */
   spring: { duration: 420, dampingRatio: 0.86 },
@@ -25,6 +27,8 @@ export const defaultTheme = {
   button: 'solid' as 'solid' | 'soft' | 'line' | 'raised',
   /** Line weight of every sign, in points on a 24 grid. */
   stroke: 1.75,
+  /** How the lines of those signs end and turn. */
+  ends: 'round' as 'sharp' | 'round' | 'pill',
 };
 export type Theme = typeof defaultTheme;
 

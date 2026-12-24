@@ -12,10 +12,20 @@ struct OrdinaryStyle {
     var letters = Font.Design.default
     /// Line weight of every sign.
     var stroke: CGFloat = 1.75
+    /// How those lines end: straight, or round.
+    var ends = CGLineCap.round
     /// For things that follow or change in place. Calm.
     var spring = Animation.spring(response: 0.42, dampingFraction: 0.86)
     /// For things that land after you let go. Livelier.
     var bounce = Animation.spring(response: 0.52, dampingFraction: 0.58)
+}
+
+/// One straight line of a sign, with the ends the style asks for.
+struct OrdinaryLine: Shape {
+    var ends: CGLineCap
+    func path(in rect: CGRect) -> Path {
+        ends == .round ? Path(roundedRect: rect, cornerRadius: min(rect.width, rect.height) / 2) : Path(rect)
+    }
 }
 
 private struct OrdinaryStyleKey: EnvironmentKey {

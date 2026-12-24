@@ -49,9 +49,9 @@ struct OrdinaryStepper: View {
         let isOff = !range.contains(value + step)
         return Button { move(step) } label: {
             ZStack {
-                Capsule().frame(width: 15, height: style.stroke + 0.25)
+                OrdinaryLine(ends: style.ends).frame(width: 15, height: style.stroke + 0.25)
                 if step > 0 {
-                    Capsule().frame(width: style.stroke + 0.25, height: 15)
+                    OrdinaryLine(ends: style.ends).frame(width: style.stroke + 0.25, height: 15)
                 }
             }
             .foregroundStyle(style.text)

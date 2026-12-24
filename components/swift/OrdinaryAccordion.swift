@@ -41,8 +41,8 @@ struct OrdinaryAccordion: View {
                         .multilineTextAlignment(.leading)
                     Spacer(minLength: 0)
                     ZStack {
-                        Capsule().frame(width: 14, height: style.stroke)
-                        Capsule().frame(width: 14, height: style.stroke)
+                        OrdinaryLine(ends: style.ends).frame(width: 14, height: style.stroke)
+                        OrdinaryLine(ends: style.ends).frame(width: 14, height: style.stroke)
                             .rotationEffect(.degrees(isOpen ? 0 : 90))
                     }
                     .foregroundStyle(style.text)

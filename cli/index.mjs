@@ -133,15 +133,17 @@ function add(id) {
 // Style: button-radius-motion-icons-font-colour, for example solid-18-1-1-0-232322
 const MOTION = [[[480, 1], [560, 0.9]], [[420, 0.86], [520, 0.58]], [[480, 0.7], [640, 0.42]]];
 const STROKE = [1.25, 1.75, 2.5, 1.75];
-const FONT = [['HostGrotesk_500Medium', '@expo-google-fonts/host-grotesk'], null, ['Nunito_500Medium', '@expo-google-fonts/nunito'], ['BricolageGrotesque_500Medium', '@expo-google-fonts/bricolage-grotesque'], ['Newsreader_500Medium', '@expo-google-fonts/newsreader'], ['JetBrainsMono_500Medium', '@expo-google-fonts/jetbrains-mono']];
+const FONT = [['HostGrotesk_500Medium', '@expo-google-fonts/host-grotesk'], null, ['Nunito_500Medium', '@expo-google-fonts/nunito'], ['BricolageGrotesque_500Medium', '@expo-google-fonts/bricolage-grotesque'], ['Newsreader_500Medium', '@expo-google-fonts/newsreader'], ['JetBrainsMono_500Medium', '@expo-google-fonts/jetbrains-mono'], ['Rubik_500Medium', '@expo-google-fonts/rubik'], ['Fredoka_500Medium', '@expo-google-fonts/fredoka']];
 function style(code) {
-  const m = /^(solid|soft|line|raised)-(\d{1,2})-([0-2])-([0-3])-([0-5])-([0-9a-f]{6})$/i.exec(code);
+  const m = /^(solid|soft|line|raised)-(\d{1,2})-([0-2])-(\d|1[01])-([0-7])-([0-9a-f]{6})$/i.exec(code);
   if (!m || +m[2] > 40) fail(`"${code}" is not a style code. It looks like solid-18-1-1-0-232322.`);
   const [, button, radius, mo, ic, fo, hex] = m;
   const lum = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
   const font = FONT[fo];
+  // The icon number holds two answers: the weight, and how round they are.
+  const ends = ['round', 'sharp', 'pill'][Math.floor(ic / 4)];
   if (swift) {
-    const letters = ['default', 'default', 'rounded', 'default', 'serif', 'monospaced'][fo];
+    const letters = ['default', 'default', 'rounded', 'default', 'serif', 'monospaced', 'rounded', 'rounded'][fo];
     const spring = ([d, z]) => `.spring(response: ${d / 1000}, dampingFraction: ${z})`;
     return { text: `import SwiftUI
 
@@ -152,7 +154,8 @@ extension OrdinaryStyle {
         onAccent: ${1.05 / (lum + 0.05) >= 4.5 ? '.white' : 'Color(hex: 0x1B1B1D)'},
         radius: ${+radius},
         letters: .${letters},
-        stroke: ${STROKE[ic]},
+        stroke: ${STROKE[ic % 4]},
+        ends: .${ends === 'sharp' ? 'butt' : 'round'},
         spring: ${spring(MOTION[mo][0])},
         bounce: ${spring(MOTION[mo][1])}
     )
@@ -171,7 +174,8 @@ export const style: Partial<Theme> = {
   onAccent: '${1.05 / (lum + 0.05) >= 4.5 ? '#ffffff' : '#1b1b1d'}',
   radius: ${+radius},
   button: '${button.toLowerCase()}',
-  stroke: ${STROKE[ic]},
+  stroke: ${STROKE[ic % 4]},
+  ends: '${ends}',
 ${font ? `  // Load it once with useFonts from ${font[1]}.\n  font: '${font[0]}',\n` : ''}  spring: ${spring(MOTION[mo][0])},
   bounce: ${spring(MOTION[mo][1])},
 };

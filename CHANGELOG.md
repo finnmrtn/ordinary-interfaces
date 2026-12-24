@@ -21,6 +21,12 @@ SwiftUI, from the same command.
 - **Asking for a Pro component** says what is free, what Pro has and what it costs. Free ones
   in the same command still arrive.
 
+Style codes know two more fonts, Rubik and Fredoka, and how round the icons are. The theme calls it
+`ends`: sharp, round or pill.
+
+The theme has clearer colours for danger, good, star and focus, and six bright ones in `pop` for icons
+and labels, always with the dark text colour on top.
+
 ## [3.6.0] / 2026-12-24
 
 Components, one command away.
