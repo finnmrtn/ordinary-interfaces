@@ -202,8 +202,16 @@ interruptible mid-flight, decorative mouse tracking.
 { type: "spring", mass: 1, stiffness: 100, damping: 10 }  // traditional
 ```
 
-**Bounce 0.1–0.3, subtle.** Avoid bounce in most UI, reserve it for
-drag-to-dismiss and deliberately playful interactions.
+**Use two springs, not one** `[convention]`. The second is what makes an interface feel
+alive, and it only works because the first stays calm.
+
+| Spring | For | Bounce |
+|---|---|---|
+| Follows | resizing, sliding to a chosen place, anything a button or a key started | 0 to 0.15 |
+| Lands | what was dragged, thrown, dropped or held and then let go; a tick or a switch arriving | 0.3 to 0.45 |
+
+Text, colour, deletion and icon swaps never bounce. A landing overshoots once: if you can
+count two swings, take bounce out.
 
 ---
 

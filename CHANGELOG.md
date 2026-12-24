@@ -9,6 +9,15 @@ set:
 - **minor**: rules or reference files added, scripts gain capabilities
 - **patch**: a number corrected, a citation fixed, wording clarified
 
+## [3.5.0] / 2026-12-24
+
+Three values in every skill, and landings with some life in them.
+
+- **All 64 skills** share one more principle: show only what this moment needs, nothing
+  jumps, delight is for rare moments. After Benji Taylor's Family Values, in our own words.
+- **`spring-physics`** has two springs now: a calm one for what follows, a livelier one for
+  what lands. `motion`, `feel` and `mobile-motion` use it.
+
 ## [3.4.0] / 2026-12-24
 
 Close-up by default, in place of thin outlines.

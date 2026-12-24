@@ -26,6 +26,8 @@ Ending here with less code is a good result. Say which row decided it.
 2. **Choose duration and curve** from `references/motion.md`, and the mechanism from
    `references/motion-build.md`. Take the simplest that works: a transition, then
    `@starting-style`, then a library that is already installed.
+   With springs, a calm one for what follows and a livelier one for what lands
+   (`spring-physics`).
 3. **Move `transform` and `opacity`.** Anything else needs a reason
    (`animation-performance`).
 4. **Write the exit too.** Shorter and quieter than the entrance.
@@ -53,6 +55,8 @@ panel.
 
 ## Shared by every ordinary skill
 
+- **Three values:** show only what this moment needs. Nothing jumps: what stays on
+  screen travels to its new place. Daily things stay quiet, delight is for rare moments.
 - **What wins:** WCAG, then what the user or `DESIGN.md` decided, then the project's
   own tokens, then the values here. Never add a second system to fix one value.
 - **Evidence:** `[spec]` is required, `[measured]` has a source, `[convention]` is a

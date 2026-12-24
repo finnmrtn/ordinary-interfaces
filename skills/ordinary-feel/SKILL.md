@@ -35,6 +35,7 @@ the processor slowed 4x. Then take screenshots at three points in the middle.
 | Starts slowly, most of the way at the end | heavy | `ease-in`. Things that arrive need `ease-out` |
 | A leap in one frame, at a change of direction | jumpy | Keyframes, or a start value that was read from the goal and not from the screen |
 | Direction is right, but the speed drops to zero on release | stiff | A fixed curve after a drag. Hand the speed to a spring |
+| It lands dead still after a throw or a drop | lifeless | The calm spring used for a landing. Give this one a single small overshoot (`spring-physics`) |
 | Same length for 20px and 600px | mechanical | One duration for all. Far may take longer, or use a spring |
 | Gaps over 32ms between frames | stutters | Layout or paint per frame. Move `transform` and `opacity` only |
 | A step of 1 to 4px on the last frame | cheap | Both ends differ in border, padding or radius |
@@ -56,6 +57,8 @@ hand on a real device can tell.
 
 ## Shared by every ordinary skill
 
+- **Three values:** show only what this moment needs. Nothing jumps: what stays on
+  screen travels to its new place. Daily things stay quiet, delight is for rare moments.
 - **What wins:** WCAG, then what the user or `DESIGN.md` decided, then the project's
   own tokens, then the values here. Never add a second system to fix one value.
 - **Evidence:** `[spec]` is required, `[measured]` has a source, `[convention]` is a

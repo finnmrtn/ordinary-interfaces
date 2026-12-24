@@ -10,7 +10,11 @@ adapt material from these two MIT licensed collections:
   `motion.md`, `spacing-layout.md`, `surfaces.md`, `typography.md` and
   `writing.md`
 
-Neither author is affiliated with this project or endorses it.
+The three values in every skill (show only what is needed, nothing jumps, delight for rare
+moments) follow the ideas in Benji Taylor's essay
+[Family Values](https://benji.org/family-values). The wording here is our own.
+
+None of these authors is affiliated with this project or endorses it.
 
 ---
 

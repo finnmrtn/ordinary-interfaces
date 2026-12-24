@@ -69,7 +69,7 @@ An interaction is a conversation with a hand. The hand must never wait and never
 | Principle | Why | Test |
 |---|---|---|
 | **Springs, lightly damped.** Use a spring for anything that moves or resizes; damping around 0.8 to 0.9. Plain ease-out is for pure opacity. | Springs keep velocity through interruption and settle without a visible end. | Is there any moment the motion stops dead? |
-| **Bounce needs a physical cause.** Overshoot only for something thrown, dropped or landing. | Bounce on a sheet or a menu makes a tool feel like a toy. | Can you name what was thrown? |
+| **Bounce needs a physical cause.** Overshoot only for something thrown, dropped or landing, and there let it show: damping around 0.6. | Bounce on a sheet or a menu makes a tool feel like a toy. | Can you name what was thrown? |
 | **Nothing is slow.** A change the user asked for settles within about half a second. Longer times belong only to atmosphere. | The user is waiting to act. | Could you act again within half a second? |
 | **One timing family per object.** A surface's resize, its content fade and its radius change share a speed. | A fast open followed by a slow inner change reads as two objects. | Do all parts of the object finish together? |
 | **Size sets duration.** The further something travels or grows, the longer the response; small things are quick. | One duration for everything makes big moves rushed and small ones sluggish. | Do the small changes finish first? |

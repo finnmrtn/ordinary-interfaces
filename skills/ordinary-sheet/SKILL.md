@@ -67,6 +67,8 @@ with the keyboard open, and used without dragging. A real phone has to confirm t
 
 ## Shared by every ordinary skill
 
+- **Three values:** show only what this moment needs. Nothing jumps: what stays on
+  screen travels to its new place. Daily things stay quiet, delight is for rare moments.
 - **What wins:** WCAG, then what the user or `DESIGN.md` decided, then the project's
   own tokens, then the values here. Never add a second system to fix one value.
 - **Evidence:** `[spec]` is required, `[measured]` has a source, `[convention]` is a

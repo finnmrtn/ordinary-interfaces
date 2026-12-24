@@ -197,4 +197,5 @@ pull requests.
 ## Licence
 
 [MIT](LICENSE), © 2026 Board-ly. Some rules adapt MIT licensed work by Emil Kowalski
-and Jakub Krehel, see [NOTICE](NOTICE.md).
+and Jakub Krehel, see [NOTICE](NOTICE.md). The three values every skill follows come from
+the ideas in Benji Taylor's [Family Values](https://benji.org/family-values).

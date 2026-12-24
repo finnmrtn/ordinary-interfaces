@@ -17,11 +17,10 @@ Target: `$ARGUMENTS`
 
 ## Draw the point, not the data
 
-If the point is a gap, a change or a share, plot **that**, not the two numbers it comes
-from. The thing in the title should be the largest shape in the picture.
+If the point is a gap, a change or a share, plot **that**, not the two numbers behind
+it. The title's subject is the largest shape.
 
-**What was asked is drawn,** not left to the footer. Asked about a total, the total gets
-the first mark, and its parts follow.
+**What was asked is drawn.** Asked about a total, the total gets the first mark.
 
 For gaps, two units, many series or ranges: `references/cases.md`.
 
@@ -40,7 +39,7 @@ For gaps, two units, many series or ranges: `references/cases.md`.
 2. **One main value,** clearly the biggest text, after its short name. Beside it, what it
    means: "+300 ahead", "5 of 7 short", or what to do: "Order today".
 3. **One picture.** Choose it from the question: how full, in range, what comes, ahead or
-   behind. It repeats no words, and carries only the labels it cannot be read without.
+   behind. It repeats no words, and carries only the labels it needs.
 4. **One muted line** for the caveat.
 
 ## Give it a look
@@ -61,8 +60,7 @@ For gaps, two units, many series or ranges: `references/cases.md`.
 
 ## Say what the bold version hides
 
-Find what a sceptic would hold against it, and put it at the spot or in the
-muted line.
+Put what a sceptic would hold against it at the spot or in the muted line.
 
 | If you | Then also say |
 |---|---|
@@ -89,10 +87,10 @@ them. End labels stay 20px apart, close to their line.
 ## Draw it twice
 
 A phone gets its own drawing at its real width (`ResizeObserver`): text of 12 to 14px,
-labels above
-bars, fewer ticks, columns on their side, all 16px inside the card. No dot under 4px.
+labels
+above bars, fewer ticks, columns on their side, 16px inside the card. No dot under 4px.
 
-Exact values are read by pointing, touch or arrow keys, in the same white card.
+Exact values: pointer, touch or arrow keys, in the same white card.
 The text alternative states the finding (`alt-by-purpose`).
 
 ## Check it
@@ -115,6 +113,8 @@ belong to `ordinary-dashboard`.
 
 ## Shared by every ordinary skill
 
+- **Three values:** show only what this moment needs. Nothing jumps: what stays on
+  screen travels to its new place. Daily things stay quiet, delight is for rare moments.
 - **What wins:** WCAG, then what the user or `DESIGN.md` decided, then the project's
   own tokens, then the values here. Never add a second system to fix one value.
 - **Evidence:** `[spec]` is required, `[measured]` has a source, `[convention]` is a
