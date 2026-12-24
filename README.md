@@ -220,3 +220,6 @@ pull requests.
 [MIT](LICENSE), © 2026 Board-ly. Some rules adapt MIT licensed work by Emil Kowalski
 and Jakub Krehel, see [NOTICE](NOTICE.md). The three values every skill follows come from
 the ideas in Benji Taylor's [Family Values](https://benji.org/family-values).
+
+The font files in `components/fonts` are cut from [Allo](https://allo.joshpuckett.me) by Josh Puckett and stay
+under the [SIL Open Font License](components/fonts/Allo-OFL.txt).

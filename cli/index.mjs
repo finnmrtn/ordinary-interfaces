@@ -111,8 +111,8 @@ const wrote = [], same = [], kept = [];
 function put(file, text) {
   const to = join(target, file);
   if (existsSync(to)) {
-    const now = readFileSync(to, 'utf8');
-    if (now === text) { config.files[file] = hash(text); same.push(file); return; }
+    const now = readFileSync(to);
+    if (now.equals(Buffer.from(text))) { config.files[file] = hash(text); same.push(file); return; }
     if (hash(now) !== config.files[file] && !flags['--force']) { kept.push(file); return; }
   }
   mkdirSync(dirname(to), { recursive: true });
@@ -133,9 +133,9 @@ function add(id) {
 // Style: button-radius-motion-icons-font-colour, for example solid-18-1-1-0-232322
 const MOTION = [[[480, 1], [560, 0.9]], [[420, 0.86], [520, 0.58]], [[480, 0.7], [640, 0.42]]];
 const STROKE = [1.25, 1.75, 2.5, 1.75];
-const FONT = [['HostGrotesk_500Medium', '@expo-google-fonts/host-grotesk'], null, ['Nunito_500Medium', '@expo-google-fonts/nunito'], ['BricolageGrotesque_500Medium', '@expo-google-fonts/bricolage-grotesque'], ['Newsreader_500Medium', '@expo-google-fonts/newsreader'], ['JetBrainsMono_500Medium', '@expo-google-fonts/jetbrains-mono'], ['Rubik_500Medium', '@expo-google-fonts/rubik'], ['Fredoka_500Medium', '@expo-google-fonts/fredoka']];
+const FONT = [['HostGrotesk_500Medium', '@expo-google-fonts/host-grotesk'], null, ['Nunito_500Medium', '@expo-google-fonts/nunito'], ['BricolageGrotesque_500Medium', '@expo-google-fonts/bricolage-grotesque'], ['Newsreader_500Medium', '@expo-google-fonts/newsreader'], ['JetBrainsMono_500Medium', '@expo-google-fonts/jetbrains-mono'], ['Rubik_500Medium', '@expo-google-fonts/rubik'], ['Fredoka_500Medium', '@expo-google-fonts/fredoka'], ['Allo-StraightMedium'], ['Allo-FriendlyMedium'], ['Allo-RoundMedium']];
 function style(code) {
-  const m = /^(solid|soft|line|raised)-(\d{1,2})-([0-2])-(\d|1[01])-([0-7])-([0-9a-f]{6})$/i.exec(code);
+  const m = /^(solid|soft|line|raised)-(\d{1,2})-([0-2])-(\d|1[01])-(\d|10)-([0-9a-f]{6})$/i.exec(code);
   if (!m || +m[2] > 40) fail(`"${code}" is not a style code. It looks like solid-18-1-1-0-232322.`);
   const [, button, radius, mo, ic, fo, hex] = m;
   const lum = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
@@ -143,7 +143,7 @@ function style(code) {
   // The icon number holds two answers: the weight, and how round they are.
   const ends = ['round', 'sharp', 'pill'][Math.floor(ic / 4)];
   if (swift) {
-    const letters = ['default', 'default', 'rounded', 'default', 'serif', 'monospaced', 'rounded', 'rounded'][fo];
+    const letters = ['default', 'default', 'rounded', 'default', 'serif', 'monospaced', 'rounded', 'rounded', 'default', 'default', 'rounded'][fo];
     const spring = ([d, z]) => `.spring(response: ${d / 1000}, dampingFraction: ${z})`;
     return { text: `import SwiftUI
 
@@ -163,7 +163,10 @@ extension OrdinaryStyle {
 ` };
   }
   const spring = ([d, z]) => `{ duration: ${d}, dampingRatio: ${z} }`;
-  if (font) packages.add(font[1]).add('expo-font');
+  if (font) packages.add('expo-font');
+  if (font?.[1]) packages.add(font[1]);
+  // Allo is not on Google Fonts, so its file and its licence come along.
+  else if (font) for (const f of [`${font[0]}.ttf`, 'Allo-OFL.txt']) put(`fonts/${f}`, readFileSync(join(HOME, 'fonts', f)));
   return {
     font,
     text: `import type { Theme } from './theme';
@@ -176,7 +179,7 @@ export const style: Partial<Theme> = {
   button: '${button.toLowerCase()}',
   stroke: ${STROKE[ic % 4]},
   ends: '${ends}',
-${font ? `  // Load it once with useFonts from ${font[1]}.\n  font: '${font[0]}',\n` : ''}  spring: ${spring(MOTION[mo][0])},
+${font ? `  // Load it once with useFonts${font[1] ? ` from ${font[1]}` : `({ '${font[0]}': require('./fonts/${font[0]}.ttf') }) from expo-font`}.\n  font: '${font[0]}',\n` : ''}  spring: ${spring(MOTION[mo][0])},
   bounce: ${spring(MOTION[mo][1])},
 };
 `,

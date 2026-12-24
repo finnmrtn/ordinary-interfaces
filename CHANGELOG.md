@@ -9,6 +9,13 @@ set:
 - **minor**: rules or reference files added, scripts gain capabilities
 - **patch**: a number corrected, a citation fixed, wording clarified
 
+## [3.8.0] / 2026-12-24
+
+- **Allo as a font for your style**, in three roundings: straight, friendly and round. Allo is by
+  [Josh Puckett](https://allo.joshpuckett.me), under the SIL Open Font License. `init` copies the
+  one file you picked and its licence into your project. The three files here were cut from the
+  variable font. In SwiftUI the closest system letters are used instead.
+
 ## [3.7.0] / 2026-12-24
 
 SwiftUI, from the same command.
