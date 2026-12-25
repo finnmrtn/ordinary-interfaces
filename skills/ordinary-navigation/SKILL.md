@@ -1,6 +1,6 @@
 ---
 name: ordinary-navigation
-description: 'Designs, builds and fixes navigation: structure, labels, tab bars, sidebars, menus, breadcrumbs, where you are, and how it changes between phone and desktop. Use when people cannot find things.'
+description: 'Designs, builds and fixes navigation: structure, labels, tab bars, sidebars, menus, breadcrumbs, where a plus or search button belongs, where you are, and how it changes between phone and desktop. Use when people cannot find things.'
 argument-hint: '[the navigation, or a path]'
 ---
 
@@ -39,6 +39,13 @@ structure as plain text first:
 | 6 to 12 | tab bar with the 4 most used, plus one for the rest | sidebar, grouped (`chunking`) |
 | more than 12 | the same | sidebar with sections and a command menu (`ordinary-search`) |
 | content site | menu button, main action still visible | top bar |
+
+The number is only the start. A shop, a map and a chat with four places each need
+different navigation, and so does an app where people create something all day. Before
+building for a phone, name the kind of app, the number of places and the one action
+that has to stay in reach, then look the pattern up in `references/app-patterns.md`:
+plus in the middle, beside the bar, above it or in the header, search on its own, a
+strip for what is running, or no bar at all.
 
 Hiding everything behind a menu button on desktop costs people an extra step and
 hides what the product can do. Use it only when there is no room.
