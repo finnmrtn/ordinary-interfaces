@@ -40,12 +40,8 @@ structure as plain text first:
 | more than 12 | the same | sidebar with sections and a command menu (`ordinary-search`) |
 | content site | menu button, main action still visible | top bar |
 
-The number is only the start. A shop, a map and a chat with four places each need
-different navigation, and so does an app where people create something all day. Before
-building for a phone, name the kind of app, the number of places and the one action
-that has to stay in reach, then look the pattern up in `references/app-patterns.md`:
-plus in the middle, beside the bar, above it or in the header, search on its own, a
-strip for what is running, or no bar at all.
+The number is only the start. For an app, name its kind, its places and the one action
+that has to stay in reach. `references/app-patterns.md` has the pattern for each.
 
 Hiding everything behind a menu button on desktop costs people an extra step and
 hides what the product can do. Use it only when there is no room.
