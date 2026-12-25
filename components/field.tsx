@@ -164,3 +164,35 @@ const s = StyleSheet.create({
   ring: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, pointerEvents: 'none' },
   foot: { flexDirection: 'row', gap: 12, paddingTop: 6 },
 });
+
+/**
+ * Keeps the cursor where it was while the text is put into groups. Ask `where()` first, then say
+ * with `put()` where it belongs in the new text.
+ */
+export function useCaret(input: React.RefObject<any>) {
+  const at = useRef({ start: 0, end: 0 });
+  const [sel, setSel] = useState<{ start: number; end: number } | undefined>(undefined);
+  const next = useRef<number | null>(null);
+  React.useLayoutEffect(() => {
+    if (next.current === null || Platform.OS !== 'web') return;
+    const el = input.current as HTMLInputElement | null;
+    if (el && document.activeElement === el) el.setSelectionRange(next.current, next.current);
+    next.current = null;
+  });
+  return {
+    /** Where the cursor stands in the text that was just typed. */
+    where: (now: string, before: string) => (Platform.OS === 'web' ? input.current?.selectionStart ?? now.length : Math.max(0, at.current.start + now.length - (before.length - (at.current.end - at.current.start)))),
+    put: (i: number) => {
+      next.current = i;
+      if (Platform.OS !== 'web') setSel({ start: i, end: i });
+    },
+    wires: { selection: sel, onSelectionChange: (e: any) => { at.current = e.nativeEvent.selection; if (sel) setSel(undefined); } },
+  };
+}
+/** The place in `text` that has `n` signs of this kind before it. */
+export function after(text: string, n: number, kind: RegExp) {
+  let i = 0;
+  for (; i < text.length && n > 0; i++) if (kind.test(text[i])) n--;
+  return i;
+}
+export const howMany = (text: string, kind: RegExp) => [...text].filter((x) => kind.test(x)).length;

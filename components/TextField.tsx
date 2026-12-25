@@ -33,13 +33,16 @@ type Props = FieldProps & {
   max?: number;
   /** Anything else on the right. */
   end?: React.ReactNode;
+  /** Someone came in, or left. */
+  onEnter?: () => void;
+  onLeave?: () => void;
   /** For everything the input itself can do. */
   input?: TextInputProps;
   ref?: React.Ref<{ focus: () => void }>;
 };
 
 /** A line to write in. Its name stays readable, and the line below is always there, so nothing jumps. */
-export function TextField({ kind = 'text', icon, before, after, clear, max, end, input, ref, ...p }: Props) {
+export function TextField({ kind = 'text', icon, before, after, clear, max, end, input, ref, onEnter, onLeave, ...p }: Props) {
   const t = useTheme(p.look);
   const f = useField(p);
   useImperativeHandle(ref, () => f.input.current, [f.input]);
@@ -79,6 +82,8 @@ export function TextField({ kind = 'text', icon, before, after, clear, max, end,
           selectionColor={Platform.OS === 'web' ? undefined : t.accent}
           {...KIND[kind]}
           {...f.wires}
+          onFocus={() => { f.wires.onFocus(); onEnter?.(); }}
+          onBlur={() => { f.wires.onBlur(); onLeave?.(); }}
           {...input}
           style={[s.input, text, { height: p.place === 'inside' ? 34 : p.small ? 42 : 50 }, Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null]}
         />

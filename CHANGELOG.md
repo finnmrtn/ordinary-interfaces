@@ -11,8 +11,8 @@ set:
 
 ## [3.11.0] / unreleased
 
-- **Six new free components**: TextField, TextArea, PasswordField, FieldError, CharacterCount and
-  TabBar, 21 for React Native now. `Form` holds fields together: Enter goes on, sending takes people
+- **Eight new free components**: TextField, TextArea, SearchField, NumberField, PasswordField,
+  FieldError, CharacterCount and TabBar, 23 for React Native now. `Form` holds fields together: Enter goes on, sending takes people
   to the first field that is wrong.
 - **Three backings for every control**: `look: 'filled' | 'outline' | 'plain'` in the theme, or on
   one component. A style code can end in `-outline` or `-plain`.

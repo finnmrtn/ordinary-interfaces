@@ -89,6 +89,90 @@
    "shared": true
   },
   {
+   "id": "searchfield",
+   "name": "SearchField",
+   "file": "SearchField.tsx",
+   "needs": [
+    "field",
+    "parts",
+    "textfield",
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "SearchField"
+   ]
+  },
+  {
+   "id": "numberfield",
+   "name": "NumberField",
+   "file": "NumberField.tsx",
+   "needs": [
+    "field",
+    "parts",
+    "textfield",
+    "theme"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "NumberField"
+   ]
+  },
+  {
+   "id": "money",
+   "name": "MoneyField",
+   "file": "MoneyField.tsx",
+   "needs": [
+    "field",
+    "numberfield",
+    "textfield"
+   ],
+   "packages": [],
+   "exports": [
+    "MoneyField"
+   ],
+   "pro": true
+  },
+  {
+   "id": "card",
+   "name": "CardField",
+   "file": "CardField.tsx",
+   "needs": [
+    "field",
+    "parts",
+    "theme"
+   ],
+   "packages": [],
+   "exports": [
+    "CardField"
+   ],
+   "pro": true
+  },
+  {
+   "id": "tags",
+   "name": "TagField",
+   "file": "TagField.tsx",
+   "needs": [
+    "field",
+    "parts",
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "TagField"
+   ],
+   "pro": true
+  },
+  {
    "id": "textfield",
    "name": "TextField",
    "file": "TextField.tsx",
