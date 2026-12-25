@@ -9,7 +9,7 @@ set:
 - **minor**: rules or reference files added, scripts gain capabilities
 - **patch**: a number corrected, a citation fixed, wording clarified
 
-## [3.11.0] / unreleased
+## [3.11.0] / 2026-12-25
 
 - **Eight new free components**: TextField, TextArea, SearchField, NumberField, PasswordField,
   FieldError, CharacterCount and TabBar, 23 for React Native now. `Form` holds fields together: Enter goes on, sending takes people
