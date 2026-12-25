@@ -2,9 +2,9 @@ import React, { useEffect } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { SwapSign } from './parts';
-import { buttonLook, Press, useTheme } from './theme';
+import { buttonLook, ground, Press, useTheme } from './theme';
 
-type Props = { icon: string; /** Nobody sees it, everybody who listens hears it. */ label: string; onPress: () => void; kind?: 'plain' | 'quiet' | 'main'; count?: number; small?: boolean; disabled?: boolean };
+type Props = { icon: string; /** Nobody sees it, everybody who listens hears it. */ label: string; onPress: () => void; kind?: 'plain' | 'quiet' | 'line' | 'main'; count?: number; small?: boolean; disabled?: boolean };
 
 export function IconButton({ icon, label, onPress, kind = 'quiet', count = 0, small, disabled }: Props) {
   const t = useTheme();
@@ -33,7 +33,7 @@ export function IconButton({ icon, label, onPress, kind = 'quiet', count = 0, sm
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={[{ width: size, height: size, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.45 : 1 }, kind === 'main' ? main.face : { backgroundColor: kind === 'quiet' ? t.muted : 'transparent' }]}
+      style={[{ width: size, height: size, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.45 : 1 }, kind === 'main' ? main.face : kind === 'plain' ? undefined : ground(kind === 'line' ? { ...t, look: 'outline' } : t)]}
     >
       <SwapSign d={icon} size={small ? 20 : 24} color={kind === 'main' ? main.ink : t.text} />
       <Animated.View aria-hidden style={[s.badge, { backgroundColor: t.danger, boxShadow: `0 0 0 2px ${t.surface}` }, badge]}>

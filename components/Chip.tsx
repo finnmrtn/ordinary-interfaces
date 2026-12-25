@@ -2,13 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { Drawn, Sign, SIGNS } from './parts';
-import { Press, tick, useTheme, webKeys } from './theme';
+import { ground, Press, resting, tick, useTheme, webKeys, type Look } from './theme';
 
-type Props = { label: string; selected?: boolean; onPress?: () => void; /** Adds a small cross. Called once the chip is gone. */ onRemove?: () => void; icon?: string; /** Show a tick while chosen. The chip gets wider for it. */ mark?: boolean; /** How many there are behind it. */ count?: number; small?: boolean; role?: 'button' | 'radio' | 'checkbox'; disabled?: boolean };
+type Props = { label: string; selected?: boolean; onPress?: () => void; /** Adds a small cross. Called once the chip is gone. */ onRemove?: () => void; icon?: string; /** Show a tick while chosen. The chip gets wider for it. */ mark?: boolean; /** How many there are behind it. */ count?: number; small?: boolean; /** Its ground. Without it, the one from your theme. */ look?: Look; role?: 'button' | 'radio' | 'checkbox'; disabled?: boolean };
 
 /** A small word you can choose, or take away. */
-export function Chip({ label, selected = false, onPress, onRemove, icon, mark = !icon, role = 'button', count, small, disabled }: Props) {
-  const t = useTheme();
+export function Chip({ label, selected = false, onPress, onRemove, icon, mark = !icon, role = 'button', count, small, look, disabled }: Props) {
+  const t = useTheme(look);
   const on = useSharedValue(selected ? 1 : 0);
   const room = useSharedValue(selected && mark ? 1 : 0);
   const left = useSharedValue(1);
@@ -21,7 +21,7 @@ export function Chip({ label, selected = false, onPress, onRemove, icon, mark = 
     room.value = withSpring(selected && mark ? 1 : 0, t.spring);
   }, [selected, mark, on, room, t.spring]);
 
-  const face = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(on.value, [0, 1], [t.muted, t.accent]) }));
+  const face = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(on.value, [0, 1], [resting(t), t.accent]) }));
   const word = useAnimatedStyle(() => ({ color: interpolateColor(on.value, [0, 1], [t.text, t.onAccent]) }));
   const slot = useAnimatedStyle(() => ({ width: Math.max(0, room.value) * 22, opacity: Math.min(1, Math.max(0, room.value)) }));
   // It folds up before it goes, so the ones after it close the gap in the same movement.
@@ -50,7 +50,7 @@ export function Chip({ label, selected = false, onPress, onRemove, icon, mark = 
   const high = small ? 32 : 38;
   const inside = [s.inside, { height: high }, small && { paddingHorizontal: 12 }, icon ? s.withSign : undefined, onRemove ? { paddingRight: 4 } : undefined];
   return (
-    <Animated.View onLayout={(e) => !leaving && setWide(e.nativeEvent.layout.width)} style={[s.chip, { height: high, borderRadius: Math.min(t.radius, 20), opacity: disabled ? 0.45 : 1 }, leaving && { overflow: 'hidden' }, face, fold]}>
+    <Animated.View onLayout={(e) => !leaving && setWide(e.nativeEvent.layout.width)} style={[s.chip, { height: high, borderRadius: Math.min(t.radius, 20), opacity: disabled ? 0.45 : 1 }, !selected && ground(t), leaving && { overflow: 'hidden' }, face, fold]}>
       {onPress ? (
         <Press hitSlop={{ top: 4, bottom: 4 }} radius={Math.min(t.radius, 20)} accessibilityRole={role} accessibilityLabel={count === undefined ? label : `${label}, ${count}`} {...state} disabled={disabled} onPress={press} {...webKeys({ ' ': press, ...(onRemove ? { Delete: remove, Backspace: remove } : {}) }, false)} style={inside}>{words}</Press>
       ) : (

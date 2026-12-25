@@ -9,6 +9,19 @@ set:
 - **minor**: rules or reference files added, scripts gain capabilities
 - **patch**: a number corrected, a citation fixed, wording clarified
 
+## [3.11.0] / unreleased
+
+- **Six new free components**: TextField, TextArea, PasswordField, FieldError, CharacterCount and
+  TabBar, 21 for React Native now. `Form` holds fields together: Enter goes on, sending takes people
+  to the first field that is wrong.
+- **Three backings for every control**: `look: 'filled' | 'outline' | 'plain'` in the theme, or on
+  one component. A style code can end in `-outline` or `-plain`.
+- **Toggle takes words**, on its own or next to the sign, and `onLabel` for pairs like Follow and
+  Following. ToggleGroup works with words only.
+- **`ordinary-navigation` picks by app.** New `references/app-patterns.md`: which navigation fits a
+  chat, a map, a shop or a tool, with two to six places, and where a plus, search or something
+  running belongs.
+
 ## [3.10.0] / 2026-12-24
 
 - **The basic components are free now, 15 for React Native instead of 5.** New in here: IconButton,

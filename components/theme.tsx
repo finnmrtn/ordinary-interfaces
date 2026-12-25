@@ -27,12 +27,15 @@ export const defaultTheme = {
   strict: false,
   /** How the main button is drawn. */
   button: 'solid' as 'solid' | 'soft' | 'line' | 'raised',
+  /** What controls stand on: a grey ground, a thin line around them, or nothing at all. */
+  look: 'filled' as 'filled' | 'outline' | 'plain',
   /** Line weight of every sign, in points on a 24 grid. */
   stroke: 1.75,
   /** How the lines of those signs end and turn. */
   ends: 'round' as 'sharp' | 'round' | 'pill',
 };
 export type Theme = typeof defaultTheme;
+export type Look = Theme['look'];
 
 const Context = createContext<Theme>(defaultTheme);
 
@@ -42,7 +45,20 @@ export function ThemeProvider({ theme, children }: { theme?: Partial<Theme>; chi
   const on = theme?.accent && !theme.onAccent ? { onAccent: onColor(theme.accent, theme.strict) } : undefined;
   return <Context.Provider value={{ ...defaultTheme, ...theme, ...on }}>{children}</Context.Provider>;
 }
-export const useTheme = () => useContext(Context);
+/** Your theme. Hand in a look and this one component wears it. */
+export function useTheme(look?: Look): Theme {
+  const t = useContext(Context);
+  return look && look !== t.look ? { ...t, look } : t;
+}
+
+/** The thin line of the outline look. Three to one where it has to be proved. */
+const edge = (t: Theme) => `inset 0 0 0 1.5px ${t.strict ? '#85858d' : 'rgba(0,0,0,0.16)'}`;
+/** What a control stands on. */
+export const ground = (t: Theme): ViewStyle => (t.look === 'filled' ? { backgroundColor: t.muted } : { backgroundColor: 'transparent', boxShadow: t.look === 'outline' ? edge(t) : undefined });
+/** What a card or a list stands on. */
+export const card = (t: Theme): ViewStyle => (t.look === 'filled' ? { backgroundColor: t.surface } : ground(t));
+/** The ground as a colour, for when it changes into yours. */
+export const resting = (t: Theme) => (t.look === 'filled' ? t.muted : `${t.accent}00`);
 
 export { setHaptics, tick } from './haptics';
 

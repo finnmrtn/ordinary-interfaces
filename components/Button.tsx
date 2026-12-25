@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Sign, Spin, SwapText } from './parts';
-import { buttonLook, Press, useTheme } from './theme';
+import { buttonLook, ground, Press, useTheme } from './theme';
 
 type Props = { label: string; onPress: () => void; /** A path on a 24 grid. */ icon?: string; /** A sign after the words, for where it leads. */ end?: string; /** How loud it is. One main button a screen, `danger` for what cannot be undone. */ kind?: 'main' | 'quiet' | 'line' | 'plain' | 'danger'; /** Short for kind="quiet". */ quiet?: boolean; small?: boolean; busy?: boolean; /** What it says meanwhile, with light running through it. Without it there is a ring. */ busyLabel?: string; disabled?: boolean };
 
@@ -11,8 +11,8 @@ export function Button({ label, onPress, icon, end, quiet, kind = quiet ? 'quiet
   const calm = { ink: t.text, weight: '500' as const };
   const { ink, face, weight } = {
     main: () => buttonLook(t),
-    quiet: () => ({ ...calm, face: { backgroundColor: t.muted } }),
-    line: () => ({ ...calm, face: { backgroundColor: 'transparent', boxShadow: `inset 0 0 0 1.5px ${EDGE}` } }),
+    quiet: () => ({ ...calm, face: ground(t) }),
+    line: () => ({ ...calm, face: ground({ ...t, look: 'outline' }) }),
     plain: () => ({ ...calm, face: { backgroundColor: 'transparent' } }),
     danger: () => buttonLook({ ...t, accent: t.danger, onAccent: t.onDanger }),
   }[kind]();
@@ -41,7 +41,6 @@ export function Button({ label, onPress, icon, end, quiet, kind = quiet ? 'quiet
   );
 }
 
-const EDGE = 'rgba(0,0,0,0.16)';
 const s = StyleSheet.create({
   box: { alignItems: 'center', justifyContent: 'center' },
   big: { minHeight: 48, paddingHorizontal: 20, paddingVertical: 10 },

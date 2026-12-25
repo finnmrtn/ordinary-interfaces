@@ -2,18 +2,18 @@ import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Sign, useRove } from './parts';
-import { Press, tick, useTheme, webKeys } from './theme';
+import { ground, Press, tick, useTheme, webKeys, type Look } from './theme';
 
 type Item = { id: string; label: string; icon?: string; onPress: () => void; /** Only the sign. The label is still read out. */ bare?: boolean; disabled?: boolean };
-type Props = { label: string; items: Item[] };
+type Props = { label: string; items: Item[]; /** Its ground. Without it, the one from your theme. */ look?: Look; };
 
 /** Actions that belong together, in one bar. The lines step aside for the one you touch. */
-export function ButtonGroup({ label, items }: Props) {
-  const t = useTheme();
+export function ButtonGroup({ label, items, look }: Props) {
+  const t = useTheme(look);
   const rove = useRove(items.length);
   const [hot, setHot] = useState(-1);
   return (
-    <View accessibilityRole="toolbar" accessibilityLabel={label} style={[s.bar, { backgroundColor: t.muted, borderRadius: t.radius }]}>
+    <View accessibilityRole="toolbar" accessibilityLabel={label} style={[s.bar, { ...ground(t), borderRadius: t.radius }]}>
       {items.map((it, i) => (
         <View key={it.id} style={[s.cell, !it.bare && { flexGrow: 1, flexShrink: 1 }]}>
           {i > 0 && <Rule off={hot === i || hot === i - 1} />}

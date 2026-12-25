@@ -1,20 +1,20 @@
 import React, { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { Sign, useRove } from './parts';
-import { Press, tick, useTheme, webKeys } from './theme';
+import { ground, Press, tick, useTheme, webKeys, type Look } from './theme';
 
-type Item = { id: string; label: string; icon: string; disabled?: boolean };
-type Props = { label: string; items: Item[]; value: string[]; onChange: (ids: string[]) => void };
+type Item = { id: string; label: string; /** Without it the word is shown. */ icon?: string; disabled?: boolean };
+type Props = { label: string; items: Item[]; value: string[]; onChange: (ids: string[]) => void; /** The words next to the signs. */ words?: boolean; small?: boolean; /** Its ground. Without it, the one from your theme. */ look?: Look };
 const GAP = 4;
 
 /** Several can be on. Neighbours that are both on grow together into one shape. */
-export function ToggleGroup({ label, items, value, onChange }: Props) {
-  const t = useTheme();
+export function ToggleGroup({ label, items, value, onChange, words, small, look }: Props) {
+  const t = useTheme(look);
   const rove = useRove(items.length);
   const on = (i: number) => i >= 0 && i < items.length && value.includes(items[i].id);
   return (
-    <View accessibilityRole="toolbar" accessibilityLabel={label} style={[s.bar, { backgroundColor: t.muted, borderRadius: t.radius }]}>
+    <View accessibilityRole="toolbar" accessibilityLabel={label} style={[s.bar, ground(t), { borderRadius: t.radius }]}>
       {items.map((it, i) => {
         const flip = () => {
           if (it.disabled) return;
@@ -23,7 +23,7 @@ export function ToggleGroup({ label, items, value, onChange }: Props) {
         };
         return (
           <View key={it.id} style={s.cell}>
-            <Patch on={on(i)} left={on(i - 1)} right={on(i + 1)} />
+            <Patch on={on(i)} left={on(i - 1)} right={on(i + 1)} look={look} />
             <Press
               ref={rove.hold(i)}
               inset
@@ -37,9 +37,9 @@ export function ToggleGroup({ label, items, value, onChange }: Props) {
               onFocus={() => rove.setAt(i)}
               onPress={flip}
               {...webKeys({ ' ': flip, ArrowRight: () => rove.go(i + 1), ArrowLeft: () => rove.go(i - 1), Home: () => rove.go(0), End: () => rove.go(items.length - 1) }, false)}
-              style={[s.press, { opacity: it.disabled ? 0.4 : 1 }]}
+              style={[s.press, small && { height: 36 }, words || !it.icon ? (small ? s.tight : s.wide) : { width: small ? 40 : 48 }, { opacity: it.disabled ? 0.4 : 1 }]}
             >
-              <Lit d={it.icon} on={on(i)} />
+              <Lit d={it.icon} word={words || !it.icon ? it.label : undefined} small={small} look={look} on={on(i)} />
             </Press>
           </View>
         );
@@ -49,8 +49,8 @@ export function ToggleGroup({ label, items, value, onChange }: Props) {
 }
 
 // The ground of one cell. Toward a neighbour that is on it loses its corners and closes the gap.
-function Patch({ on, left, right }: { on: boolean; left: boolean; right: boolean }) {
-  const t = useTheme();
+function Patch({ on, left, right, look }: { look?: Look; on: boolean; left: boolean; right: boolean }) {
+  const t = useTheme(look);
   const r = Math.max(4, t.radius - 4);
   const p = useSharedValue(on ? 1 : 0), l = useSharedValue(on && left ? 1 : 0), e = useSharedValue(on && right ? 1 : 0);
   useEffect(() => {
@@ -62,21 +62,28 @@ function Patch({ on, left, right }: { on: boolean; left: boolean; right: boolean
     const a = r * (1 - Math.min(1, Math.max(0, l.value))), b = r * (1 - Math.min(1, Math.max(0, e.value)));
     return { opacity: Math.min(1, p.value * 2), left: (-GAP / 2 - 0.25) * l.value, right: (-GAP / 2 - 0.25) * e.value, borderTopLeftRadius: a, borderBottomLeftRadius: a, borderTopRightRadius: b, borderBottomRightRadius: b, transform: [{ scaleX: l.value > 0.5 || e.value > 0.5 ? 1 : 0.7 + p.value * 0.3 }, { scaleY: 0.7 + p.value * 0.3 }] };
   });
-  return <Animated.View aria-hidden style={[s.patch, { backgroundColor: t.accent }, style]} />;
+  return <Animated.View aria-hidden style={[s.patch, { backgroundColor: t.look === 'plain' ? t.muted : t.accent }, style]} />;
 }
 
-function Lit({ d, on }: { d: string; on: boolean }) {
-  const t = useTheme();
+// Sign and word twice, one over the other, so both change in the same moment.
+function Lit({ d, word, small, look, on }: { d?: string; word?: string; small?: boolean; look?: Look; on: boolean }) {
+  const t = useTheme(look);
   const p = useSharedValue(on ? 1 : 0);
   useEffect(() => {
     p.value = withTiming(on ? 1 : 0, { duration: 140 });
   }, [on, p]);
   const lit = useAnimatedStyle(() => ({ opacity: p.value }));
   const dim = useAnimatedStyle(() => ({ opacity: 1 - p.value }));
+  const both = (color: string) => (
+    <>
+      {d && <Sign d={d} size={small ? 20 : 22} color={color} />}
+      {word && <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={{ flexShrink: 1, fontSize: small ? 15 : 16, fontWeight: '500', color, fontFamily: t.font }}>{word}</Text>}
+    </>
+  );
   return (
-    <View>
-      <Animated.View style={dim}><Sign d={d} color={t.text} /></Animated.View>
-      <Animated.View style={[StyleSheet.absoluteFill, lit]}><Sign d={d} color={t.onAccent} /></Animated.View>
+    <View style={{ maxWidth: '100%' }}>
+      <Animated.View style={[s.both, dim]}>{both(t.look === 'plain' ? t.quiet : t.text)}</Animated.View>
+      <Animated.View style={[StyleSheet.absoluteFill, s.both, lit]}>{both(t.look === 'plain' ? t.text : t.onAccent)}</Animated.View>
     </View>
   );
 }
@@ -84,6 +91,9 @@ function Lit({ d, on }: { d: string; on: boolean }) {
 const s = StyleSheet.create({
   bar: { alignSelf: 'flex-start', flexDirection: 'row', gap: GAP, padding: 4, maxWidth: '100%' },
   cell: { flexShrink: 1 },
-  press: { width: 48, maxWidth: '100%', height: 44, alignItems: 'center', justifyContent: 'center' },
+  press: { maxWidth: '100%', height: 44, alignItems: 'center', justifyContent: 'center' },
+  wide: { paddingHorizontal: 14 },
+  tight: { paddingHorizontal: 11 },
+  both: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   patch: { position: 'absolute', top: 0, bottom: 0 },
 });

@@ -1,5 +1,5 @@
 {
- "version": "0.6.0",
+ "version": "0.7.0",
  "items": [
   {
    "id": "haptics",
@@ -53,6 +53,149 @@
     "SwapText"
    ],
    "shared": true
+  },
+  {
+   "id": "field",
+   "name": "field",
+   "file": "field.tsx",
+   "needs": [
+    "fielderror",
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "Form",
+    "Shell"
+   ],
+   "shared": true
+  },
+  {
+   "id": "route",
+   "name": "route",
+   "file": "route.tsx",
+   "needs": [
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "Mark"
+   ],
+   "shared": true
+  },
+  {
+   "id": "textfield",
+   "name": "TextField",
+   "file": "TextField.tsx",
+   "needs": [
+    "count",
+    "field",
+    "parts",
+    "theme"
+   ],
+   "packages": [],
+   "exports": [
+    "TextField"
+   ]
+  },
+  {
+   "id": "textarea",
+   "name": "TextArea",
+   "file": "TextArea.tsx",
+   "needs": [
+    "count",
+    "field",
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "TextArea"
+   ]
+  },
+  {
+   "id": "fielderror",
+   "name": "FieldError",
+   "file": "FieldError.tsx",
+   "needs": [
+    "parts",
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "FieldError"
+   ]
+  },
+  {
+   "id": "count",
+   "name": "CharacterCount",
+   "file": "CharacterCount.tsx",
+   "needs": [
+    "theme"
+   ],
+   "packages": [],
+   "exports": [
+    "CharacterCount"
+   ]
+  },
+  {
+   "id": "password",
+   "name": "PasswordField",
+   "file": "PasswordField.tsx",
+   "needs": [
+    "field",
+    "parts",
+    "textfield",
+    "theme"
+   ],
+   "packages": [],
+   "exports": [
+    "PasswordField"
+   ]
+  },
+  {
+   "id": "strength",
+   "name": "StrengthMeter",
+   "file": "StrengthMeter.tsx",
+   "needs": [
+    "parts",
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "StrengthMeter"
+   ],
+   "pro": true
+  },
+  {
+   "id": "tabbar",
+   "name": "TabBar",
+   "file": "TabBar.tsx",
+   "needs": [
+    "parts",
+    "route",
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "TabBar"
+   ]
   },
   {
    "id": "button",

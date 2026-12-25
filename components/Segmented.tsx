@@ -4,12 +4,12 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { Sign } from './parts';
-import { Press, tick, useTheme, webKeys } from './theme';
+import { ground, Press, tick, useTheme, webKeys, type Look } from './theme';
 
-type Props = { items: string[]; value: number; onChange: (index: number) => void; label?: string; /** One sign for each item, a path on a 24 grid. */ icons?: string[]; /** Signs only. The words are still read out. */ bare?: boolean; small?: boolean; disabled?: boolean };
+type Props = { items: string[]; value: number; onChange: (index: number) => void; label?: string; /** One sign for each item, a path on a 24 grid. */ icons?: string[]; /** Signs only. The words are still read out. */ bare?: boolean; small?: boolean; /** Its ground. Without it, the one from your theme. */ look?: Look; disabled?: boolean };
 
-export function Segmented({ items, value, onChange, label, icons, bare = false, small = false, disabled = false }: Props) {
-  const t = useTheme();
+export function Segmented({ items, value, onChange, label, icons, bare = false, small = false, look, disabled = false }: Props) {
+  const t = useTheme(look);
   const [width, setWidth] = useState(0);
   const cell = (width - 8) / items.length;
   const x = useSharedValue(value);
@@ -78,9 +78,9 @@ export function Segmented({ items, value, onChange, label, icons, bare = false, 
         accessibilityRole="radiogroup"
         accessibilityLabel={label}
         onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-        style={[s.track, { height: small ? 40 : 48, backgroundColor: t.muted, borderRadius: t.radius, opacity: disabled ? 0.45 : 1 }]}
+        style={[s.track, { height: small ? 40 : 48, ...ground(t), borderRadius: t.radius, opacity: disabled ? 0.45 : 1 }]}
       >
-        <Animated.View style={[s.thumb, { backgroundColor: t.surface, borderRadius: Math.max(4, t.radius - 4) }, thumb]} />
+        <Animated.View style={[s.thumb, t.look === 'filled' ? s.lifted : undefined, { backgroundColor: t.look === 'filled' ? t.surface : t.muted, borderRadius: Math.max(4, t.radius - 4) }, thumb]} />
         {items.map((item, i) => (
           <View key={i} style={{ flex: 1 }}>
           <Press
@@ -125,7 +125,8 @@ function Label({ x, i, text, icon, bare, small }: { x: SharedValue<number>; i: n
 
 const s = StyleSheet.create({
   track: { flexDirection: 'row', padding: 4 },
-  thumb: { position: 'absolute', left: 4, top: 4, bottom: 4, boxShadow: '0 1px 3px rgba(0,0,0,0.16)' },
+  thumb: { position: 'absolute', left: 4, top: 4, bottom: 4 },
+  lifted: { boxShadow: '0 1px 3px rgba(0,0,0,0.16)' },
   item: { width: '100%', height: '100%', paddingHorizontal: 6, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center' },
   text: { flexShrink: 1, fontSize: 16, fontWeight: '500' },
 });

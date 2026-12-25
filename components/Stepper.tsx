@@ -1,15 +1,15 @@
 import React, { useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
-import { Press, tick, useTheme, webKeys } from './theme';
+import { ground, Press, tick, useTheme, webKeys, type Look } from './theme';
 
-type Props = { value: number; onChange: (value: number) => void; min?: number; max?: number; /** How far one press goes. */ step?: number; small?: boolean; label: string };
+type Props = { value: number; onChange: (value: number) => void; min?: number; max?: number; /** How far one press goes. */ step?: number; small?: boolean; /** Its ground. Without it, the one from your theme. */ look?: Look; label: string };
 
 const LINE = 44;
 const DIGIT = 23;
 
-export function Stepper({ value, onChange, min = 0, max = 99, step = 1, small = false, label }: Props) {
-  const t = useTheme();
+export function Stepper({ value, onChange, min = 0, max = 99, step = 1, small = false, look, label }: Props) {
+  const t = useTheme(look);
   const now = useRef(value);
   now.current = value;
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -45,22 +45,22 @@ export function Stepper({ value, onChange, min = 0, max = 99, step = 1, small = 
 
   const columns = String(Math.max(Math.abs(min), Math.abs(max))).length;
   return (
-    <View style={[s.wrap, small && { height: 48, minWidth: 164 }, { backgroundColor: t.muted, borderRadius: t.radius }]}>
-      <Button by={-1} off={value <= min} name={`Fewer ${label}`} {...{ move, start, stop, small }} />
+    <View style={[s.wrap, small && { height: 48, minWidth: 164 }, { ...ground(t), borderRadius: t.radius }]}>
+      <Button by={-1} off={value <= min} name={`Fewer ${label}`} {...{ move, start, stop, small, look }} />
       <Animated.View accessible accessibilityLabel={`${value} ${label}`} accessibilityLiveRegion="polite" style={[s.digits, lean]}>
         {min < 0 && <Minus on={value < 0} />}
         {Array.from({ length: columns }, (_, i) => columns - 1 - i).map((place) => (
           <Digit key={place} value={Math.abs(value)} place={place} />
         ))}
       </Animated.View>
-      <Button by={1} off={value >= max} name={`More ${label}`} {...{ move, start, stop, small }} />
+      <Button by={1} off={value >= max} name={`More ${label}`} {...{ move, start, stop, small, look }} />
     </View>
   );
 }
 
-type ButtonProps = { by: number; off: boolean; name: string; move: (n: number) => void; start: (n: number) => void; stop: () => void; small: boolean };
-function Button({ by, off, name, move, start, stop, small }: ButtonProps) {
-  const t = useTheme();
+type ButtonProps = { by: number; off: boolean; name: string; move: (n: number) => void; start: (n: number) => void; stop: () => void; small: boolean; look?: Look };
+function Button({ by, off, name, move, start, stop, small, look }: ButtonProps) {
+  const t = useTheme(look);
   return (
     <Press
       give={0.05}
@@ -75,7 +75,7 @@ function Button({ by, off, name, move, start, stop, small }: ButtonProps) {
       onLongPress={() => start(by)}
       delayLongPress={350}
       onPressOut={stop}
-      style={[s.button, small && { width: 40, height: 40 }, { backgroundColor: t.surface, opacity: off ? 0.45 : 1 }]}
+      style={[s.button, small && { width: 40, height: 40 }, { backgroundColor: t.look === 'filled' ? t.surface : 'transparent', opacity: off ? 0.45 : 1 }]}
     >
       <View style={[s.bar, { height: t.stroke + 0.25, backgroundColor: t.text }]} />
       {by > 0 && <View style={[s.bar, { height: t.stroke + 0.25, backgroundColor: t.text, transform: [{ rotate: '90deg' }] }]} />}
