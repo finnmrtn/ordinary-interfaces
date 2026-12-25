@@ -89,6 +89,40 @@
    "shared": true
   },
   {
+   "id": "stack",
+   "name": "CardStack",
+   "file": "CardStack.tsx",
+   "needs": [
+    "theme"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "CardStack"
+   ],
+   "pro": true
+  },
+  {
+   "id": "cover",
+   "name": "CoverCard",
+   "file": "CoverCard.tsx",
+   "needs": [
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-svg",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "CoverCard"
+   ],
+   "pro": true
+  },
+  {
    "id": "searchfield",
    "name": "SearchField",
    "file": "SearchField.tsx",

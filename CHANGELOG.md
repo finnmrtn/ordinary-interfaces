@@ -9,6 +9,11 @@ set:
 - **minor**: rules or reference files added, scripts gain capabilities
 - **patch**: a number corrected, a citation fixed, wording clarified
 
+## [Unreleased]
+
+- **A clearer green** in the component theme: `good` is `#00c978`, for signs and bars. Words take the
+  new `goodText`, `#007547`, which stays easy to read on white.
+
 ## [3.11.0] / 2026-12-25
 
 - **Eight new free components**: TextField, TextArea, SearchField, NumberField, PasswordField,

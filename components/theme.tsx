@@ -11,7 +11,9 @@ export const defaultTheme = {
   quiet: '#66666d',
   danger: '#e5173a',
   onDanger: '#ffffff',
-  good: '#00853f',
+  /** For signs and bars. Words take `goodText`, the same green made deep enough to read. */
+  good: '#00c978',
+  goodText: '#007547',
   star: '#ffb800',
   /** For icons, labels and pictures. Always with `text` on top, never as text. */
   pop: { sky: '#8bdcff', pink: '#ffb3d6', sun: '#ffd043', mint: '#7fe8ad', grape: '#cdb8ff', coral: '#ffa98a' },
