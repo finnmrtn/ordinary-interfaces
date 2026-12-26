@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useSeen } from './glance';
 import { Spin, SwapText } from './parts';
 import { useTheme } from './theme';
 import { useWait } from './wait';
@@ -20,11 +21,11 @@ export function Spinner({ on = true, label, words, long = 'Still working on it',
   const p = useSharedValue(show ? 1 : 0);
   useEffect(() => { p.value = withTiming(show ? 1 : 0, { duration: 150 }); }, [show, p]);
   const look = useAnimatedStyle(() => ({ opacity: p.value, transform: [{ scale: 0.8 + p.value * 0.2 }] }));
-  const said = slow ? long : label;
+  const said = slow ? long : label, [box, seen] = useSeen();
   return (
-    <View accessible={show} role={'status' as never} accessibilityLabel={show ? said : undefined} accessibilityLiveRegion="polite" aria-busy={show} style={{ minHeight: size, justifyContent: 'center' }}>
+    <View ref={box} accessible={show} role={'status' as never} accessibilityLabel={show ? said : undefined} accessibilityLiveRegion="polite" aria-busy={show} style={{ minHeight: size, justifyContent: 'center' }}>
       <Animated.View aria-hidden style={[{ flexDirection: 'row', alignItems: 'center', gap: size > 24 ? 10 : 8 }, look]}>
-        {(show || on) ? <Spin size={size} color={color ?? t.text} /> : <View style={{ width: size, height: size }} />}
+        {(show || on) && seen ? <Spin size={size} color={color ?? t.text} /> : <View style={{ width: size, height: size }} />}
         {words && <SwapText left style={{ fontWeight: '400', ...(size < 20 ? { fontSize: 14, lineHeight: 20, color: t.quiet } : null) }}>{said}</SwapText>}
       </Animated.View>
     </View>

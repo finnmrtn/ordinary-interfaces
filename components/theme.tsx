@@ -1,5 +1,5 @@
 import React, { createContext, forwardRef, useContext, useEffect, useState } from 'react';
-import { Platform, Pressable, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, Pressable, StyleSheet, View, type ImageStyle, type PressableProps, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 export const defaultTheme = {
@@ -20,6 +20,8 @@ export const defaultTheme = {
   /** The ring around what the keyboard is on. */
   focus: '#0a7cff',
   radius: 18,
+  /** Room inside things and between them. 1 is regular, 0.75 is tight, 1.25 is airy. */
+  space: 1,
   /** For things that follow or change in place. Calm. */
   spring: { duration: 420, dampingRatio: 0.86 },
   /** For things that land after you let go. Livelier. */
@@ -61,6 +63,25 @@ export const ground = (t: Theme): ViewStyle => (t.look === 'filled' ? { backgrou
 export const card = (t: Theme): ViewStyle => (t.look === 'filled' ? { backgroundColor: t.surface } : ground(t));
 /** The ground as a colour, for when it changes into yours. */
 export const resting = (t: Theme) => (t.look === 'filled' ? t.muted : `${t.accent}00`);
+
+/** So much padding, or so much of a gap, in the measure of your theme. */
+export const roomOf = (t: Theme, n: number) => Math.round(n * t.space);
+/** The height of what you press or write in. It follows at half the pace and never gets too low for a finger. */
+export const tallOf = (t: Theme, n: number) => Math.max(Math.min(n, 44), Math.round(n * (1 + (t.space - 1) / 2)));
+/**
+ * Like StyleSheet.create, for styles that hold room: `r` for padding and gaps, `h` for the height of what you press.
+ * Call what comes back with your theme. Every amount of room is worked out once and kept.
+ */
+export function roomy<T extends Record<string, ViewStyle | TextStyle | ImageStyle>>(make: (r: (n: number) => number, h: (n: number) => number) => T) {
+  const kept = new Map<number, T>();
+  return (t: Theme): T => {
+    const known = kept.get(t.space);
+    if (known) return known;
+    const made = StyleSheet.create(make((n) => roomOf(t, n), (n) => tallOf(t, n))) as T;
+    kept.set(t.space, made);
+    return made;
+  };
+}
 
 export { setHaptics, tick } from './haptics';
 

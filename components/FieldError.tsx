@@ -1,44 +1,202 @@
-import React, { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeInDown, FadeOut } from 'react-native-reanimated';
-import Svg, { Circle, Path } from 'react-native-svg';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import Animated, { Easing, ReduceMotion, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
+import Svg, { Path } from 'react-native-svg';
 import { penOf, useTheme } from './theme';
 
-type Props = { /** What is wrong and how to fix it. Empty while all is well. */ children?: string; /** Shown while nothing is wrong. */ hint?: string; /** Keep this many lines free, so nothing below moves. */ lines?: number; /** A sign in front of the reason. */ sign?: boolean; nativeID?: string };
+/** A change of light only. It stays when motion is turned off, everything that travels does not. */
+export const fade = (duration: number) => ({ duration, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never });
 
-/** A small solid sign. At this size a ring and a mark in it would run into each other. */
-function Alert() {
+type One<T> = T & { id: number; on: boolean };
+/** What is there now, and what is still on its way out. Something that comes back while it leaves turns round. */
+function useTurns<T extends { key: string }>(now: T): [One<T>[], (id: number) => void] {
+  const [list, set] = useState<One<T>[]>(() => [{ ...now, id: 0, on: true }]);
+  const top = list.find((x) => x.on)!, last = useRef(now);
+  if (top.key !== now.key) {
+    // The old one leaves as it was seen last, not as it came.
+    const back = list.find((x) => x.key === now.key), was = last.current;
+    set([...list.filter((x) => x !== back).map((x) => ({ ...x, ...(x.on && was.key === x.key ? was : {}), on: false })), { ...now, id: back ? back.id : Math.max(...list.map((x) => x.id)) + 1, on: true }]);
+  }
+  last.current = now;
+  const gone = useCallback((id: number) => set((was) => was.filter((x) => x.id !== id || x.on)), []);
+  return [list.map((x) => (x.on && x.key === now.key ? { ...x, ...now } : x)), gone];
+}
+
+/** One of them. It comes from one side, stands, and leaves to the other. Wherever it is, it can go back. */
+function Turn({ on, first, far, late = 0, over, gone, children }: { on: boolean; first: boolean; far: number; /** Waits for the old one to be out of the way. */ late?: number; over: object; gone: () => void; children: React.ReactNode }) {
+  const calm = useReducedMotion(), t = useTheme();
+  const at = useSharedValue(first ? 0 : 1);
+  useEffect(() => {
+    if (on) at.value = calm ? withTiming(0, fade(160)) : withDelay(first ? 0 : late, withSpring(0, t.spring));
+    else at.value = withTiming(-1, fade(late ? 80 : 160), (done) => { if (done) scheduleOnRN(gone); });
+    // Only coming and going start a movement.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [on]);
+  const style = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - Math.abs(at.value)), transform: [{ translateY: calm ? 0 : at.value * far }] }));
+  return <Animated.View aria-hidden={!on} style={[!on && over, style]}>{children}</Animated.View>;
+}
+
+const NUMBER = /(\d+(?:[.,\u2019\u00a0\u202f]\d+)*)/;
+/** The sentence without its numbers. Two that share it are the same sentence, only its digits have changed. */
+const bones = (x: string) => x.split(NUMBER).map((y, i) => (i % 2 ? '#' : y)).join('');
+const value = (x: string) => Number((x.match(NUMBER)?.[0] ?? '').replace(/\D/g, ''));
+
+type TurnTextProps = { children: string; style?: TextStyle; color?: string; /** It holds on to the right edge. */ right?: boolean; /** It may take more than one line. */ wrap?: boolean; /** Set in from the left, for a sign in front. */ inset?: number };
+/**
+ * Words that turn into other words in the same place. When only a number in them has changed, the
+ * words stay where they are and the digits that are different roll. All of it can be turned round halfway.
+ */
+export function TurnText({ children, style, color, right, wrap, inset = 0 }: TurnTextProps) {
   const t = useTheme();
+  const [list, gone] = useTurns({ key: `${inset}${bones(children)}`, text: children, color: color ?? t.text, inset });
   return (
-    <Svg width={16} height={16} viewBox="0 0 24 24" fill="none">
-      <Circle cx={12} cy={12} r={10} fill={t.danger} />
-      <Path d="M12 7v5.500M12 16.600h.010" stroke={t.surface} strokeWidth={Math.min(2.8, Math.max(2.4, penOf(t, 16)))} strokeLinecap={t.ends === 'sharp' ? 'square' : 'round'} />
-    </Svg>
+    <View style={{ flexShrink: 1, minWidth: 0, alignItems: right ? 'flex-end' : 'stretch' }}>
+      {list.map((x) => (
+        <Turn key={x.id} on={x.on} first={x.id === 0} far={6} late={24} over={right ? s.overRight : wrap ? s.overWide : s.over} gone={() => gone(x.id)}>
+          <Words text={x.text} wrap={wrap} right={right} face={[s.text, { fontFamily: t.font }, style, { color: x.color, marginLeft: x.inset }]} />
+        </Turn>
+      ))}
+    </View>
   );
 }
 
-/** The line under a field. The hint makes room for the reason, and the reason is read out once. */
-export function FieldError({ children, hint, lines = 1, sign = true, nativeID }: Props) {
-  const t = useTheme();
-  const text = children || hint || '';
-  // Whatever was there when the page came does not need an entrance.
-  const [first] = useState(text);
-  const [moved, setMoved] = useState(false);
-  if (!moved && text !== first) setMoved(true);
+function Words({ text, face, wrap, right }: { text: string; face: any; wrap?: boolean; right?: boolean }) {
+  const [was, setWas] = useState({ text, up: true, moved: false, from: text });
+  if (was.text !== text) setWas({ text, up: value(text) >= value(was.text), moved: true, from: was.text });
+  const [tall, setTall] = useState(false);
+  const line = (StyleSheet.flatten(face).lineHeight as number) ?? 20;
+  const rolls = was.moved && !tall;
+  if (!text) return null;
+  // The sentence itself is always there: it gives the room and is what gets read out. The digits roll on top of it.
   return (
-    <View nativeID={nativeID} accessibilityLiveRegion={children ? 'polite' : 'none'} style={{ minHeight: lines * 20, flexShrink: 1 }}>
-      {!!text && (
-        <Animated.View key={text} entering={moved ? FadeInDown.duration(180).withInitialValues({ transform: [{ translateY: -5 }] }) : undefined} exiting={FadeOut.duration(60)} style={s.row}>
-          {!!children && sign && <View aria-hidden style={s.sign}><Alert /></View>}
-          <Text maxFontSizeMultiplier={1.4} style={[s.text, { color: children ? t.danger : t.quiet, fontFamily: t.font }]}>{text}</Text>
-        </Animated.View>
+    <View>
+      <Text numberOfLines={wrap ? undefined : 1} maxFontSizeMultiplier={1.4} onLayout={wrap ? (e) => setTall(e.nativeEvent.layout.height > line * 1.5) : undefined} style={[face, rolls && { opacity: 0 }]}>{text}</Text>
+      {rolls && (
+        <View aria-hidden style={[s.row, right ? { right: 0 } : { left: 0 }]}>
+          {text.split(NUMBER).map((x, i) => (i % 2 ? <Digits key={i} text={x} from={was.from.split(NUMBER)[i] ?? x} up={was.up} face={[face, s.bare]} line={line} /> : x ? <Text key={i} maxFontSizeMultiplier={1.4} style={[face, i > 0 && s.bare]}>{x.replace(/^ | $/g, '\u00a0')}</Text> : null))}
+        </View>
       )}
     </View>
   );
 }
 
+/** Digits are known by their place from the right, so 1,250 becomes 12,505 without the comma moving. */
+function Digits({ text, from, up, face, line }: { text: string; /** What stood there before, for the first time it moves. */ from: string; up: boolean; face: any; line: number }) {
+  const [slots, set] = useState(() => [...from].reverse().map((char, at) => ({ at, char, on: true, first: true })));
+  const [seen, setSeen] = useState(from), [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+  if (ready && seen !== text) {
+    setSeen(text);
+    const now = [...text].reverse();
+    set([...now.map((char, at) => ({ at, char, on: true, first: slots.find((x) => x.at === at)?.first ?? false })), ...slots.filter((x) => x.at >= now.length).map((x) => ({ ...x, on: false }))]);
+  }
+  return <>{[...slots].reverse().map((x) => <Slot key={x.at} {...x} up={up} face={face} line={line} gone={() => set((was) => was.filter((y) => y.at !== x.at || y.on))} />)}</>;
+}
+
+function Slot({ char, on, first, up, face, line, gone }: { char: string; on: boolean; first: boolean; up: boolean; face: any; line: number; gone: () => void }) {
+  const t = useTheme();
+  const [list, away] = useTurns({ key: char });
+  const wide = useSharedValue(0), room = useSharedValue(first ? 1 : 0);
+  useEffect(() => { room.value = on ? withSpring(1, { ...t.spring, overshootClamping: true }) : withTiming(0, { duration: 160 }, (done) => { if (done) scheduleOnRN(gone); }); /* Only coming and going start a movement. */ /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [on]);
+  const style = useAnimatedStyle(() => (room.value >= 1 ? { width: 'auto', opacity: 1 } : { width: wide.value * room.value, opacity: room.value }) as object);
+  return (
+    <Animated.View style={[{ height: line, alignItems: 'flex-start' }, style]}>
+      {list.map((x) => (
+        <Turn key={x.id} on={x.on} first={x.id === 0} far={(up ? 1 : -1) * line * 0.62} over={s.over} gone={() => away(x.id)}>
+          <Text numberOfLines={1} maxFontSizeMultiplier={1.4} onLayout={(e) => { if (x.on) wide.value = e.nativeEvent.layout.width; }} style={face}>{x.key}</Text>
+        </Turn>
+      ))}
+    </Animated.View>
+  );
+}
+
+const Line = Animated.createAnimatedComponent(Path);
+/** One small solid sign. The mark in it is redrawn when wrong turns into right, the sign itself stays. */
+function Mark({ on, right }: { on: boolean; right: boolean }) {
+  const t = useTheme(), calm = useReducedMotion();
+  const there = useSharedValue(on ? 1 : 0), good = useSharedValue(right ? 1 : 0), beat = useSharedValue(1);
+  const [last, setLast] = useState(right), [seen, setSeen] = useState(on);
+  if (on && last !== right) setLast(right);
+  if (on && !seen) setSeen(true);
+  useEffect(() => { there.value = on ? (calm ? withTiming(1, fade(140)) : withSpring(1, t.bounce)) : withTiming(0, fade(calm ? 140 : 90), (done) => { if (done) scheduleOnRN(setSeen, false); }); }, [on, there, calm, t.bounce]);
+  useEffect(() => {
+    good.value = withTiming(last ? 1 : 0, fade(220));
+    if (last && !calm) { beat.value = 0.86; beat.value = withSpring(1, t.bounce); }
+  }, [last, good, beat, calm, t.bounce]);
+  const { danger, good: green } = t, cap = t.ends === 'sharp' ? 'square' : 'round', pen = Math.min(2.8, Math.max(2.4, penOf(t, 16)));
+  // The new colour fills the sign from its middle. Red blended into green would be brown on the way.
+  const fill = useAnimatedStyle(() => ({ opacity: calm ? good.value : good.value > 0 ? 1 : 0, transform: [{ scale: calm ? 1 : Math.min(1, good.value * 1.6) }] }));
+  const disc = useAnimatedStyle(() => ({ opacity: Math.min(1, there.value * 1.4), transform: [{ scale: calm ? 1 : (0.5 + there.value * 0.5) * beat.value }] }));
+  const call = useAnimatedProps(() => ({ strokeOpacity: Math.max(0, 1 - good.value * 2.5) }));
+  const tick = useAnimatedProps(() => ({ strokeDashoffset: calm ? 0 : 13 * (1 - Math.max(0, good.value * 1.5 - 0.5)), strokeOpacity: good.value > 0.34 ? (calm ? good.value : 1) : 0 }));
+  if (!seen) return null;
+  return (
+    <Animated.View aria-hidden style={[s.mark, { backgroundColor: danger }, disc]}>
+      <Animated.View style={[s.fill, { backgroundColor: green }, fill]} />
+      <Svg width={16} height={16} viewBox="0 0 24 24" fill="none" style={s.ink}>
+        <Line animatedProps={call} d="M12 7v5.500M12 16.600h.010" stroke={t.surface} strokeWidth={pen} strokeLinecap={cap} />
+        <Line animatedProps={tick} d="M7.700 12.400l3 3 5.600-6.200" stroke={t.surface} strokeWidth={pen} strokeLinecap={cap} strokeLinejoin={cap === 'square' ? 'miter' : 'round'} strokeDasharray={[13, 13]} />
+      </Svg>
+    </Animated.View>
+  );
+}
+
+type Props = {
+  /** What is wrong and how to fix it. Empty while all is well. */
+  children?: string;
+  /** Shown while nothing is wrong. */
+  hint?: string;
+  /** Said instead of the hint once it is right. */
+  good?: string;
+  /** Keep this many lines free, so nothing below moves. */
+  lines?: number;
+  /** A sign in front of the reason. */
+  sign?: boolean;
+  /** Air above it, only while it says something. */
+  gap?: number;
+  nativeID?: string;
+};
+
+/**
+ * The line under a field. Hint, reason and the word that it is right are one line that turns from
+ * one into the other in its place. The reason is read out once.
+ */
+export function FieldError({ children, hint, good, lines = 1, sign = true, gap = 0, nativeID }: Props) {
+  const t = useTheme();
+  const kind = children ? 'bad' : good ? 'good' : 'hint', text = children || good || hint || '';
+  const marked = sign && kind !== 'hint';
+  return (
+    <View nativeID={nativeID} accessibilityLiveRegion={children ? 'polite' : 'none'} style={s.box}>
+      <Room style={{ minHeight: lines * 20, paddingTop: text ? gap : 0 }}>
+        <TurnText wrap inset={marked ? 21 : 0} color={kind === 'bad' ? t.danger : kind === 'good' ? t.goodText : t.quiet}>{text}</TurnText>
+        {sign && <View aria-hidden style={[s.sign, { top: gap }]}><Mark on={marked} right={kind === 'good'} /></View>}
+      </Room>
+    </View>
+  );
+}
+
+/** Has the height of what is in it, and gets there smoothly when that changes. What is in it is there at once. */
+export function Room({ children, style, still }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; /** Takes a new height without a movement, as long as nobody is at work in it. */ still?: boolean }) {
+  const calm = useReducedMotion(), h = useSharedValue(-1);
+  const room = useAnimatedStyle(() => (h.value < 0 ? {} : { height: h.value }));
+  return (
+    <Animated.View style={room}>
+      <View onLayout={(e) => { const to = e.nativeEvent.layout.height; h.value = h.value < 0 || calm || still ? to : withTiming(to, { duration: 180, easing: Easing.out(Easing.exp) }); }} style={style}>{children}</View>
+    </Animated.View>
+  );
+}
+
 const s = StyleSheet.create({
-  row: { flexDirection: 'row', gap: 6 },
-  sign: { height: 20, marginLeft: -1, justifyContent: 'center' },
-  text: { flexShrink: 1, fontSize: 14, lineHeight: 20 },
+  box: { flexShrink: 1, minWidth: 0 },
+  text: { fontSize: 14, lineHeight: 20, fontVariant: ['tabular-nums'] },
+  row: { position: 'absolute', top: 0, flexDirection: 'row' },
+  bare: { marginLeft: 0 },
+  over: { position: 'absolute', left: 0, top: 0 },
+  overWide: { position: 'absolute', left: 0, right: 0, top: 0 },
+  overRight: { position: 'absolute', right: 0, top: 0 },
+  sign: { position: 'absolute', left: 0, height: 20, justifyContent: 'center', pointerEvents: 'none' },
+  fill: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: 7 },
+  ink: { position: 'relative' },
+  mark: { width: 14, height: 14, marginLeft: 0.5, borderRadius: 7, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
 });

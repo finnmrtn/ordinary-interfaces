@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
+import { Platform, StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
 import Animated, { cancelAnimation, Easing, ReduceMotion, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { useTheme, penOf } from './theme';
@@ -74,18 +74,19 @@ function useBefore<T>(now: T) {
   return pair;
 }
 
-function Leaf({ out, still, children, shift }: { out?: boolean; still: boolean; shift: number; children: React.ReactNode }) {
+function Leaf({ out, still, children, shift, left }: { out?: boolean; still: boolean; shift: number; left?: boolean; children: React.ReactNode }) {
   const t = useTheme();
   const p = useSharedValue(still ? 1 : 0);
   useEffect(() => {
-    if (!still) p.value = out ? withTiming(1, { duration: 130 }) : withSpring(1, t.spring);
-  }, [still, out, p, t.spring]);
+    // Words go one after the other: two on top of each other can be read by nobody. Signs may cross.
+    if (!still) p.value = out ? withTiming(1, { duration: shift ? 95 : 130 }) : withDelay(shift ? 60 : 0, withSpring(1, t.spring));
+  }, [still, out, p, shift, t.spring]);
   const style = useAnimatedStyle(() => {
     const seen = out ? 1 - p.value : Math.min(1, p.value);
     const away = out ? p.value : 1 - p.value;
     return { opacity: seen, transform: [{ translateY: away * shift * (out ? -1 : 1) }, { scale: shift ? 1 : 1 - away * 0.5 }] };
   });
-  return <Animated.View aria-hidden={out} style={[out && s.over, style]}>{children}</Animated.View>;
+  return <Animated.View aria-hidden={out} style={[out && s.over, out && left && s.first, style]}>{children}</Animated.View>;
 }
 
 /** The old sign shrinks away while the new one grows in its place. */
@@ -131,13 +132,13 @@ export function SwapText({ children, style, down, hold, busy, low, left }: SwapT
   const t = useTheme();
   const { now, old, n } = useBefore(children);
   const look = [s.text, { color: t.text, fontFamily: t.font }, style];
-  const line = (x: string) => <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={look}>{x}</Text>;
+  const line = (x: string, whole?: object) => <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={[look, whole]}>{x}</Text>;
   const shift = down ? -14 : 14;
   return (
     <View style={{ alignItems: left ? 'flex-start' : 'center', justifyContent: 'center', flexShrink: 1, pointerEvents: 'none' }}>
       {hold?.map((x) => <View key={x} aria-hidden style={{ height: 0, overflow: 'hidden', opacity: 0 }}>{line(x)}</View>)}
       <View>
-        {old !== null && <Leaf key={`o${n}`} out still={false} shift={shift}>{line(old)}</Leaf>}
+        {old !== null && <Leaf key={`o${n}`} out left={left} still={false} shift={shift}>{line(old, UNCUT)}</Leaf>}
         <Leaf key={n} still={n === 0} shift={shift}>{busy ? <Shimmer low={low} style={style}>{now}</Shimmer> : line(now)}</Leaf>
       </View>
     </View>
@@ -157,7 +158,10 @@ export function useRove(count: number) {
   return { at: Math.min(at, count - 1), setAt, go, hold: (i: number) => (el: unknown) => { cells.current[i] = el as { focus?: () => void } | null; } };
 }
 
+// A word that leaves may be longer than the one that comes. It keeps its whole length.
+const UNCUT = Platform.OS === 'web' ? ({ maxWidth: 'none', overflow: 'visible', whiteSpace: 'nowrap' } as object) : undefined;
 const s = StyleSheet.create({
+  first: { alignItems: 'flex-start' },
   over: { position: 'absolute', left: 0, right: 0, top: 0, alignItems: 'center' },
   text: { fontSize: 16, fontWeight: '500', textAlign: 'center' },
 });

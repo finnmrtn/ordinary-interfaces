@@ -34,7 +34,7 @@ struct OrdinaryAccordion: View {
     private func row(_ item: Item, isOpen: Bool, action: @escaping () -> Void) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Button(action: action) {
-                HStack(spacing: 12) {
+                HStack(spacing: style.room(12)) {
                     Text(item.title)
                         .fontWeight(.medium)
                         .foregroundStyle(style.text)
@@ -48,9 +48,9 @@ struct OrdinaryAccordion: View {
                     .foregroundStyle(style.text)
                     .frame(width: 14, height: 14)
                 }
-                .padding(.horizontal, 18)
-                .padding(.vertical, 14)
-                .frame(minHeight: 52)
+                .padding(.horizontal, style.room(18))
+                .padding(.vertical, style.room(14))
+                .frame(minHeight: style.tall(52))
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -60,8 +60,8 @@ struct OrdinaryAccordion: View {
                 .font(.subheadline)
                 .foregroundStyle(style.quiet)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 18)
-                .padding(.bottom, 18)
+                .padding(.horizontal, style.room(18))
+                .padding(.bottom, style.room(18))
                 .frame(height: isOpen ? nil : 0, alignment: .top)
                 .opacity(isOpen ? 1 : 0)
                 .clipped()

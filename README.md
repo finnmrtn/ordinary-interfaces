@@ -25,7 +25,7 @@ As a Claude Code plugin:
 ## Components
 
 React Native and SwiftUI components with the same care in them. One command copies the code into your
-project, in your colours, corners and springs. It is yours from then on.
+project, in your colours, corners, padding and springs. It is yours from then on.
 
 ```bash
 npx github:finnmrtn/ordinary-interfaces init

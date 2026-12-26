@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Sign, useRove } from './parts';
-import { ground, Press, tick, useTheme, webKeys, type Look } from './theme';
+import { ground, Press, roomOf, roomy, tick, useTheme, webKeys, type Look } from './theme';
 
 type Item = { id: string; label: string; icon?: string; onPress: () => void; /** Only the sign. The label is still read out. */ bare?: boolean; disabled?: boolean };
 type Props = { label: string; items: Item[]; /** Its ground. Without it, the one from your theme. */ look?: Look; };
@@ -10,7 +10,7 @@ const GAP = 3;
 
 /** Actions that belong together, in one bar. The lines step aside for the one you touch. */
 export function ButtonGroup({ label, items, look }: Props) {
-  const t = useTheme(look);
+  const t = useTheme(look), s = styles(t);
   const rove = useRove(items.length);
   const [hot, setHot] = useState(-1);
   const [held, hold] = useState(-1);
@@ -42,7 +42,7 @@ export function ButtonGroup({ label, items, look }: Props) {
             }}
             {...webKeys({ ArrowRight: () => rove.go(i + 1), ArrowLeft: () => rove.go(i - 1), Home: () => rove.go(0), End: () => rove.go(items.length - 1) }, false)}
             // A finger has no hover, so the one it holds gets a ground of its own.
-            style={[s.press, it.icon && !it.bare && { paddingLeft: 11 }, held === i && { backgroundColor: `${t.text}12` }]}
+            style={[s.press, it.icon && !it.bare && { paddingLeft: roomOf(t, 11) }, held === i && { backgroundColor: `${t.text}12` }]}
           >
             <View style={[s.row, { opacity: it.disabled ? 0.8 : 1 }]}>
               {it.icon && <Sign d={it.icon} size={20} color={it.disabled ? t.quiet : t.text} />}
@@ -56,7 +56,7 @@ export function ButtonGroup({ label, items, look }: Props) {
 }
 
 function Rule({ off }: { off: boolean }) {
-  const t = useTheme();
+  const t = useTheme(), s = styles(t);
   const p = useSharedValue(1);
   React.useEffect(() => {
     p.value = withTiming(off ? 0 : 1, { duration: 140 });
@@ -65,10 +65,10 @@ function Rule({ off }: { off: boolean }) {
   return <Animated.View aria-hidden style={[s.rule, { backgroundColor: t.quiet }, style]} />;
 }
 
-const s = StyleSheet.create({
+const styles = roomy((r, h) => ({
   bar: { flexDirection: 'row', padding: GAP, gap: 1, maxWidth: '100%' },
   cell: { justifyContent: 'center' },
-  press: { height: 42, minWidth: 48, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
-  row: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', maxWidth: '100%' },
+  press: { height: h(48) - GAP * 2, minWidth: 48, paddingHorizontal: r(14), alignItems: 'center', justifyContent: 'center' },
+  row: { flexDirection: 'row', gap: r(8), alignItems: 'center', justifyContent: 'center', maxWidth: '100%' },
   rule: { position: 'absolute', left: -1, top: 13, bottom: 13, width: 1, zIndex: 1, pointerEvents: 'none' },
-});
+}));

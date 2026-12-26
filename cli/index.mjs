@@ -130,15 +130,16 @@ function add(id) {
   put(x.file, readFileSync(join(x.at, x.file), 'utf8'));
 }
 
-// Style: button-radius-motion-icons-font-colour, for example solid-18-1-1-0-232322.
+// Style: button-radius-motion-icons-font-colour, for example solid-18-1-1-0-232322. -outline or -plain and -p75 may follow.
 // Controls stand on a grey ground. -outline or -plain at the end changes that.
 const MOTION = [[[480, 1], [560, 0.9]], [[420, 0.86], [520, 0.58]], [[480, 0.7], [640, 0.42]]];
 const STROKE = [1.6, 2.1, 2.6, 2.1];
 const FONT = [['HostGrotesk_500Medium', '@expo-google-fonts/host-grotesk'], null, ['Nunito_500Medium', '@expo-google-fonts/nunito'], ['BricolageGrotesque_500Medium', '@expo-google-fonts/bricolage-grotesque'], ['Newsreader_500Medium', '@expo-google-fonts/newsreader'], ['JetBrainsMono_500Medium', '@expo-google-fonts/jetbrains-mono'], ['Rubik_500Medium', '@expo-google-fonts/rubik'], ['Fredoka_500Medium', '@expo-google-fonts/fredoka'], ['Allo-StraightMedium'], ['Allo-FriendlyMedium'], ['Allo-RoundMedium']];
 function style(code) {
-  const m = /^(solid|soft|line|raised)-(\d{1,2})-([0-2])-(\d|1[01])-(\d|10)-([0-9a-f]{6})(?:-(filled|outline|plain))?$/i.exec(code);
-  if (!m || +m[2] > 40) fail(`"${code}" is not a style code. It looks like solid-18-1-1-0-232322.`);
-  const [, button, radius, mo, ic, fo, hex, look = 'filled'] = m;
+  const m = /^(solid|soft|line|raised)-(\d{1,2})-([0-2])-(\d|1[01])-(\d|10)-([0-9a-f]{6})(?:-(filled|outline|plain))?(?:-p(\d{2,3}))?$/i.exec(code);
+  if (!m || +m[2] > 40 || (m[8] && (+m[8] < 60 || +m[8] > 150))) fail(`"${code}" is not a style code. It looks like solid-18-1-1-0-232322.`);
+  const [, button, radius, mo, ic, fo, hex, look = 'filled', room = '100'] = m;
+  const space = +room / 100;
   // Light text as long as the eye sees it well. The same rule as onColor in theme.tsx (APCA 0.1.9).
   const sum = [0, 2, 4].reduce((s, i, n) => s + (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.4 * [0.2126729, 0.7151522, 0.072175][n], 0);
   const white = (1.0000001 ** 0.62 - (sum < 0.022 ? sum + (0.022 - sum) ** 1.414 : sum) ** 0.65) * 1.14 - 0.027 >= 0.5;
@@ -156,6 +157,7 @@ extension OrdinaryStyle {
         accent: Color(hex: 0x${hex.toUpperCase()}),
         onAccent: ${white ? '.white' : 'Color(hex: 0x1B1B1D)'},
         radius: ${+radius},
+        space: ${space},
         letters: .${letters},
         stroke: ${STROKE[ic % 4]},
         ends: .${ends === 'sharp' ? 'butt' : 'round'},
@@ -179,6 +181,7 @@ export const style: Partial<Theme> = {
   accent: '#${hex.toLowerCase()}',
   onAccent: '${white ? '#ffffff' : '#1b1b1d'}',
   radius: ${+radius},
+  space: ${space},
   button: '${button.toLowerCase()}',
   look: '${look.toLowerCase()}',
   stroke: ${STROKE[ic % 4]},

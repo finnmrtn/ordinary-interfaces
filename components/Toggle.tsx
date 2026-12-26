@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { Drawn, Sign, SIGNS, SwapText } from './parts';
-import { ground, Press, resting, tick, useTheme, webKeys, type Look } from './theme';
+import { ground, Press, resting, roomOf, roomy, tallOf, tick, useTheme, webKeys, type Look } from './theme';
 
 type Props = { label: string; value: boolean; onChange: (value: boolean) => void; /** A path on a 24 grid. Without it there are only words. */ icon?: string; /** What it says while it is on, like Follow and Following. It never changes its width. */ onLabel?: string; /** Only the sign. The label is still read out. */ bare?: boolean; /** Fill the sign while it is on. For closed shapes. */ fill?: boolean; /** A tick that is drawn while it is on. */ mark?: boolean; small?: boolean; /** Its ground. Without it, the one from your theme. */ look?: Look; disabled?: boolean };
 
@@ -38,12 +38,12 @@ export function Toggle({ icon, label, onLabel, value, onChange, bare, fill, smal
     tick('snap');
     onChange(!value);
   };
-  const size = small ? 20 : 22, text = small ? 15 : 16, radius = small ? Math.round(t.radius * 0.75) : t.radius;
+  const s = styles(t), size = small ? 20 : 22, text = small ? 15 : 16, radius = small ? Math.round(t.radius * 0.75) : t.radius;
   return (
     <Press give={0.04} radius={radius} hitSlop={small ? 4 : undefined} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: value, disabled }} aria-pressed={value} disabled={disabled} onPress={flip} {...webKeys({ ' ': flip }, false)} style={{ gap: 0, opacity: disabled ? 0.8 : 1 }}>
-      <Animated.View style={[s.box, small && s.small, only ? { width: small ? 36 : 48 } : free ? s.free : icon ? (small ? s.tightSign : s.withSign) : small ? s.tight : s.wide, { borderRadius: radius }, !value && ground(t), face]}>
+      <Animated.View style={[s.box, small && s.small, only ? { width: tallOf(t, small ? 36 : 48) } : free ? s.free : icon ? (small ? s.tightSign : s.withSign) : small ? s.tight : s.wide, { borderRadius: radius }, !value && ground(t), face]}>
         {icon && (
-          <Animated.View style={[!only && { marginRight: small ? 6 : 8 }, sign]}>
+          <Animated.View style={[!only && { marginRight: roomOf(t, small ? 6 : 8) }, sign]}>
             <Animated.View style={dim}><Sign d={icon} size={size} color={dimInk} /></Animated.View>
             <Animated.View style={[StyleSheet.absoluteFill, lit]}><Sign d={icon} size={size} color={ink} fill={fill ? ink : undefined} /></Animated.View>
           </Animated.View>
@@ -59,15 +59,15 @@ export function Toggle({ icon, label, onLabel, value, onChange, bare, fill, smal
   );
 }
 
-const s = StyleSheet.create({
-  box: { height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
-  small: { height: 36 },
+const styles = roomy((r, h) => ({
+  box: { height: h(48), flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  small: { height: h(36) },
   // Nothing behind it: the word starts on the left edge of what is around it.
   free: { paddingHorizontal: 8, marginLeft: -8 },
-  wide: { paddingHorizontal: 20 },
-  tight: { paddingHorizontal: 14 },
-  withSign: { paddingLeft: 16, paddingRight: 20 },
-  tightSign: { paddingLeft: 11, paddingRight: 14 },
+  wide: { paddingHorizontal: r(20) },
+  tight: { paddingHorizontal: r(14) },
+  withSign: { paddingLeft: r(16), paddingRight: r(20) },
+  tightSign: { paddingLeft: r(11), paddingRight: r(14) },
   slot: { height: 20, overflow: 'hidden' },
   word: { fontWeight: '500', flexShrink: 1 },
-});
+}));

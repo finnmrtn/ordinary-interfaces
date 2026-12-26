@@ -1,9 +1,9 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useDerivedValue, withSpring } from 'react-native-reanimated';
 import { Sign, SIGNS, useRove } from './parts';
 import { countText, Mark, type Count } from './route';
-import { buttonLook, light, Press, ThemeProvider, tick, useTheme, webKeys, type Look, type Theme } from './theme';
+import { buttonLook, light, Press, roomOf, roomy, ThemeProvider, tick, useTheme, webKeys, type Look, type Theme } from './theme';
 
 type Item = { id: string; label: string; icon: string; /** How many are new, or `true` for a dot. */ count?: Count };
 type Action = { label: string; icon?: string; onPress: () => void; /** In the middle of the bar, next to it, or floating above it. */ at?: 'middle' | 'beside' | 'above'; /** Your colour, or quiet, for search. */ quiet?: boolean };
@@ -33,6 +33,7 @@ type Props = {
 /** The bar at the bottom of an app. Places on it, and room for the one action that has to be in reach. */
 export function TabBar({ label = 'Main', items, value, onChange, onAgain, shape = 'bar', mark = shape === 'floating' ? 'ground' : 'none', small = false, action, strip, bottom = 0, look }: Props) {
   const t = useTheme(look);
+  const s = styles(t);
   const at = Math.max(0, items.findIndex((i) => i.id === value));
   const rove = useRove(items.length);
   const floats = shape === 'floating';
@@ -87,7 +88,7 @@ export function TabBar({ label = 'Main', items, value, onChange, onAgain, shape 
           : { paddingBottom: Math.max(6, bottom), backgroundColor: t.look === 'plain' ? 'transparent' : t.surface, borderTopWidth: t.look === 'plain' ? 0 : t.look === 'outline' ? 1.5 : 1, borderTopColor: edge },
       ]}
     >
-      {where === 'middle' && action ? <>{row(items.slice(0, half), 0)}<View style={{ paddingHorizontal: 6, justifyContent: 'center' }}><Act {...action} size={48} /></View>{row(items.slice(half), half)}</> : (
+      {where === 'middle' && action ? <>{row(items.slice(0, half), 0)}<View style={{ paddingHorizontal: roomOf(t, 6), justifyContent: 'center' }}><Act {...action} size={48} /></View>{row(items.slice(half), half)}</> : (
         <View style={{ flex: 1, flexDirection: 'row' }}>
           {mark !== 'none' && <Dash at={at} of={items.length} mark={mark} r={inner} />}
           {items.map((it, i) => <View key={it.id} style={{ flex: 1 }}>{cell(it, i)}</View>)}
@@ -96,10 +97,10 @@ export function TabBar({ label = 'Main', items, value, onChange, onAgain, shape 
     </View>
   );
   return (
-    <View style={{ gap: 8, pointerEvents: 'box-none' }}>
+    <View style={{ gap: roomOf(t, 8), pointerEvents: 'box-none' }}>
       {where === 'above' && action && <View style={[s.above, { pointerEvents: 'box-none' }]}><Act {...action} size={52} word={!small} /></View>}
-      {strip && <View style={floats ? undefined : { paddingHorizontal: 8 }}>{strip}</View>}
-      <View style={[{ flexDirection: 'row', gap: 8, alignItems: 'center' }, floats && { paddingBottom: bottom }, !floats && where === 'beside' && { backgroundColor: t.look === 'plain' ? 'transparent' : t.surface, paddingRight: 12 }]}>
+      {strip && <View style={floats ? undefined : { paddingHorizontal: roomOf(t, 8) }}>{strip}</View>}
+      <View style={[{ flexDirection: 'row', gap: roomOf(t, 8), alignItems: 'center' }, floats && { paddingBottom: bottom }, !floats && where === 'beside' && { backgroundColor: t.look === 'plain' ? 'transparent' : t.surface, paddingRight: roomOf(t, 12) }]}>
         <View style={{ flex: 1 }}>{bar}</View>
         {where === 'beside' && action && <Act {...action} size={floats ? (small ? 54 : 60) : 48} />}
       </View>
@@ -117,6 +118,7 @@ function Dash({ at, of, mark, r }: { at: number; of: number; mark: 'ground' | 'l
 
 function Place({ it, on, small, strong, under }: { it: Item; on: boolean; small: boolean; strong: boolean; under: string }) {
   const t = useTheme();
+  const s = styles(t);
   const p = useDerivedValue(() => withSpring(small ? 0 : 1, t.spring));
   const name = useAnimatedStyle(() => ({ height: Math.max(0, p.value * 16), opacity: Math.max(0, p.value * 2 - 1) }));
   const color = on ? t.text : t.quiet;
@@ -153,13 +155,13 @@ function Act({ label, icon = SIGNS.plus, onPress, size, word, quiet }: Action & 
   );
 }
 
-const s = StyleSheet.create({
-  bar: { flexDirection: 'row', paddingTop: 6, paddingHorizontal: 6 },
-  floats: { padding: 5, paddingTop: 5, paddingHorizontal: 5 },
-  press: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+const styles = roomy((r, h) => ({
+  bar: { flexDirection: 'row', paddingTop: r(6), paddingHorizontal: r(6) },
+  floats: { padding: r(5), paddingTop: r(5), paddingHorizontal: r(5) },
+  press: { minHeight: h(48), alignItems: 'center', justifyContent: 'center' },
   name: { fontSize: 12.5, lineHeight: 16, fontWeight: '500' },
   count: { position: 'absolute', left: 13, top: -6, minWidth: 20, height: 20, borderRadius: 10, borderWidth: 1.5, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
   dot: { minWidth: 11, width: 11, height: 11, left: 15, top: -2, paddingHorizontal: 0 },
   num: { fontSize: 12.5, lineHeight: 16, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  above: { alignItems: 'flex-end', paddingRight: 16, paddingBottom: 4 },
-});
+  above: { alignItems: 'flex-end', paddingRight: r(16), paddingBottom: 4 },
+}));

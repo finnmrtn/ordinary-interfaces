@@ -1,7 +1,7 @@
 import React, { useImperativeHandle } from 'react';
 import { Platform, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { CharacterCount } from './CharacterCount';
-import { insetOf, seat, Shell, useField, useFieldTheme, type FieldProps } from './field';
+import { Come, insetOf, seat, Shell, useField, useFieldTheme, type FieldProps } from './field';
 import { Sign, SIGNS } from './parts';
 import { Press } from './theme';
 
@@ -22,8 +22,8 @@ const KIND: Record<Kind, TextInputProps> = {
 
 type Props = FieldProps & {
   kind?: Kind;
-  /** A path on a 24 grid, in front. */
-  icon?: string;
+  /** A path on a 24 grid, in front. Or a drawing of your own, 20 wide. */
+  icon?: string | React.ReactElement;
   /** Words that belong to the text but are not typed, such as € or kg. */
   before?: string;
   after?: string;
@@ -33,6 +33,8 @@ type Props = FieldProps & {
   max?: number;
   /** Anything else on the right. */
   end?: React.ReactNode;
+  /** Lies on top of the line, for instance while one text turns into another. */
+  over?: React.ReactNode;
   /** Someone came in, or left. */
   onEnter?: () => void;
   onLeave?: () => void;
@@ -42,7 +44,7 @@ type Props = FieldProps & {
 };
 
 /** A line to write in. Its name stays readable, and the line below is always there, so nothing jumps. */
-export function TextField({ kind = 'text', icon, before, after, clear, max, end, input, ref, onEnter, onLeave, ...p }: Props) {
+export function TextField({ kind = 'text', icon, before, after, clear, max, end, over, input, ref, onEnter, onLeave, ...p }: Props) {
   const t = useFieldTheme(p.look, p.disabled);
   const f = useField(p);
   useImperativeHandle(ref, () => f.input.current, [f.input]);
@@ -53,19 +55,22 @@ export function TextField({ kind = 'text', icon, before, after, clear, max, end,
   // Inside the box the name uses the place of the placeholder, so that one waits for the focus.
   const hold = p.place === 'inside' && !f.focus ? undefined : p.placeholder;
   const showParts = p.place !== 'inside' || f.focus || !!p.value;
+  const crossed = !!p.value && !p.disabled;
   return (
     <Shell
       {...p}
       f={f}
       filled={!!p.value}
-      start={icon ? <Sign d={icon} size={20} color={t.quiet} /> : undefined}
+      start={typeof icon === 'string' ? <Sign d={icon} size={20} color={t.quiet} /> : icon}
       foot={max ? <CharacterCount value={p.value} max={max} /> : undefined}
       end={clear || end ? (
         <>
-          {clear && !!p.value && !p.disabled && (
-            <Press inset radius={22} veil="transparent" give={0.08} accessibilityRole="button" accessibilityLabel={`Clear ${p.label}`} onPress={() => { p.onChange(''); f.input.current?.focus(); }} style={[s.clear, { marginRight: end ? -8 : pull }]}>
-              <View style={[s.cross, { backgroundColor: `${t.text}1c` }]}><Sign d={SIGNS.cross} size={14} color={t.text} /></View>
-            </Press>
+          {clear && (
+            <Come on={crossed} style={[s.clear, { marginRight: end ? -8 : pull }]}>
+              <Press inset radius={22} veil="transparent" give={0.08} tabIndex={crossed ? 0 : -1} accessibilityRole="button" accessibilityLabel={`Clear ${p.label}`} onPress={() => { p.onChange(''); f.input.current?.focus(); }} style={s.clear}>
+                <View style={[s.cross, { backgroundColor: `${t.text}1c` }]}><Sign d={SIGNS.cross} size={14} color={t.text} /></View>
+              </Press>
+            </Come>
           )}
           {end}
         </>
@@ -87,9 +92,10 @@ export function TextField({ kind = 'text', icon, before, after, clear, max, end,
           onFocus={() => { f.wires.onFocus(); onEnter?.(); }}
           onBlur={() => { f.wires.onBlur(); onLeave?.(); }}
           {...input}
-          style={[s.input, text, seat(p), Platform.OS === 'web' ? ({ outlineStyle: 'none', textOverflow: 'ellipsis' } as object) : null, input?.style]}
+          style={[s.input, text, seat(p, t), Platform.OS === 'web' ? ({ outlineStyle: 'none', textOverflow: 'ellipsis' } as object) : null, input?.style]}
         />
         {!!after && showParts && part(after)}
+        {over}
       </View>
     </Shell>
   );

@@ -1,9 +1,8 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
-import { scheduleOnRN } from 'react-native-worklets';
-import { keyed, Popup, Rows, type Hand } from './popup';
+import { GestureDetector } from 'react-native-gesture-handler';
+import Animated, { measure, useAnimatedRef, useAnimatedStyle, useFrameCallback, useSharedValue, withSpring, type AnimatedRef, type SharedValue } from 'react-native-reanimated';
+import { keyed, Popup, Rows, useHold, type Hand } from './popup';
 import { tick, useTheme } from './theme';
 
 export type ContextItem = { label: string; note?: string; icon?: string; /** Shown on the right, where there is a keyboard. You listen for them yourself. */ keys?: string; on?: boolean; danger?: boolean; disabled?: boolean; group?: string; /** A thin line above it. */ line?: boolean; onPress?: () => void };
@@ -31,7 +30,10 @@ export function ContextMenu({ items, label, children, stop = true, hold = 360, w
   const [open, setOpen] = useState(false);
   const [spot, setSpot] = useState<Spot | null>(null);
   const [lifted, setLifted] = useState(false);
-  const box = useRef<any>(null), hand = useRef<Hand | null>(null), held = useRef(false), low = useRef(1);
+  // The words stay as they were while it goes away: "Favourite" does not turn into its opposite on the way out.
+  const shown = useRef(items);
+  if (open) shown.current = items;
+  const box = useAnimatedRef<any>(), hand = useRef<Hand | null>(null), low = useRef(1);
   const down = useSharedValue(0);
   const press = useAnimatedStyle(() => ({ transform: [{ scale: 1 - down.value * 0.04 }] }));
 
@@ -46,6 +48,7 @@ export function ContextMenu({ items, label, children, stop = true, hold = 360, w
   };
   const live = useRef({ show });
   live.current = { show };
+  const { gesture, held } = useHold({ box, hand, ms: hold, down, onLift: () => show(true), onLeave: () => setOpen(false) });
   const pick = (i: number) => {
     const it = items[i];
     if (!it || it.disabled) return;
@@ -54,24 +57,7 @@ export function ContextMenu({ items, label, children, stop = true, hold = 360, w
     it.onPress?.();
   };
 
-  const grab = useMemo(() => {
-    const lift = () => { held.current = true; tick('lift'); live.current.show(true); };
-    const move = (x: number, y: number, far: boolean) => { if (far) hand.current?.over(x, y); };
-    const drop = (far: boolean) => {
-      setTimeout(() => { held.current = false; }, 60);
-      // Held and let go without moving: it stays open and waits for a press.
-      if (far && !hand.current?.drop()) setOpen(false);
-    };
-    const far = (e: { translationX: number; translationY: number }) => { 'worklet'; return Math.abs(e.translationX) + Math.abs(e.translationY) > 14; };
-    return Gesture.Pan().activateAfterLongPress(hold)
-      .onBegin((e) => { if (e.pointerType !== 1) down.value = withTiming(1, { duration: hold }); })
-      .onStart((e) => { if (e.pointerType !== 1) scheduleOnRN(lift); })
-      .onUpdate((e) => { if (e.pointerType !== 1) scheduleOnRN(move, e.absoluteX, e.absoluteY, far(e)); })
-      .onEnd((e) => { if (e.pointerType !== 1) scheduleOnRN(drop, far(e)); })
-      .onFinalize(() => { down.value = withSpring(0, t.spring); });
-  }, [hold, down, t.spring]);
-
-  // In a browser: the right button, the menu key, and no scrolling once something is held.
+  // In a browser: the right button and the menu key.
   useEffect(() => {
     if (!web) return;
     const el = box.current as HTMLElement;
@@ -83,15 +69,13 @@ export function ContextMenu({ items, label, children, stop = true, hold = 360, w
     const key = (e: KeyboardEvent) => {
       if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey) || (e.target === el && (e.key === 'Enter' || e.key === ' '))) { e.preventDefault(); live.current.show(true); }
     };
-    const still = (e: TouchEvent) => { if (held.current && e.cancelable) e.preventDefault(); };
     el.addEventListener('contextmenu', menu);
     el.addEventListener('keydown', key);
-    el.addEventListener('touchmove', still, { passive: false });
-    return () => { el.removeEventListener('contextmenu', menu); el.removeEventListener('keydown', key); el.removeEventListener('touchmove', still); };
-  }, []);
+    return () => { el.removeEventListener('contextmenu', menu); el.removeEventListener('keydown', key); };
+  }, [held]);
 
   return (
-    <GestureDetector gesture={grab} touchAction="pan-y">
+    <GestureDetector gesture={gesture} touchAction="pan-y">
       <View
         ref={box}
         collapsable={false}
@@ -111,9 +95,10 @@ export function ContextMenu({ items, label, children, stop = true, hold = 360, w
             role="none"
             width={width}
             still
-            behind={lifted ? (p) => <Lifted p={p} low={low.current} spot={spot}>{children}</Lifted> : undefined}
+            behind={lifted ? (p) => <Shade p={p} /> : undefined}
+            front={lifted ? (p) => <Lifted p={p} low={low.current} spot={spot} home={box} back={!open}>{children}</Lifted> : undefined}
           >
-            <Rows hand={hand} role="menu" label={label} stagger={lifted} ticks={items.some((i) => i.on !== undefined)} rows={items.map((i, n) => ({ ...i, id: String(n), end: keyed() ? i.keys : undefined }))} onPick={(r) => pick(+r.id)} />
+            <Rows hand={hand} role="menu" label={label} ticks={shown.current.some((i) => i.on !== undefined)} rows={shown.current.map((i, n) => ({ ...i, id: String(n), end: keyed() ? i.keys : undefined }))} onPick={(r) => pick(+r.id)} />
           </Popup>
         )}
       </View>
@@ -121,17 +106,19 @@ export function ContextMenu({ items, label, children, stop = true, hold = 360, w
   );
 }
 
-/** The thing you hold, in front of a darker page. It comes up from where your finger had pressed it down. */
-function Lifted({ p, low, spot, children }: { p: SharedValue<number>; low: number; spot: Spot; children: React.ReactNode }) {
-  const t = useTheme();
-  const up = useSharedValue(low);
-  useEffect(() => { up.value = withSpring(1, t.bounce); }, [up, t.bounce]);
+/** The page steps back while something of it is held. */
+function Shade({ p }: { p: SharedValue<number> }) {
   const shade = useAnimatedStyle(() => ({ opacity: Math.min(1, p.value) * 0.42 }));
-  const back = useAnimatedStyle(() => ({ transform: [{ scale: up.value + p.value * 0.02 }] }));
-  return (
-    <>
-      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#111113' }, shade]} />
-      <Animated.View aria-hidden importantForAccessibility="no-hide-descendants" {...(web ? ({ inert: true } as object) : {})} style={[{ position: 'absolute', left: spot.x, top: spot.y, width: spot.w, height: spot.h, pointerEvents: 'none' }, back]}>{children}</Animated.View>
-    </>
-  );
+  return <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#111113' }, shade]} />;
+}
+
+/** The thing you hold, in front of everything. It comes up from where your finger had pressed it down, and its actions come out from under it. When what you picked sends it somewhere else, it goes there and is not left behind. */
+function Lifted({ p, low, spot, home, back: goes, children }: { p: SharedValue<number>; low: number; spot: Spot; /** Where the real one is. */ home: AnimatedRef<any>; back: boolean; children: React.ReactNode }) {
+  const t = useTheme();
+  const up = useSharedValue(low), x = useSharedValue(0), y = useSharedValue(0), sx = spot.x, sy = spot.y;
+  const after = useFrameCallback(() => { const m = measure(home); if (m) { x.value = m.pageX - sx; y.value = m.pageY - sy; } }, false);
+  useEffect(() => { up.value = withSpring(1, t.bounce); }, [up, t.bounce]);
+  useEffect(() => { after.setActive(goes); }, [after, goes]);
+  const back = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }, { translateY: y.value }, { scale: up.value + p.value * 0.02 }] }));
+  return <Animated.View aria-hidden importantForAccessibility="no-hide-descendants" {...(web ? ({ inert: true } as object) : {})} style={[{ position: 'absolute', left: spot.x, top: spot.y, width: spot.w, height: spot.h, pointerEvents: 'none' }, back]}>{children}</Animated.View>;
 }

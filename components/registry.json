@@ -68,7 +68,9 @@
    ],
    "exports": [
     "AIR",
+    "Come",
     "Form",
+    "NAME",
     "Shell"
    ],
    "shared": true
@@ -98,13 +100,15 @@
     "theme"
    ],
    "packages": [
+    "react-native-gesture-handler",
     "react-native-reanimated",
     "react-native-worklets"
    ],
    "exports": [
     "Around",
     "Popup",
-    "Rows"
+    "Rows",
+    "Trigger"
    ],
    "shared": true
   },
@@ -143,9 +147,20 @@
    "id": "layer",
    "name": "layer",
    "file": "layer.tsx",
-   "needs": [],
-   "packages": [],
-   "exports": [],
+   "needs": [
+    "popup",
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "FADE",
+    "LEAVE",
+    "Shell",
+    "Turn"
+   ],
    "shared": true
   },
   {
@@ -316,6 +331,61 @@
    "pro": true
   },
   {
+   "id": "glance",
+   "name": "glance",
+   "file": "glance.ts",
+   "needs": [],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [],
+   "shared": true
+  },
+  {
+   "id": "stay",
+   "name": "stay",
+   "file": "stay.ts",
+   "needs": [],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [],
+   "shared": true,
+   "pro": true
+  },
+  {
+   "id": "tally",
+   "name": "tally",
+   "file": "tally.ts",
+   "needs": [],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [],
+   "shared": true,
+   "pro": true
+  },
+  {
+   "id": "tray",
+   "name": "Tray",
+   "file": "Tray.tsx",
+   "needs": [
+    "sheet"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "Tray"
+   ],
+   "shared": true,
+   "pro": true
+  },
+  {
    "id": "combobox",
    "name": "Combobox",
    "file": "Combobox.tsx",
@@ -380,10 +450,12 @@
    "packages": [
     "react-native-gesture-handler",
     "react-native-reanimated",
+    "react-native-svg",
     "react-native-worklets"
    ],
    "exports": [
-    "Drawer"
+    "Drawer",
+    "DrawerSign"
    ]
   },
   {
@@ -392,6 +464,7 @@
    "file": "Dialog.tsx",
    "needs": [
     "button",
+    "layer",
     "popup",
     "theme"
    ],
@@ -438,11 +511,13 @@
    "name": "Popover",
    "file": "Popover.tsx",
    "needs": [
-    "button",
     "popup",
     "theme"
    ],
-   "packages": [],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
    "exports": [
     "Popover"
    ]
@@ -452,12 +527,12 @@
    "name": "DropdownMenu",
    "file": "DropdownMenu.tsx",
    "needs": [
-    "button",
     "parts",
     "popup",
     "theme"
    ],
    "packages": [
+    "react-native-gesture-handler",
     "react-native-reanimated",
     "react-native-worklets"
    ],
@@ -516,6 +591,7 @@
    "name": "Spinner",
    "file": "Spinner.tsx",
    "needs": [
+    "glance",
     "parts",
     "theme",
     "wait"
@@ -533,6 +609,7 @@
    "name": "ProgressBar",
    "file": "ProgressBar.tsx",
    "needs": [
+    "glance",
     "parts",
     "theme"
    ],
@@ -557,7 +634,8 @@
     "react-native-worklets"
    ],
    "exports": [
-    "Banner"
+    "Banner",
+    "BannerSign"
    ]
   },
   {
@@ -568,6 +646,8 @@
     "button",
     "menu",
     "parts",
+    "skeleton",
+    "stay",
     "theme"
    ],
    "packages": [
@@ -585,6 +665,7 @@
    "name": "CardStack",
    "file": "CardStack.tsx",
    "needs": [
+    "glance",
     "theme"
    ],
    "packages": [
@@ -602,6 +683,7 @@
    "name": "CoverCard",
    "file": "CoverCard.tsx",
    "needs": [
+    "glance",
     "theme"
    ],
    "packages": [
@@ -620,12 +702,15 @@
    "file": "SearchField.tsx",
    "needs": [
     "field",
+    "fielderror",
+    "glance",
     "parts",
     "textfield",
     "theme"
    ],
    "packages": [
     "react-native-reanimated",
+    "react-native-svg",
     "react-native-worklets"
    ],
    "exports": [
@@ -672,11 +757,12 @@
    "file": "CardField.tsx",
    "needs": [
     "field",
-    "parts",
+    "fielderror",
     "theme"
    ],
    "packages": [
     "react-native-reanimated",
+    "react-native-svg",
     "react-native-worklets"
    ],
    "exports": [
@@ -690,6 +776,7 @@
    "file": "TagField.tsx",
    "needs": [
     "field",
+    "fielderror",
     "parts",
     "theme"
    ],
@@ -723,12 +810,11 @@
    "file": "TextArea.tsx",
    "needs": [
     "count",
-    "field"
+    "field",
+    "fielderror",
+    "theme"
    ],
-   "packages": [
-    "react-native-reanimated",
-    "react-native-worklets"
-   ],
+   "packages": [],
    "exports": [
     "TextArea"
    ]
@@ -746,7 +832,9 @@
     "react-native-worklets"
    ],
    "exports": [
-    "FieldError"
+    "FieldError",
+    "Room",
+    "TurnText"
    ]
   },
   {
@@ -754,10 +842,13 @@
    "name": "CharacterCount",
    "file": "CharacterCount.tsx",
    "needs": [
+    "fielderror",
     "theme"
    ],
    "packages": [
-    "react-native-svg"
+    "react-native-reanimated",
+    "react-native-svg",
+    "react-native-worklets"
    ],
    "exports": [
     "CharacterCount"
@@ -769,11 +860,15 @@
    "file": "PasswordField.tsx",
    "needs": [
     "field",
-    "parts",
+    "fielderror",
     "textfield",
     "theme"
    ],
-   "packages": [],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-svg",
+    "react-native-worklets"
+   ],
    "exports": [
     "PasswordField"
    ]
@@ -784,11 +879,12 @@
    "file": "StrengthMeter.tsx",
    "needs": [
     "field",
-    "parts",
+    "fielderror",
     "theme"
    ],
    "packages": [
     "react-native-reanimated",
+    "react-native-svg",
     "react-native-worklets"
    ],
    "exports": [
@@ -818,6 +914,7 @@
    "name": "Button",
    "file": "Button.tsx",
    "needs": [
+    "glance",
     "parts",
     "theme"
    ],
@@ -1020,7 +1117,8 @@
     "react-native-worklets"
    ],
    "exports": [
-    "ChipGroup"
+    "ChipGroup",
+    "Line"
    ],
    "pro": true
   },
@@ -1235,6 +1333,7 @@
    "name": "ReorderList",
    "file": "ReorderList.tsx",
    "needs": [
+    "glance",
     "parts",
     "theme"
    ],
@@ -1272,6 +1371,8 @@
    "name": "SwipeRow",
    "file": "SwipeRow.tsx",
    "needs": [
+    "glance",
+    "parts",
     "theme"
    ],
    "packages": [
@@ -1309,6 +1410,7 @@
    "needs": [
     "field",
     "fielderror",
+    "glance",
     "theme"
    ],
    "packages": [
@@ -1342,6 +1444,7 @@
    "name": "Toasts",
    "file": "Toasts.tsx",
    "needs": [
+    "layer",
     "theme"
    ],
    "packages": [
@@ -1359,6 +1462,7 @@
    "name": "PinList",
    "file": "PinList.tsx",
    "needs": [
+    "glance",
     "theme"
    ],
    "packages": [
@@ -1376,6 +1480,7 @@
    "name": "StatusPill",
    "file": "StatusPill.tsx",
    "needs": [
+    "glance",
     "parts",
     "theme"
    ],
@@ -1394,6 +1499,7 @@
    "name": "Steps",
    "file": "Steps.tsx",
    "needs": [
+    "glance",
     "parts",
     "theme"
    ],
@@ -1411,6 +1517,7 @@
    "name": "NudgeButton",
    "file": "NudgeButton.tsx",
    "needs": [
+    "glance",
     "parts",
     "theme"
    ],
@@ -1444,6 +1551,7 @@
    "name": "Skeleton",
    "file": "Skeleton.tsx",
    "needs": [
+    "glance",
     "theme"
    ],
    "packages": [
@@ -1462,6 +1570,7 @@
    "needs": [
     "chart",
     "charttip",
+    "glance",
     "parts",
     "theme"
    ],
@@ -1475,6 +1584,7 @@
     "Average",
     "ChartHead",
     "ChartTag",
+    "ChartTray",
     "Compare",
     "Depth",
     "Events",
@@ -1489,6 +1599,7 @@
     "TimeAxis",
     "TimeChoice",
     "TouchTip",
+    "TrayRow",
     "Volume"
    ],
    "pro": true
@@ -1520,6 +1631,7 @@
    "needs": [
     "avatar",
     "chart",
+    "livechart",
     "parts",
     "theme",
     "tradelines"
@@ -1594,6 +1706,7 @@
    "file": "OrderBook.tsx",
    "needs": [
     "chart",
+    "glance",
     "parts",
     "theme"
    ],
@@ -1613,6 +1726,7 @@
    "file": "DepthChart.tsx",
    "needs": [
     "chart",
+    "glance",
     "orderbook",
     "theme"
    ],
@@ -1676,6 +1790,7 @@
    "file": "OptionChain.tsx",
    "needs": [
     "button",
+    "chips",
     "figures",
     "iconbutton",
     "options",
@@ -1751,12 +1866,14 @@
    "file": "SmartTable.tsx",
    "needs": [
     "columns",
+    "glance",
     "parts",
     "popup",
-    "sheet",
+    "stay",
     "tablecells",
     "tabledata",
     "theme",
+    "tray",
     "wait"
    ],
    "packages": [
@@ -1782,7 +1899,9 @@
     "seek",
     "sheet",
     "tabledata",
-    "theme"
+    "tally",
+    "theme",
+    "tray"
    ],
    "packages": [
     "react-native-gesture-handler",
@@ -1805,6 +1924,7 @@
     "popup",
     "seek",
     "tabledata",
+    "tally",
     "theme"
    ],
    "packages": [

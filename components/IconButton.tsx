@@ -2,14 +2,14 @@ import React, { useEffect } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { SwapSign } from './parts';
-import { buttonLook, ground, Press, useTheme } from './theme';
+import { buttonLook, ground, Press, tallOf, useTheme } from './theme';
 
 type Props = { icon: string; /** Nobody sees it, everybody who listens hears it. */ label: string; onPress: () => void; kind?: 'plain' | 'quiet' | 'line' | 'main'; count?: number; small?: boolean; disabled?: boolean };
 
 export function IconButton({ icon, label, onPress, kind = 'quiet', count = 0, small, disabled }: Props) {
   const t = useTheme();
   const main = buttonLook(t);
-  const size = small ? 36 : 48;
+  const size = tallOf(t, small ? 36 : 48);
   const pop = useSharedValue(1);
   const seen = useSharedValue(count > 0 ? 1 : 0);
   const last = React.useRef(count);

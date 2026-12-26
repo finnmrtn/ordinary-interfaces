@@ -1,9 +1,11 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { Modal, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Animated, { useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { Button } from './Button';
-import { Around, corner, floats, useLeave } from './popup';
-import { useTheme } from './theme';
+import { FADE, LEAVE, pressed, Shell, Turn, useLift, useOpened, useOrigin, useTurn } from './layer';
+import { Around, corner } from './popup';
+import { roomOf, roomy, useTheme, webKeys } from './theme';
 
 export type DialogAction = { label: string; onPress: () => void; kind?: 'main' | 'quiet' | 'danger'; busy?: boolean; busyLabel?: string; disabled?: boolean; /** Has the focus when it opens. */ first?: boolean };
 type Props = {
@@ -11,7 +13,7 @@ type Props = {
   /** Escape, a press outside, Android's back. */
   onClose: () => void;
   title: string;
-  /** A text is set for you. Long content scrolls, the title and the buttons stay. */
+  /** A text is set for you. Long content scrolls, the title and the buttons stay. Give it a `key` and change it, and the next step comes in. */
   children?: React.ReactNode;
   /** At most two or three. The one people came for goes last. */
   actions?: DialogAction[];
@@ -21,111 +23,172 @@ type Props = {
   /** Has to be answered. A press outside does nothing. */
   must?: boolean;
   role?: 'dialog' | 'alertdialog';
+  /** The button it grows out of, or a view around it. A browser finds the one that was pressed by itself. */
+  from?: React.RefObject<any>;
+  /** Stays in the view it stands in, as its last child, and leaves the rest of the screen alone. */
+  inside?: boolean;
 };
 const web = Platform.OS === 'web';
-const NONE = { head: -1, body: -1, foot: -1 };
-// Where the last press was. The dialog comes from that side.
-let spot: { x: number; y: number } | null = null;
-if (web && typeof document !== 'undefined') document.addEventListener('pointerdown', (e) => { spot = { x: e.clientX, y: e.clientY }; }, true);
+const NONE = { head: -1, body: -1, foot: -1, wide: -1 };
 
-/** A question over the screen. Focus goes in, stays in and comes back to where it was. */
-export function Dialog({ open, onClose, title, children, actions = [], place = 'middle', width = 400, must, role = 'dialog' }: Props) {
-  const t = useTheme();
+/** A question over the screen. It grows out of the button that asked for it, and goes back into it. */
+export function Dialog({ open, onClose, title, children, actions = [], place = 'middle', width = 400, must, role = 'dialog', from, inside }: Props) {
+  const t = useTheme(), still = useReducedMotion();
+  const s = styles(t);
   const win = useWindowDimensions();
   const id = useId().replace(/:/g, '');
-  const { there, p } = useLeave(open);
-  const panel = useRef<any>(null), foot = useRef<any>(null);
-  const [from, setFrom] = useState({ x: 0, y: 0 });
+  const stage = useRef<any>(null), panel = useRef<any>(null), foot = useRef<any>(null), before = useRef<any>(null);
+  const [there, setThere] = useState(open);
+  if (open && !there) { if (web) before.current = document.activeElement; setThere(true); }
+  // Open from the start: it is simply there, and takes the focus from nobody.
+  const born = useRef(open);
+  const [own, setOwn] = useState({ w: 0, h: 0 }), room = inside ? own : { w: win.width, h: win.height };
+  const lift = useLift(stage, open);
+  useOpened(open);
   // How tall its parts are: the title, what is in between, the buttons.
   const [part, setPart] = useState(NONE);
   const [y, setY] = useState(0);
-  useEffect(() => { if (open) setFrom(spot ? { x: (spot.x - win.width / 2) * 0.08, y: (spot.y - win.height / 2) * 0.08 } : { x: 0, y: 24 }); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const low = place === 'bottom', edge = inside || low ? 12 : 24, wide = Math.min(width, room.w - 24);
+  const free = room.h - lift, most = free - edge * 2, has = !!children && typeof children !== 'boolean';
+  // What was measured before the room had its width does not count.
+  const known = room.h > 0 && Math.abs(part.wide - wide) < 1 && part.head >= 0 && (!has || part.body >= 0) && (!actions.length || part.foot >= 0);
+  const full = part.head + (has ? part.body : 0) + (actions.length ? part.foot : 0), tall = Math.min(full, most), more = full > most + 1;
+  // In the middle it stands on the line where it came to rest first. The next step grows upwards from there, so the buttons stay under the thumb.
+  const stood = useRef({ free: 0, tall: 0 });
+  if (known && stood.current.free !== free) stood.current = { free, tall };
+  const line = low ? free - edge : Math.min(free - edge, Math.max((free + stood.current.tall) / 2, tall + edge));
+
+  const p = useSharedValue(open ? 1 : 0), h = useSharedValue(0), base = useSharedValue(0);
+  const origin = useOrigin(stage, from), { take, again, hide, drop } = origin;
+  const [calm, setCalm] = useState({ x: 0, y: 24 });
+  const rest = useDerivedValue(() => ({ x: (room.w - wide) / 2, y: base.value - h.value, w: wide, h: h.value }));
+  useLayoutEffect(() => {
+    if (!there || !known) return;
+    const set = (v: typeof h, n: number) => { v.value = h.value && !still ? withSpring(n, t.spring) : n; };
+    set(base, line);
+    set(h, tall);
+  }, [there, known, tall, line, h, base, still, t.spring]);
+
+  useLayoutEffect(() => {
+    if (!there || !known) return;
+    const gone = () => { drop(); setThere(false); setPart(NONE); setY(0); h.value = 0; stood.current = { free: 0, tall: 0 }; born.current = false; };
+    if (open) {
+      if (born.current) return;
+      const go = () => { p.value = still ? withTiming(1, FADE) : withSpring(1, t.spring); requestAnimationFrame(() => requestAnimationFrame(hide)); };
+      if (still || p.value > 0.01) return go();
+      const at = pressed();
+      setCalm(low ? { x: 0, y: 60 } : at ? { x: (at.x - win.width / 2) * 0.08, y: (at.y - win.height / 2) * 0.08 } : { x: 0, y: 24 });
+      take(go, (room.w - wide) / 2, line, foot);
+    } else {
+      born.current = false;
+      const back = () => { p.value = still ? withTiming(0, FADE, (end) => { if (end) scheduleOnRN(gone); }) : withSpring(0, LEAVE, (end) => { if (end) scheduleOnRN(gone); }); };
+      if (still) back(); else again(back);
+    }
+  }, [open, there, known]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (!there || !web) return;
+    if (!there || !web || born.current) return;
     const lead = actions.findIndex((a) => a.first);
     const el = panel.current as HTMLElement | null;
     const go = lead >= 0 ? foot.current?.querySelectorAll('[role=button],button')[lead] : el?.querySelector('input,textarea') ?? el;
     go?.focus({ preventScroll: true });
+    if (inside) return;
     // The page behind stays where it is, and does not get wider when its scroll bar goes.
     const { style, clientWidth } = document.documentElement, old = [style.overflow, style.paddingRight];
     style.paddingRight = `${window.innerWidth - clientWidth}px`;
     style.overflow = 'hidden';
     return () => { [style.overflow, style.paddingRight] = old; };
   }, [there]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Whoever had the focus gets it back, unless it already went somewhere else.
+  useEffect(() => {
+    if (!web || !there) return;
+    return () => { const on = document.activeElement; if (!on || on === document.body) before.current?.focus?.({ preventScroll: true }); };
+  }, [there]);
+  // On its way out it is in nobody's way: the page behind can be pressed at once, also the button it came from.
+  useLayoutEffect(() => {
+    if (!web || !there) return;
+    if (!inside) { for (let e = stage.current as HTMLElement | null; e && e !== document.body; e = e.parentElement) e.style.pointerEvents = open ? '' : 'none'; return; }
+    if (!open) return;
+    const root = stage.current as HTMLElement, rest = Array.from(root.parentElement?.children ?? []).filter((x) => x !== root && !x.hasAttribute('inert'));
+    rest.forEach((x) => x.setAttribute('inert', ''));
+    return () => rest.forEach((x) => x.removeAttribute('inert'));
+  }, [there, open, inside]);
 
-  const shade = useAnimatedStyle(() => ({ opacity: Math.min(1, p.value) * 0.42 }));
-  const low = place === 'bottom';
-  const box = useAnimatedStyle(() => ({ opacity: Math.min(1, p.value * 1.6), transform: [{ translateX: low ? 0 : from.x * (1 - p.value) }, { translateY: low ? 60 * (1 - p.value) : from.y * (1 - p.value) }, { scale: low ? 1 : 0.95 + p.value * 0.05 }] }));
-
-  // It is as tall as what it holds and grows or shrinks with it. The buttons ride on its lower edge.
-  const most = win.height - (low ? 24 : 48), has = !!children && typeof children !== 'boolean';
-  const known = part.head >= 0 && (!has || part.body >= 0) && (!actions.length || part.foot >= 0);
-  const full = part.head + (has ? part.body : 0) + (actions.length ? part.foot : 0), tall = Math.min(full, most), more = full > most + 1;
-  const h = useSharedValue(0);
-  useEffect(() => { if (!there) { h.value = 0; setPart(NONE); setY(0); } }, [there, h]);
-  useEffect(() => { if (there && known) h.value = h.value ? withSpring(tall, t.spring) : tall; }, [there, known, tall, h, t.spring]);
-  const grow = useAnimatedStyle(() => ({ height: h.value || undefined }));
-  const size = (k: keyof typeof part) => (n: number) => setPart((o) => (Math.abs(o[k] - n) < 0.5 ? o : { ...o, [k]: n }));
-  const line = (at: 'top' | 'bottom', on: boolean) => <View aria-hidden style={[s.line, { [at]: 0, backgroundColor: `${t.text}14`, opacity: on ? 1 : 0 }]} />;
+  const shade = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, p.value)) * 0.42 }));
+  const size = (k: 'head' | 'body' | 'foot') => (n: number, w?: number) => setPart((o) => (Math.abs(o[k] - n) < 0.5 && (w === undefined || Math.abs(o.wide - w) < 0.5) ? o : { ...o, [k]: n, wide: w ?? o.wide }));
+  const hair = (at: 'top' | 'bottom', on: boolean) => <View aria-hidden style={[s.line, { [at]: 0, backgroundColor: `${t.text}14`, opacity: on ? 1 : 0 }]} />;
+  const names = useTurn(title, title), steps = useTurn(children, React.isValidElement(children) ? children.key : null);
   // Two short words fit next to each other. Longer ones go on top of each other, the main one first.
-  const pile = actions.length > 2 || (actions.length > 1 && actions.some((a) => a.label.length > 15));
+  const half = wide < 340 ? 11 : 15, pile = actions.length > 2 || (actions.length > 1 && actions.some((a) => a.label.length > half));
   if (!there) return null;
-  return (
-    <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={() => { if (!must) onClose(); }}>
+
+  const layer = (
+    <View ref={stage} style={StyleSheet.absoluteFill} pointerEvents={open ? 'auto' : 'none'} onLayout={inside ? (e) => { const { width: w, height } = e.nativeEvent.layout; setOwn((o) => (o.w === w && o.h === height ? o : { w, h: height })); } : undefined} {...(inside ? webKeys({ Escape: () => { if (!must) onClose(); } }, false) : {})}>
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#111113' }, shade]} />
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[s.stage, { justifyContent: low ? 'flex-end' : 'center' }]}>
-        <Around onPress={must ? undefined : onClose} />
-        <Animated.View
-          ref={panel}
-          role={role as never}
-          aria-modal
-          aria-labelledby={`${id}-t`}
-          accessibilityViewIsModal
-          onAccessibilityEscape={onClose}
-          {...(web ? ({ tabIndex: -1 } as object) : {})}
-          style={[s.panel, floats(t), { width: Math.min(width, win.width - 24), maxHeight: most, borderRadius: corner(t, 14), pointerEvents: open ? 'auto' : 'none' }, box, grow]}
-        >
-          <View style={s.fix} onLayout={(e) => size('head')(e.nativeEvent.layout.height)}>
-            <Text nativeID={`${id}-t`} accessibilityRole="header" maxFontSizeMultiplier={1.4} style={[s.title, { color: t.text, fontFamily: t.font }]}>{title}</Text>
+      <Around onPress={must ? undefined : onClose} />
+      <Shell
+        ref={panel}
+        origin={origin}
+        p={p}
+        rest={rest}
+        round={corner(t, 14)}
+        calm={calm}
+        still={still}
+        role={role as never}
+        aria-modal={inside ? undefined : true}
+        aria-labelledby={`${id}-t`}
+        accessibilityViewIsModal
+        onAccessibilityEscape={onClose}
+        {...(web ? ({ tabIndex: -1 } as object) : {})}
+      >
+        {/* Inside a page it is no heading of that page. The panel is named after it all the same. */}
+        <View style={s.fix} onLayout={(e) => size('head')(e.nativeEvent.layout.height, e.nativeEvent.layout.width)}>
+          {names.all.map((x) => <Turn key={x.n} out={x.out} first={!x.n} back={steps.back} style={x.out ? s.out : undefined}><Text nativeID={x.out ? undefined : `${id}-t`} accessibilityRole={inside ? undefined : 'header'} maxFontSizeMultiplier={1.4} style={[s.title, { color: t.text, fontFamily: t.font }]}>{x.node}</Text></Turn>)}
+        </View>
+        {has && (
+          <View style={s.body}>
+            {steps.all.map((x) => (
+              <Turn key={x.n} out={x.out} first={!x.n} back={steps.back} style={x.out ? s.out : s.step}>
+                <ScrollView
+                  style={{ flexGrow: 0, flexShrink: 1 }}
+                  contentContainerStyle={{ paddingHorizontal: roomOf(t, 24), paddingTop: 1, paddingBottom: roomOf(t, actions.length ? 1 : 24) }}
+                  scrollEnabled={more}
+                  bounces={false}
+                  keyboardShouldPersistTaps="handled"
+                  scrollEventThrottle={32}
+                  onScroll={x.out ? undefined : (e) => setY(e.nativeEvent.contentOffset.y)}
+                  onContentSizeChange={x.out ? undefined : (_, all) => size('body')(all)}
+                  {...(web && more ? ({ tabIndex: 0, role: 'group', 'aria-label': title } as object) : {})}
+                >
+                  {typeof x.node === 'string' ? <Text maxFontSizeMultiplier={1.4} style={[s.text, { color: t.quiet, fontFamily: t.font }]}>{x.node}</Text> : x.node}
+                </ScrollView>
+              </Turn>
+            ))}
+            {hair('top', more && y > 1)}
+            {hair('bottom', more && y < full - most - 1)}
           </View>
-          {has && (
-            <View style={s.body}>
-              <ScrollView
-                style={{ flexGrow: 0, flexShrink: 1 }}
-                contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 1, paddingBottom: actions.length ? 1 : 24 }}
-                scrollEnabled={more}
-                bounces={false}
-                keyboardShouldPersistTaps="handled"
-                scrollEventThrottle={32}
-                onScroll={(e) => setY(e.nativeEvent.contentOffset.y)}
-                onContentSizeChange={(_, all) => size('body')(all)}
-                {...(web && more ? ({ tabIndex: 0, role: 'group', 'aria-label': title } as object) : {})}
-              >
-                {typeof children === 'string' ? <Text maxFontSizeMultiplier={1.4} style={[s.text, { color: t.quiet, fontFamily: t.font }]}>{children}</Text> : children}
-              </ScrollView>
-              {line('top', more && y > 1)}
-              {line('bottom', more && y < full - most - 1)}
-            </View>
-          )}
-          {!!actions.length && (
-            <View ref={foot} onLayout={(e) => size('foot')(e.nativeEvent.layout.height)} style={[s.fix, s.foot, { flexDirection: pile ? 'column-reverse' : 'row' }]}>
-              {actions.map(({ first, kind, ...a }, i) => <View key={i} style={pile ? undefined : { flex: 1 }}><Button {...a} kind={kind ?? (i === actions.length - 1 ? 'main' : 'quiet')} /></View>)}
-            </View>
-          )}
-        </Animated.View>
-      </KeyboardAvoidingView>
-    </Modal>
+        )}
+        {!!actions.length && (
+          <View ref={foot} onLayout={(e) => size('foot')(e.nativeEvent.layout.height)} style={[s.fix, s.foot, { flexDirection: pile ? 'column-reverse' : 'row' }]}>
+            {/* From one step to the next a button keeps its place. Only its words roll on. */}
+            {actions.map(({ first, kind, ...a }, i) => <View key={i} style={pile ? undefined : { flex: 1 }}><Button {...a} busyLabel={a.busyLabel ?? (a.busy || a.label.length > half ? undefined : a.label)} kind={kind ?? (i === actions.length - 1 ? 'main' : 'quiet')} /></View>)}
+          </View>
+        )}
+      </Shell>
+    </View>
   );
+  if (inside) return layer;
+  return <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={() => { if (!must) onClose(); }}>{layer}</Modal>;
 }
 
-const s = StyleSheet.create({
-  stage: { flex: 1, alignItems: 'center', padding: 12 },
-  panel: { overflow: 'hidden', outlineWidth: 0 },
+const styles = roomy((r) => ({
   fix: { flexShrink: 0 },
   body: { flexShrink: 1, minHeight: 0 },
+  step: { flexShrink: 1, minHeight: 0 },
+  out: { position: 'absolute', left: 0, right: 0, top: 0 },
   line: { position: 'absolute', left: 0, right: 0, height: 1, pointerEvents: 'none' },
-  title: { fontSize: 20, lineHeight: 26, fontWeight: '600', letterSpacing: -0.3, paddingHorizontal: 24, paddingTop: 22, paddingBottom: 8 },
+  title: { fontSize: 20, lineHeight: 26, fontWeight: '600', letterSpacing: -0.3, paddingHorizontal: r(24), paddingTop: r(22), paddingBottom: r(8) },
   text: { fontSize: 16, lineHeight: 23 },
-  foot: { gap: 8, padding: 14, paddingTop: 20, marginTop: 'auto' },
-});
+  foot: { gap: r(8), padding: r(14), paddingTop: r(20), marginTop: 'auto' },
+}));

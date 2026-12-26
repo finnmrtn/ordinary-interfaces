@@ -22,7 +22,7 @@ struct OrdinaryStepper: View {
                 .minimumScaleFactor(0.6)
                 .foregroundStyle(style.text)
                 .contentTransition(reduceMotion ? .identity : .numericText(value: Double(value)))
-                .frame(minWidth: 72, maxWidth: .infinity)
+                .frame(minWidth: style.room(72), maxWidth: .infinity)
                 .offset(x: push)
             button(by: 1)
         }
@@ -55,7 +55,7 @@ struct OrdinaryStepper: View {
                 }
             }
             .foregroundStyle(style.text)
-            .frame(width: 48, height: 48)
+            .frame(width: style.tall(48), height: style.tall(48))
             .background(style.surface, in: RoundedRectangle(cornerRadius: max(4, style.radius - 4), style: .continuous))
             .opacity(isOff ? 0.45 : 1)
         }

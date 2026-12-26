@@ -48,7 +48,7 @@ struct OrdinarySegmented: View {
             .contentShape(Rectangle())
             .gesture(drag(cell: cell))
         }
-        .frame(height: 48)
+        .frame(height: style.tall(48))
         .background(style.muted, in: RoundedRectangle(cornerRadius: style.radius, style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label)

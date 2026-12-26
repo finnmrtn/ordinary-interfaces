@@ -9,6 +9,8 @@ struct OrdinaryStyle {
     var text = Color(hex: 0x232322)
     var quiet = Color(hex: 0x66666D)
     var radius: CGFloat = 18
+    /// Room inside things and between them. 1 is regular, 0.75 is tight, 1.25 is airy.
+    var space: CGFloat = 1
     var letters = Font.Design.default
     /// Line weight of every sign.
     var stroke: CGFloat = 1.75
@@ -18,6 +20,11 @@ struct OrdinaryStyle {
     var spring = Animation.spring(response: 0.42, dampingFraction: 0.86)
     /// For things that land after you let go. Livelier.
     var bounce = Animation.spring(response: 0.52, dampingFraction: 0.58)
+
+    /// Padding and gaps, at the pace of `space`.
+    func room(_ points: CGFloat) -> CGFloat { (points * space).rounded() }
+    /// Heights of things you press. Half the pace, and never too low for a finger.
+    func tall(_ points: CGFloat) -> CGFloat { max(min(points, 44), (points * (1 + (space - 1) / 2)).rounded()) }
 }
 
 /// One straight line of a sign, with the ends the style asks for.

@@ -1,8 +1,8 @@
 import React, { useEffect, useRef } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { countText, type Count } from './route';
-import { ground, onColor, seen as readable, useTheme } from './theme';
+import { ground, onColor, roomOf, roomy, seen as readable, useTheme } from './theme';
 
 type Tone = 'quiet' | 'main' | 'good' | 'wait' | 'bad';
 type Props = {
@@ -25,6 +25,7 @@ type Props = {
 /** A word or a number on something. A new number gives a small hop, and it cuts itself free from what is behind it. */
 export function Badge({ text, tone = 'quiet', small, count = 0, says = 'new', round, on, children }: Props) {
   const t = useTheme();
+  const s = styles(t);
   const there = count === true || count > 0;
   const seen = useSharedValue(there ? 1 : 0), pop = useSharedValue(1);
   const last = useRef(count), shown = useRef(count);
@@ -37,7 +38,7 @@ export function Badge({ text, tone = 'quiet', small, count = 0, says = 'new', ro
   const look = useAnimatedStyle(() => ({ opacity: Math.min(1, seen.value * 2), transform: [{ scale: (0.5 + seen.value * 0.5) * pop.value }] }));
   if (!children) {
     const dot = { quiet: '', main: '', good: t.good, wait: '#f4b000', bad: t.danger }[tone];
-    const main = tone === 'main', bare = !main && t.look === 'plain', side = bare ? 0 : small ? 8 : 11;
+    const main = tone === 'main', bare = !main && t.look === 'plain', side = bare ? 0 : roomOf(t, small ? 8 : 11);
     return (
       <View style={s.hug}><View style={[s.word, { minHeight: small ? 22 : 28, paddingRight: side, paddingLeft: dot && !bare ? side - 1 : side, borderRadius: Math.min(t.radius, 14) }, main ? { backgroundColor: t.accent } : ground(t)]}>
         {!!dot && <View aria-hidden style={{ width: small ? 7 : 8, height: small ? 7 : 8, borderRadius: 4, backgroundColor: dot }} />}
@@ -63,10 +64,10 @@ export function Badge({ text, tone = 'quiet', small, count = 0, says = 'new', ro
   );
 }
 
-const s = StyleSheet.create({
+const styles = roomy((r) => ({
   // As wide as what is in it, and still free to stand in the middle of a row.
   hug: { flexDirection: 'row', alignItems: 'flex-start', maxWidth: '100%' },
-  word: { flexShrink: 1, maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 2 },
+  word: { flexShrink: 1, maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: r(6), paddingVertical: 2 },
   count: { position: 'absolute', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' },
   num: { fontSize: 12.5, lineHeight: 16, fontWeight: '600', fontVariant: ['tabular-nums'] },
-});
+}));

@@ -19,6 +19,15 @@ set:
 - **Signs are stronger.** Fine is 1.6, regular 2.1, bold 2.6 now, and small signs no longer get thin.
 - **Outlines come from the text colour**, so they can be seen at night too, and soft buttons at night pick
   words you can read.
+- **Your style has padding now.** `space` in the theme sets the room inside things and between them: 0.75 is
+  tight, 1 is regular, 1.25 is airy. Buttons, fields, rows, menus and charts follow, and nothing you press
+  gets lower than 44. A style code can end in `-p75` or `-p125`, anything from `-p60` to `-p150`. The Swift
+  components follow too.
+- **Sheets come up from below, at their own width and size.** They no longer grow out of the button, and the
+  page behind them stands still. Popups, menus and dialogs may still grow. The sheet, morph and dialog skills
+  say the same now.
+- **Things that move rest when nobody looks.** Skeletons, spinners and progress bars stop out of view
+  (`glance.ts`), and a word that changes in a button leaves before the next one comes.
 - The registry lists 16 parts for charts, trading and tables. They come with Pro.
 
 ## [3.12.0] / 2026-12-26

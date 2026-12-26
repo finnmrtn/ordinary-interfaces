@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
 import { View } from 'react-native';
 import { Checkbox } from './Checkbox';
-import { ground, useTheme, type Look } from './theme';
+import { ground, roomOf, useTheme, type Look } from './theme';
 
 type Item = { id: string; label: string; note?: string; disabled?: boolean };
 type Props = { label: string; items: Item[]; value: string[]; onChange: (ids: string[]) => void; /** The line on top that ticks them all. */ all?: string; /** The boxes after the words. */ end?: boolean; /** One ground under all of them. They stand free without it. */ look?: Look };
@@ -16,9 +16,9 @@ export function CheckboxGroup({ label, items, value, onChange, all, end, look = 
   const keep = value.filter((id) => !free.includes(id));
   const block = look !== 'plain';
   return (
-    <View role="group" accessibilityLabel={label} style={block && [ground({ ...t, look }), { borderRadius: t.radius, paddingVertical: 6, paddingHorizontal: Math.max(16, Math.min(Math.round(t.radius * 0.72), 22)) }]}>
+    <View role="group" accessibilityLabel={label} style={block && [ground({ ...t, look }), { borderRadius: t.radius, paddingVertical: roomOf(t, 6), paddingHorizontal: roomOf(t, Math.max(16, Math.min(Math.round(t.radius * 0.72), 22))) }]}>
       {!!all && (
-        <View style={{ paddingBottom: 6, marginBottom: 6, borderBottomWidth: 1, borderBottomColor: `${t.text}14` }}>
+        <View style={{ paddingBottom: roomOf(t, 6), marginBottom: roomOf(t, 6), borderBottomWidth: 1, borderBottomColor: `${t.text}14` }}>
           <Checkbox
             label={all}
             end={end}

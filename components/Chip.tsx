@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { interpolateColor, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { Drawn, Sign, SIGNS } from './parts';
-import { ground, Press, resting, tick, useTheme, webKeys, type Look } from './theme';
+import { ground, Press, resting, roomOf, tick, useTheme, webKeys, type Look } from './theme';
 
 type Props = { label: string; selected?: boolean; onPress?: () => void; /** Adds a small cross. Called once the chip is gone. */ onRemove?: () => void; icon?: string; /** Show a tick while chosen. The chip gets wider for it. */ mark?: boolean; /** How many there are behind it. */ count?: number; small?: boolean; /** Its ground. Without it, the one from your theme. */ look?: Look; role?: 'button' | 'radio' | 'checkbox'; disabled?: boolean };
 /** The room between two chips. One that goes takes it along. */
@@ -64,8 +64,8 @@ export function Chip({ label, selected = false, onPress, onRemove, icon, mark = 
       {count !== undefined && <Animated.Text maxFontSizeMultiplier={1.4} style={[s.count, { fontFamily: t.font }, more]}>{count}</Animated.Text>}
     </>
   );
-  const high = small ? 32 : 38, radius = Math.min(t.radius, 20), reach = (44 - high) / 2;
-  const side = plain || small ? 12 : 15;
+  const high = roomOf(t, small ? 32 : 38), radius = Math.min(t.radius, 20), reach = (44 - high) / 2;
+  const side = roomOf(t, plain || small ? 12 : 15);
   const inside = [s.inside, { height: high, paddingLeft: icon && !plain ? side - 3 : plain && !onPress ? 0 : side, paddingRight: onRemove ? 0 : side }];
   return (
     <Animated.View onLayout={(e) => !leaving && setWide(e.nativeEvent.layout.width)} style={[s.chip, { height: high, borderRadius: radius, opacity: disabled ? (plain ? 0.66 : 0.8) : 1 }, !selected && ground(t), leaving && { overflow: 'hidden' }, face, fold]}>

@@ -4,19 +4,21 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { Sign } from './parts';
-import { ground, light, Press, tick, useTheme, webKeys, type Look } from './theme';
+import { ground, light, Press, roomOf, tallOf, tick, useTheme, webKeys, type Look, type Theme } from './theme';
 
 type Props = { items: string[]; value: number; onChange: (index: number) => void; label?: string; /** One sign for each item, a path on a 24 grid. */ icons?: string[]; /** Signs only. The words are still read out. */ bare?: boolean; small?: boolean; /** Its ground. Without it, the one from your theme. */ look?: Look; disabled?: boolean };
 const SIDE = 10;
+/** Half the room beside a word. Tight or airy, as your theme says. */
+const sideOf = (t: Theme) => roomOf(t, SIDE);
 
 /** One of a few, all in view. The cells are equal until a word needs more room, then the others give some. */
 export function Segmented({ items, value, onChange, label, icons, bare = false, small = false, look, disabled = false }: Props) {
   const t = useTheme(look);
   const [width, setWidth] = useState(0);
   const [words, setWords] = useState<Record<string, number>>({});
-  const type = small ? 15 : 16, end = items.length - 1;
+  const side = sideOf(t), type = small ? 15 : 16, end = items.length - 1;
   const only = (i: number) => bare && !!icons?.[i];
-  const { cells, tight } = share(width - 8, items.map((x, i) => SIDE * 2 + (icons?.[i] ? (small ? 18 : 20) + (only(i) ? 0 : 6) : 0) + (only(i) ? 0 : words[x] ?? 0)), items.map((x, i) => !only(i) && /\s/.test(x.trim())));
+  const { cells, tight } = share(side * 2, width - 8, items.map((x, i) => side * 2 + (icons?.[i] ? (small ? 18 : 20) + (only(i) ? 0 : 6) : 0) + (only(i) ? 0 : words[x] ?? 0)), items.map((x, i) => !only(i) && /\s/.test(x.trim())));
   const lefts = cells.map((_, i) => cells.slice(0, i).reduce((sum, w) => sum + w, 0));
   const x = useSharedValue(value);
   const from = useSharedValue(0);
@@ -86,7 +88,7 @@ export function Segmented({ items, value, onChange, label, icons, bare = false, 
         accessibilityRole="radiogroup"
         accessibilityLabel={label}
         onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-        style={[s.track, { minHeight: small ? 40 : 48, ...ground(t), borderRadius: t.radius }]}
+        style={[s.track, { minHeight: tallOf(t, small ? 40 : 48), ...ground(t), borderRadius: t.radius }]}
       >
         <Animated.View style={[s.thumb, t.look === 'filled' && !disabled ? s.lifted : undefined, { backgroundColor: face, borderRadius: inner, opacity: disabled ? 0.6 : 1 }, thumb]} />
         {items.map((item, i) => (
@@ -123,11 +125,11 @@ export function Segmented({ items, value, onChange, label, icons, bare = false, 
 }
 
 /** Equal cells while everything fits. Then the long ones take what they need. When even that is too much, those with several words go on two lines. */
-function share(room: number, need: number[], wraps: boolean[]): { cells: number[]; tight: boolean } {
+function share(around: number, room: number, need: number[], wraps: boolean[]): { cells: number[]; tight: boolean } {
   if (room <= 0 || !need.length) return { cells: need.map(() => 0), tight: false };
   const sum = need.reduce((a, b) => a + b, 0);
   if (sum > room) {
-    const least = need.map((w, i) => (wraps[i] ? SIDE * 2 + (w - SIDE * 2) * 0.6 : w)), low = least.reduce((a, b) => a + b, 0);
+    const least = need.map((w, i) => (wraps[i] ? around + (w - around) * 0.6 : w)), low = least.reduce((a, b) => a + b, 0);
     if (low >= room) return { cells: least.map((w) => (w / low) * room), tight: true };
     return { cells: least.map((w, i) => w + ((need[i] - w) / (sum - low)) * (room - low)), tight: true };
   }
@@ -166,7 +168,7 @@ function Label({ x, i, text, icon, bare, small, tight, asleep }: { x: SharedValu
   const sign = useAnimatedStyle(() => ({ opacity: 1 - Math.min(1, Math.abs(x.value - i)) * 0.35 }));
   const size = tight ? 14 : small ? 15 : 16;
   return (
-    <View style={[s.label, asleep && { opacity: 0.78 }]}>
+    <View style={[s.label, { paddingHorizontal: sideOf(t) - 2 }, asleep && { opacity: 0.78 }]}>
       {icon && <Animated.View style={sign}><Sign d={icon} size={small ? 18 : 20} color={on} /></Animated.View>}
       {!bare && <Animated.Text maxFontSizeMultiplier={1.4} numberOfLines={tight ? 2 : 1} style={[s.text, { fontFamily: t.font, fontSize: size, lineHeight: tight ? 17 : 20 }, style]}>{text}</Animated.Text>}
     </View>
@@ -178,7 +180,7 @@ const s = StyleSheet.create({
   thumb: { position: 'absolute', left: 4, top: 4, bottom: 4 },
   lifted: { boxShadow: '0 1px 3px rgba(0,0,0,0.14)' },
   item: { width: '100%', flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 0 },
-  label: { maxWidth: '100%', paddingHorizontal: SIDE - 2, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center' },
+  label: { maxWidth: '100%', flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center' },
   text: { flexShrink: 1, fontWeight: '500', textAlign: 'center' },
   unseen: { position: 'absolute', left: 0, top: 0, width: 1, height: 1, overflow: 'hidden', opacity: 0, pointerEvents: 'none' },
   probe: { position: 'absolute', left: 0, top: 0, width: 2000, flexDirection: 'row' },

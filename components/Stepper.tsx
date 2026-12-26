@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import { Sign, SIGNS } from './parts';
-import { ground, Press, tick, useTheme, webKeys, type Look } from './theme';
+import { ground, Press, tallOf, tick, useTheme, webKeys, type Look } from './theme';
 
 type Props = { value: number; onChange: (value: number) => void; min?: number; max?: number; /** How far one press goes. */ step?: number; small?: boolean; /** Its ground. Without it, the one from your theme. */ look?: Look; label: string };
 
@@ -48,7 +48,7 @@ export function Stepper({ value, onChange, min = 0, max = 99, step = 1, small = 
   const [cell, setCell] = useState(Math.round(size * 0.62));
   const face = { fontSize: size, lineHeight: line, color: t.text, fontFamily: t.font };
   const columns = String(Math.max(Math.abs(min), Math.abs(max))).length;
-  const high = small ? 44 : 52;
+  const high = tallOf(t, small ? 44 : 52);
   return (
     <View style={[s.wrap, { height: high, ...ground(t), borderRadius: t.radius }]}>
       <Button by={-1} off={value <= min} name={`Fewer ${label}`} {...{ move, start, stop, high, look }} />

@@ -10,7 +10,8 @@ Target: `$ARGUMENTS`
 
 **Gate.** The two have to be the same thing. A button that opens an unrelated page does
 not morph, it navigates. Something opened dozens of times a day, or by shortcut, changes
-at once.
+at once. A bottom sheet does not grow out of its button either: it comes up from the edge
+at its own size, and `ordinary-sheet` builds that. A popup, a menu or a card may.
 
 **Start from `examples/morph.html`.** It works without a library. Take its behaviour,
 and use the project's own component library, tokens and words. Its looks are only a

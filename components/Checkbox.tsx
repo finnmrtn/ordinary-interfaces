@@ -2,13 +2,14 @@ import React, { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { Drawn, SIGNS } from './parts';
-import { ground, Press, tick, useTheme, webKeys, type Look } from './theme';
+import { ground, Press, roomOf, roomy, tick, useTheme, webKeys, type Look } from './theme';
 
 type Props = { label: string; note?: string; value: boolean | 'mixed'; onChange: (value: boolean) => void; /** Says what is missing. The box turns red until it is ticked. */ problem?: string; /** Put the box after the words, for lists that line up on the right. */ end?: boolean; /** Give the whole line a ground. It stands free without it. */ look?: Look; disabled?: boolean; /** Milliseconds before it moves, so a list can go one after the other. */ wait?: number };
 
 /** The whole line is the target. The tick is drawn the way you would draw it. */
 export function Checkbox({ label, note, value, onChange, problem, end, look = 'plain', disabled, wait = 0 }: Props) {
   const t = useTheme();
+  const s = styles(t);
   const free = look === 'plain';
   const on = value !== false;
   const p = useSharedValue(on ? 1 : 0);
@@ -29,7 +30,7 @@ export function Checkbox({ label, note, value, onChange, problem, end, look = 'p
   const corner = Math.max(2, Math.min(7, t.radius * 0.4));
   // Out of reach: the colour leaves and the words step back, but they can still be read.
   const words = disabled ? t.quiet : t.text, pen = disabled ? t.quiet : t.onAccent;
-  const side = free ? 8 : Math.max(16, Math.min(Math.round(t.radius * 0.72), 22));
+  const side = roomOf(t, free ? 8 : Math.max(16, Math.min(Math.round(t.radius * 0.72), 22)));
   return (
     <Press radius={free ? Math.min(12, t.radius) : t.radius} accessibilityRole="checkbox" accessibilityLabel={[label, note, wrong && problem].filter(Boolean).join('. ')} aria-invalid={wrong} accessibilityState={{ checked: value, disabled }} aria-checked={value} disabled={disabled} onPress={flip} onPressIn={() => { held.value = withTiming(1, { duration: 80 }); }} onPressOut={() => { held.value = withSpring(0, t.bounce); }} {...webKeys({ ' ': flip }, false)} style={[s.row, !free && s.block, !free && ground({ ...t, look }), { paddingHorizontal: side }, end && { flexDirection: 'row-reverse' }]}>
       <Animated.View style={[s.box, { borderRadius: corner, backgroundColor: disabled ? 'transparent' : t.surface }, box]}>
@@ -48,11 +49,11 @@ export function Checkbox({ label, note, value, onChange, problem, end, look = 'p
 }
 
 const BOX = 22;
-const s = StyleSheet.create({
-  row: { minHeight: 44, paddingVertical: 10, marginHorizontal: -8, flexDirection: 'row', gap: 12 },
-  block: { marginHorizontal: 0, paddingVertical: 14 },
+const styles = roomy((r, h) => ({
+  row: { minHeight: h(44), paddingVertical: r(10), marginHorizontal: -r(8), flexDirection: 'row', gap: r(12) },
+  block: { marginHorizontal: 0, paddingVertical: r(14) },
   // One point down: the middle of the box is the middle of the first line.
   box: { width: BOX, height: BOX, marginTop: 1 },
   label: { fontSize: 16, lineHeight: 24, fontWeight: '500' },
   note: { fontSize: 14, lineHeight: 20 },
-});
+}));

@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { Sign, useRove } from './parts';
-import { ground, Press, tick, useTheme, webKeys, type Look } from './theme';
+import { ground, Press, roomy, tallOf, tick, useTheme, webKeys, type Look } from './theme';
 
 type Item = { id: string; label: string; /** Without it the word is shown. */ icon?: string; disabled?: boolean };
 type Props = { label: string; items: Item[]; value: string[]; onChange: (ids: string[]) => void; /** The words next to the signs. */ words?: boolean; small?: boolean; /** Its ground. Without it, the one from your theme. */ look?: Look };
@@ -11,6 +11,7 @@ const GAP = 4;
 /** Several can be on. Neighbours that are both on grow together into one shape. */
 export function ToggleGroup({ label, items, value, onChange, words, small, look }: Props) {
   const t = useTheme(look);
+  const s = styles(t);
   const rove = useRove(items.length);
   const on = (i: number) => i >= 0 && i < items.length && value.includes(items[i].id);
   return (
@@ -38,7 +39,7 @@ export function ToggleGroup({ label, items, value, onChange, words, small, look 
               onFocus={() => rove.setAt(i)}
               onPress={flip}
               {...webKeys({ ' ': flip, ArrowRight: () => rove.go(i + 1), ArrowLeft: () => rove.go(i - 1), Home: () => rove.go(0), End: () => rove.go(items.length - 1) }, false)}
-              style={[s.press, small && { height: 32 }, words || !it.icon ? (small ? s.tight : s.wide) : { width: small ? 40 : 48 }, on(i) && t.look !== 'plain' && !it.disabled && { outlineColor: t.onAccent }]}
+              style={[s.press, small && { height: tallOf(t, 40) - GAP * 2 }, words || !it.icon ? (small ? s.tight : s.wide) : { width: small ? 40 : 48 }, on(i) && t.look !== 'plain' && !it.disabled && { outlineColor: t.onAccent }]}
             >
               <Lit d={it.icon} word={words || !it.icon ? it.label : undefined} small={small} look={look} on={on(i)} asleep={it.disabled} />
             </Press>
@@ -52,6 +53,7 @@ export function ToggleGroup({ label, items, value, onChange, words, small, look 
 // The ground of one cell. Toward a neighbour that is on it loses its corners and closes the gap.
 function Patch({ on, left, right, look, asleep }: { look?: Look; on: boolean; left: boolean; right: boolean; asleep?: boolean }) {
   const t = useTheme(look);
+  const s = styles(t);
   const r = Math.max(4, t.radius - 4);
   const p = useSharedValue(on ? 1 : 0), l = useSharedValue(on && left ? 1 : 0), e = useSharedValue(on && right ? 1 : 0);
   useEffect(() => {
@@ -69,6 +71,7 @@ function Patch({ on, left, right, look, asleep }: { look?: Look; on: boolean; le
 // Sign and word twice, one over the other, so both change in the same moment.
 function Lit({ d, word, small, look, on, asleep }: { d?: string; word?: string; small?: boolean; look?: Look; on: boolean; asleep?: boolean }) {
   const t = useTheme(look);
+  const s = styles(t);
   const p = useSharedValue(on ? 1 : 0);
   useEffect(() => {
     p.value = withTiming(on ? 1 : 0, { duration: 140 });
@@ -89,12 +92,12 @@ function Lit({ d, word, small, look, on, asleep }: { d?: string; word?: string; 
   );
 }
 
-const s = StyleSheet.create({
+const styles = roomy((r, h) => ({
   bar: { alignSelf: 'flex-start', flexDirection: 'row', gap: GAP, padding: 4, maxWidth: '100%' },
   cell: { flexShrink: 1 },
-  press: { maxWidth: '100%', minWidth: 40, height: 40, gap: 0, alignItems: 'center', justifyContent: 'center' },
-  wide: { paddingHorizontal: 14 },
-  tight: { paddingHorizontal: 9 },
-  both: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  press: { maxWidth: '100%', minWidth: 40, height: h(48) - GAP * 2, gap: 0, alignItems: 'center', justifyContent: 'center' },
+  wide: { paddingHorizontal: r(14) },
+  tight: { paddingHorizontal: r(9) },
+  both: { flexDirection: 'row', alignItems: 'center', gap: r(7) },
   patch: { position: 'absolute', top: 0, bottom: 0 },
-});
+}));

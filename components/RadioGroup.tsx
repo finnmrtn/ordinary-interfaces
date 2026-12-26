@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useRove } from './parts';
-import { ground, Press, tick, useTheme, webKeys, type Look } from './theme';
+import { ground, Press, roomOf, roomy, tick, useTheme, webKeys, type Look } from './theme';
 
 type Item = { id: string; label: string; note?: string; disabled?: boolean };
 type Props = { label: string; items: Item[]; value: string | null; onChange: (id: string) => void; /** The dots after the words. */ end?: boolean; /** One ground under all of them. They stand free without it. */ look?: Look };
@@ -12,6 +12,7 @@ const CORE = 8;
 /** There is only one dot. It travels to what you choose. */
 export function RadioGroup({ label, items, value, onChange, end, look = 'plain' }: Props) {
   const t = useTheme();
+  const s = styles(t);
   const at = items.findIndex((i) => i.id === value);
   const [tops, setTops] = useState<number[]>([]);
   const rove = useRove(items.length);
@@ -56,7 +57,7 @@ export function RadioGroup({ label, items, value, onChange, end, look = 'plain' 
   const block = look !== 'plain', asleep = at >= 0 && !!items[at].disabled;
   const across = (inset: number) => (end ? { right: inset } : { left: inset });
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={block && [ground({ ...t, look }), { borderRadius: t.radius, paddingVertical: 6, paddingHorizontal: Math.max(16, Math.min(Math.round(t.radius * 0.72), 22)) }]}>
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={block && [ground({ ...t, look }), { borderRadius: t.radius, paddingVertical: roomOf(t, 6), paddingHorizontal: roomOf(t, Math.max(16, Math.min(Math.round(t.radius * 0.72), 22))) }]}>
       <View>
         {items.map((it, i) => (
           <View key={it.id} onLayout={(e) => { const top = e.nativeEvent.layout.y + 11; setTops((l) => { if (l[i] === top) return l; const n = [...l]; n[i] = top; return n; }); }}>
@@ -88,11 +89,11 @@ export function RadioGroup({ label, items, value, onChange, end, look = 'plain' 
   );
 }
 
-const s = StyleSheet.create({
-  row: { minHeight: 44, paddingVertical: 10, paddingHorizontal: 8, marginHorizontal: -8, flexDirection: 'row', gap: 12 },
+const styles = roomy((r, h) => ({
+  row: { minHeight: h(44), paddingVertical: r(10), paddingHorizontal: r(8), marginHorizontal: -r(8), flexDirection: 'row', gap: r(12) },
   ring: { width: DOT, height: DOT, marginTop: 1, borderRadius: DOT / 2 },
   blob: { position: 'absolute', top: 0, width: DOT, borderRadius: DOT / 2, pointerEvents: 'none' },
   core: { position: 'absolute', top: 0, width: CORE, height: CORE, borderRadius: CORE / 2, pointerEvents: 'none' },
   label: { fontSize: 16, lineHeight: 24, fontWeight: '500' },
   note: { fontSize: 14, lineHeight: 20 },
-});
+}));

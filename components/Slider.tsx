@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useAnimatedReaction, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import { ground, tick, useTheme, webKeys, type Look } from './theme';
+import { ground, roomOf, roomy, tallOf, tick, useTheme, webKeys, type Look } from './theme';
 
 type Props = { label: string; value: number; onChange: (value: number) => void; min?: number; max?: number; step?: number; format?: (value: number) => string; /** A small dot for every step. Only drawn while there is room for them. */ marks?: boolean; small?: boolean; disabled?: boolean; /** Its ground. Without it, the one from your theme. */ look?: Look; };
 
@@ -13,11 +13,12 @@ const KNOB = 20;
 /** The whole bar is the handle. The words step over its edge, so it never cuts through one. */
 export function Slider({ label, value, onChange, min = 0, max = 100, step = 1, format = String, marks = false, small = false, disabled = false, look }: Props) {
   const t = useTheme(look);
-  const high = small ? 44 : 52;
+  const s = styles(t);
+  const high = tallOf(t, small ? 44 : 52);
   // Without a ground the words stand free, and a rail below them shows the way.
   const slim = t.look === 'plain';
   // Round ends eat into the line. The words start where the curve is over.
-  const pad = slim ? 0 : Math.max(16, Math.min(Math.round(t.radius * 0.72), 20));
+  const pad = slim ? 0 : roomOf(t, Math.max(16, Math.min(Math.round(t.radius * 0.72), 20)));
   const span = max - min || 1; // never divide by nothing
   const [width, setWidth] = useState(0);
   const p = useSharedValue((value - min) / span);
@@ -190,7 +191,7 @@ export function Slider({ label, value, onChange, min = 0, max = 100, step = 1, f
   );
 }
 
-const s = StyleSheet.create({
+const styles = roomy((r) => ({
   fill: { position: 'absolute', left: 0, top: 0, bottom: 0, overflow: 'hidden' },
   rail: { position: 'absolute', left: 0, right: 0, bottom: 0, height: KNOB, justifyContent: 'center' },
   line: { position: 'absolute', left: 0, height: 4, borderRadius: 2 },
@@ -198,7 +199,7 @@ const s = StyleSheet.create({
   grip: { position: 'absolute', right: 8, top: '50%', width: 3, borderRadius: 2 },
   start: { right: 'auto', left: 8 },
   mark: { position: 'absolute', bottom: 8, width: 4, height: 4, borderRadius: 2, opacity: 0.4 },
-  words: { gap: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  words: { gap: r(12), flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   text: { fontWeight: '500' },
   number: { fontVariant: ['tabular-nums'] },
-});
+}));

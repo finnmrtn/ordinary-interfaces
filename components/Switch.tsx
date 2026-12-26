@@ -1,10 +1,10 @@
 import React, { useEffect, useRef } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { Drawn, SIGNS, Spin } from './parts';
-import { light, Press, tick, useTheme, webKeys, type Look } from './theme';
+import { light, Press, roomy, tick, useTheme, webKeys, type Look } from './theme';
 
 type Props = { value: boolean; onValueChange: (value: boolean) => void; label: string; /** Writes the label in front of it. The whole line is the target then. */ row?: boolean; /** A second line under the label, in a row. */ note?: string; /** While your server thinks about it. It has moved already, and a ring turns in the knob. */ busy?: boolean; /** A tick in the knob while it is on, for those who cannot tell by the colour. */ mark?: boolean; /** Filled, only an outline until it is on, or a thin rail. Without it, the one from your theme. */ look?: Look; disabled?: boolean };
 
@@ -17,6 +17,7 @@ const GREY = '#85858d';
 /** On or off, at once. Tap it anywhere, or slide the knob. */
 export function Switch({ value, onValueChange, label, row, note, busy, mark, look, disabled }: Props) {
   const t = useTheme(look);
+  const s = styles(t);
   const slim = t.look === 'plain', open = t.look === 'outline';
   // A large grey shape weighs more than a thin line, so off is lighter than the ring of a checkbox. Strict holds it at three to one.
   // Out of reach it keeps a little of its colour, or nobody could tell on from off. A knob on a pale accent is dark.
@@ -119,8 +120,8 @@ export function Switch({ value, onValueChange, label, row, note, busy, mark, loo
     </Press>
   );
 }
-const s = StyleSheet.create({
-  row: { minHeight: 48, paddingVertical: 10, paddingHorizontal: 8, marginHorizontal: -8, flexDirection: 'row', alignItems: 'center', gap: 16 },
+const styles = roomy((r, h) => ({
+  row: { minHeight: h(48), paddingVertical: r(10), paddingHorizontal: r(8), marginHorizontal: -r(8), flexDirection: 'row', alignItems: 'center', gap: r(16) },
   label: { fontSize: 16, lineHeight: 22, fontWeight: '500' },
   note: { fontSize: 14, lineHeight: 20 },
   track: { width: WIDTH, height: KNOB + 6, padding: 3 },
@@ -128,4 +129,4 @@ const s = StyleSheet.create({
   rail: { left: 4, right: 4, top: KNOB / 2 + 1, bottom: KNOB / 2 + 1, borderRadius: 2 },
   knob: { alignItems: 'center', justifyContent: 'center', height: KNOB, borderRadius: 11 },
   lifted: { boxShadow: '0 1px 3px rgba(0,0,0,0.2)' },
-});
+}));

@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { light, useTheme } from './theme';
+import { light, roomy, useTheme } from './theme';
 
 type Props = { /** A few words. The thing itself still needs its own label. */ text: string; /** Keys that do the same. */ keys?: string; side?: 'top' | 'bottom'; /** Milliseconds before the first one. */ wait?: number; children: React.ReactNode };
 const web = Platform.OS === 'web';
@@ -17,6 +17,7 @@ if (web && typeof document !== 'undefined') {
 /** A name for a sign. It waits for the first one, then answers at once for its neighbours. With a finger, hold. */
 export function Tooltip({ text, keys, side = 'top', wait = 500, children }: Props) {
   const t = useTheme();
+  const s = styles(t);
   const win = useWindowDimensions();
   const box = useRef<any>(null), tip = useRef<any>(null), timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [at, setAt] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
@@ -96,4 +97,4 @@ export function Tooltip({ text, keys, side = 'top', wait = 500, children }: Prop
   );
 }
 
-const s = StyleSheet.create({ tip: { position: 'absolute', zIndex: 10, paddingHorizontal: 11, paddingVertical: 6, flexDirection: 'row', gap: 8, pointerEvents: 'none', overflow: 'visible' } });
+const styles = roomy((r) => ({ tip: { position: 'absolute', zIndex: 10, paddingHorizontal: r(11), paddingVertical: r(6), flexDirection: 'row', gap: r(8), pointerEvents: 'none', overflow: 'visible' } }));

@@ -38,7 +38,7 @@ export function Select({ options, onChange, need, placeholder = 'Pick one', ...p
           onBlur={() => f.wires.onBlur()}
           onPress={show}
           {...webKeys({ ArrowDown: show, ArrowUp: show, Enter: show, ' ': show })}
-          style={[seat(p), { justifyContent: 'center', outlineWidth: 0 }]}
+          style={[seat(p, t), { justifyContent: 'center', outlineWidth: 0 }]}
         >
           <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={[s.text, { color: now ? t.text : t.quiet, fontFamily: t.font, opacity: inside && !now ? 0 : 1 }]}>{now?.label ?? placeholder}</Text>
         </Press>

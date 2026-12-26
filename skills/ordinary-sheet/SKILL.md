@@ -49,6 +49,7 @@ Vaul does most of this in React. If the project has it, use it.
 
 | Look for | Fix |
 |---|---|
+| It grows out of the button, or arrives smaller and swells | A sheet comes up from its edge, at its own width and size. The page behind it stays where it is. Growing out of a button is for popups and menus |
 | The page scrolls behind it | `overscroll-behavior: contain`, and lock the page (`scroll-lock`) |
 | It lags behind the finger | No transition while dragging |
 | Momentum from the list throws the sheet shut | A scroll that began in the list ends at its top |

@@ -48,7 +48,7 @@ For the exact numbers, open the one entry you need in `references/overlays.md`.
 | Behind it | Dimmed (`backdrop-spec`), not scrolling, not jumping (`scroll-lock`) |
 | Closing | Esc always. A click outside too, unless something was typed (`dismiss-contract`) |
 | Near an edge | Flip, shift, then limit the height (`anchor-collision`) |
-| Opening | From its trigger if it has one (`transform-origin`), 150 to 250ms, closing faster |
+| Opening | A popup or menu from its trigger (`transform-origin`), a sheet from its edge at full size, never scaled. 150 to 250ms, closing faster |
 | By shortcut | No animation |
 
 ## Toast
