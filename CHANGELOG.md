@@ -11,6 +11,10 @@ set:
 
 ## [Unreleased]
 
+- **Two more free components**: ContextMenu (hold or right-click, the thing you pressed stays in
+  sight) and Drawer (a side menu that hangs on your finger), 36 for React Native now.
+- `popup.tsx` can open at the place you pressed, and closes in the order things were opened.
+
 ## [3.12.0] / 2026-12-26
 
 - **Eleven more free components**: Dialog, ConfirmDialog, Select, Popover, DropdownMenu, Tooltip, Badge,

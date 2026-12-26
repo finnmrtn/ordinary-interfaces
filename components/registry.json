@@ -117,6 +117,106 @@
    "shared": true
   },
   {
+   "id": "seek",
+   "name": "seek",
+   "file": "seek.tsx",
+   "needs": [
+    "parts",
+    "popup",
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "Finds",
+    "Grow",
+    "Said",
+    "TypeLine"
+   ],
+   "shared": true,
+   "pro": true
+  },
+  {
+   "id": "layer",
+   "name": "layer",
+   "file": "layer.tsx",
+   "needs": [],
+   "packages": [],
+   "exports": [],
+   "shared": true
+  },
+  {
+   "id": "combobox",
+   "name": "Combobox",
+   "file": "Combobox.tsx",
+   "needs": [
+    "field",
+    "parts",
+    "seek",
+    "theme"
+   ],
+   "packages": [],
+   "exports": [
+    "Combobox"
+   ],
+   "pro": true
+  },
+  {
+   "id": "command",
+   "name": "CommandMenu",
+   "file": "CommandMenu.tsx",
+   "needs": [
+    "parts",
+    "seek",
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "CommandMenu"
+   ],
+   "pro": true
+  },
+  {
+   "id": "context",
+   "name": "ContextMenu",
+   "file": "ContextMenu.tsx",
+   "needs": [
+    "popup",
+    "theme"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "ContextMenu"
+   ]
+  },
+  {
+   "id": "drawer",
+   "name": "Drawer",
+   "file": "Drawer.tsx",
+   "needs": [
+    "layer",
+    "popup",
+    "theme"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "Drawer"
+   ]
+  },
+  {
    "id": "dialog",
    "name": "Dialog",
    "file": "Dialog.tsx",

@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import { Drawn, Sign, SIGNS } from './parts';
-import { light, Press, useTheme, type Theme } from './theme';
+import { light, Press, tick, useTheme, type Theme } from './theme';
 
 const web = Platform.OS === 'web';
 /** What floats stands out by a thin ring and hardly any shadow. In the dark the ring is light. */
@@ -51,6 +51,10 @@ type PopupProps = {
   /** Lies over what it belongs to, with this point of the content on its middle. */
   over?: number;
   pad?: number;
+  /** Stays open and in place when the page behind it moves. */
+  still?: boolean;
+  /** Between the page and the panel, such as the thing it belongs to. It gets how far the panel is open. */
+  behind?: (p: SharedValue<number>) => React.ReactNode;
 };
 const EDGE = 10, GAP = 6;
 
@@ -59,7 +63,7 @@ const EDGE = 10, GAP = 6;
  * when the page scrolls, closes on Escape and outside, and gives the focus back. When its content
  * changes size it grows, and stays where it is attached.
  */
-export function Popup({ open, onClose, anchor, label, children, role = 'dialog', side = 'bottom', align = 'start', width, match, over, pad = 6 }: PopupProps) {
+export function Popup({ open, onClose, anchor, label, children, role = 'dialog', side = 'bottom', align = 'start', width, match, over, pad = 6, still, behind }: PopupProps) {
   const t = useTheme();
   const win = useWindowDimensions();
   const [at, setAt] = useState<Spot | null>(null);
@@ -79,10 +83,10 @@ export function Popup({ open, onClose, anchor, label, children, role = 'dialog',
   useLayoutEffect(() => {
     if (!open) return;
     look();
-    if (!web) return;
+    if (!web || still) return;
     window.addEventListener('scroll', look, true);
     return () => window.removeEventListener('scroll', look, true);
-  }, [open, look, win.width]);
+  }, [open, look, win.width, still]);
   useEffect(() => { if (!there) { setSize(null); setAt(null); setFlat(0); h.value = 0; } }, [there, h]);
 
   // Where there is room.
@@ -119,6 +123,7 @@ export function Popup({ open, onClose, anchor, label, children, role = 'dialog',
   if (!there) return null;
   return (
     <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={onClose}>
+      {behind?.(p)}
       <Around onPress={onClose} />
       <Animated.View
         role={role === 'none' ? undefined : role}
@@ -148,10 +153,12 @@ export function useOpener(open: boolean, kind: 'menu' | 'dialog' | 'listbox') {
 }
 
 export type Row = { id: string; label: string; note?: string; icon?: string; /** On the right, such as keys. */ end?: string; /** Goes one step deeper. */ deeper?: boolean; on?: boolean; danger?: boolean; disabled?: boolean; /** A title above it, where a new group starts. */ group?: string; /** A thin line above it. */ line?: boolean };
-type RowsProps = { rows: Row[]; label: string; role: 'menu' | 'listbox'; start?: number; onPick: (row: Row) => void; onDeeper?: (row: Row) => void; onBack?: () => void; /** Leaves room for ticks. */ ticks?: boolean; /** Tells where the middle of the first marked row is. */ onMark?: (y: number) => void };
+/** For a finger that slides over the rows without having pressed one. */
+export type Hand = { over: (x: number, y: number) => void; /** Takes the row under it. False when there is none. */ drop: () => boolean };
+type RowsProps = { hand?: React.RefObject<Hand | null>; /** The rows come one after another, fast. */ stagger?: boolean;  rows: Row[]; label: string; role: 'menu' | 'listbox'; start?: number; onPick: (row: Row) => void; onDeeper?: (row: Row) => void; onBack?: () => void; /** Leaves room for ticks. */ ticks?: boolean; /** Tells where the middle of the first marked row is. */ onMark?: (y: number) => void };
 
 /** The list in every popup. Arrows, Home, End, and typing the first letters of what you want. */
-export function Rows({ rows, label, role, start = -1, onPick, onDeeper, onBack, ticks, onMark }: RowsProps) {
+export function Rows({ rows, label, role, start = -1, onPick, onDeeper, onBack, ticks, onMark, hand, stagger }: RowsProps) {
   const t = useTheme();
   const id = useId().replace(/:/g, '');
   const box = useRef<any>(null), cells = useRef<any[]>([]);
@@ -159,6 +166,21 @@ export function Rows({ rows, label, role, start = -1, onPick, onDeeper, onBack, 
   const word = useRef({ text: '', when: 0 });
   useEffect(() => { if (web) box.current?.focus({ preventScroll: true }); }, []);
   const go = (i: number) => { if (i < 0) return; setAt(i); if (web) cells.current[i]?.scrollIntoView?.({ block: 'nearest' }); };
+  const under = useRef(-1), spots = useRef<{ when: number; all: ({ x: number; y: number; w: number; h: number } | undefined)[] }>({ when: 0, all: [] });
+  if (hand) hand.current = {
+    over: (x, y) => {
+      if (Date.now() - spots.current.when > 150) {
+        spots.current.when = Date.now();
+        cells.current.slice(0, rows.length).forEach((c, i) => c?.measureInWindow((a: number, b: number, w: number, h: number) => { spots.current.all[i] = { x: a, y: b, w, h }; }));
+      }
+      const i = spots.current.all.findIndex((r, n) => !!r && !rows[n]?.disabled && x >= r.x && x <= r.x + r.w && y >= r.y && y < r.y + r.h);
+      if (i === under.current) return;
+      under.current = i;
+      if (i >= 0) tick('step');
+      setAt(i);
+    },
+    drop: () => { const r = rows[under.current]; under.current = -1; if (r) onPick(r); return !!r; },
+  };
   const next = (i: number, by: number) => {
     for (let n = 0, k = i; n < rows.length; n++) { k = (k + by + rows.length) % rows.length; if (!rows[k].disabled) return k; }
     return -1;
@@ -196,7 +218,8 @@ export function Rows({ rows, label, role, start = -1, onPick, onDeeper, onBack, 
   return (
     <View ref={box} role={role as never} aria-label={label} style={{ outlineWidth: 0 }} {...(web ? ({ tabIndex: 0, onKeyDown: key, 'aria-activedescendant': at >= 0 ? `${id}-${at}` : undefined } as object) : {})}>
       {rows.map((r, i) => (
-        <View key={r.id} role="presentation" onPointerMove={() => { if (at !== i) setAt(i); }} onLayout={r.on && onMark ? (e) => onMark(e.nativeEvent.layout.y + e.nativeEvent.layout.height - (r.note ? 36 : 22)) : undefined}>
+        <Come key={r.id} wait={stagger ? i * 22 : -1}>
+        <View role="presentation" onPointerMove={() => { if (at !== i) setAt(i); }} onLayout={r.on && onMark ? (e) => onMark(e.nativeEvent.layout.y + e.nativeEvent.layout.height - (r.note ? 36 : 22)) : undefined}>
           {r.line && !!i && <View role="separator" style={[s.line, { backgroundColor: `${t.text}1a` }]} />}
           {!!r.group && <Text aria-hidden={web} maxFontSizeMultiplier={1.4} style={[s.group, { color: t.quiet, fontFamily: t.font, paddingTop: i ? 12 : 6 }]}>{r.group}</Text>}
           <Press
@@ -225,9 +248,18 @@ export function Rows({ rows, label, role, start = -1, onPick, onDeeper, onBack, 
             {(ticks ? role === 'listbox' || r.on !== undefined : false) && <View style={{ width: 22 }}><Drawn d={SIGNS.check} on={!!r.on} size={22} color={t.text} /></View>}
           </Press>
         </View>
+        </Come>
       ))}
     </View>
   );
+}
+
+function Come({ wait, children }: { wait: number; children: React.ReactNode }) {
+  const t = useTheme();
+  const v = useSharedValue(wait < 0 ? 1 : 0);
+  useEffect(() => { if (wait >= 0) v.value = withDelay(wait, withSpring(1, t.spring)); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const style = useAnimatedStyle(() => ({ opacity: Math.min(1, v.value), transform: [{ translateY: (1 - v.value) * -8 }] }));
+  return wait < 0 ? <>{children}</> : <Animated.View role="presentation" style={style}>{children}</Animated.View>;
 }
 
 const s = StyleSheet.create({
