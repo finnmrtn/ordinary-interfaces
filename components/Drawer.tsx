@@ -6,7 +6,7 @@ import Svg, { Path } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useBack, useTrap } from './layer';
 import { Around, corner } from './popup';
-import { light, penOf, Press, tick, useTheme, webKeys } from './theme';
+import { light, penOf, Press, tick, useSpeed, useTheme, webKeys } from './theme';
 
 type Props = {
   open: boolean;
@@ -39,7 +39,7 @@ export function Drawer({ open, onChange, menu, children, label, side = 'left', w
   if (open && !there) setThere(true);
   const wide = all ? Math.min(width, all - 56) : width, dir = side === 'left' ? 1 : -1;
   const x = useSharedValue(0); // how much of it shows, in points
-  const from = useSharedValue(0), start = useSharedValue(0), fast = useSharedValue(0), held = useSharedValue(false);
+  const from = useSharedValue(0), start = useSharedValue(0), fast = useSharedValue(0), held = useSharedValue(false), speed = useSpeed();
   // For people who asked for less movement: how much of the drawer, and of a page that got another place, is in sight.
   const still = useReducedMotion(), seen = useSharedValue(1), page = useSharedValue(1);
   const panel = useRef<any>(null);
@@ -80,20 +80,21 @@ export function Drawer({ open, onChange, menu, children, label, side = 'left', w
     const g = Gesture.Pan().enabled(edge > 0 || open).activeOffsetX([-10, 10]).failOffsetY([-14, 14])
       .onBegin((e) => { start.value = e.absoluteX; })
       // Counted from where the finger came down, so a fast pull loses nothing.
-      .onStart(() => { held.value = true; from.value = x.value; seen.value = 1; page.value = 1; scheduleOnRN(begin); })
+      .onStart((e) => { held.value = true; speed.mark(e.absoluteX, true); from.value = x.value; seen.value = 1; page.value = 1; scheduleOnRN(begin); })
       .onUpdate((e) => {
+        speed.mark(e.absoluteX);
         const next = from.value + (e.absoluteX - start.value) * dir, over = next - wide;
         x.value = over > 0 ? wide + (1 - 1 / (over / 120 + 1)) * 28 : Math.max(0, next);
       })
       .onEnd((e) => {
         held.value = false;
         // Where the throw would have ended, not where the finger let go.
-        const v = e.velocityX * dir;
+        const v = speed.of(e.velocityX) * dir;
         scheduleOnRN(end, x.value + v * 0.18 > wide / 2, v);
       })
       .onFinalize((_, ok) => { if (!ok && held.value) { held.value = false; scheduleOnRN(end, x.value > wide / 2, 0); } });
     return open ? g : g.hitSlop(side === 'left' ? { left: 0, width: edge } : { right: 0, width: edge });
-  }, [open, wide, edge, side, dir, t.spring, x, from, start, fast, held, seen, page]);
+  }, [open, wide, edge, side, dir, t.spring, x, from, start, fast, held, seen, page, speed]);
 
   const under = kind === 'under', moves = kind !== 'over', dark = light(t.surface) < 0.2;
   // The edge that comes out is round, as a card that is pulled from under the frame.

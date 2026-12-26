@@ -1,4 +1,4 @@
-import React, { createContext, forwardRef, useContext, useEffect, useState } from 'react';
+import React, { createContext, forwardRef, useContext, useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, StyleSheet, View, type ImageStyle, type PressableProps, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
@@ -84,6 +84,33 @@ export function roomy<T extends Record<string, ViewStyle | TextStyle | ImageStyl
 }
 
 export { setHaptics, tick } from './haptics';
+
+/**
+ * How fast the finger was when it let go: `mark` every place it comes to, then ask `of` with what the gesture says.
+ * A browser hands over the moves in bunches, and a pull that slows down at its end can come out pointing the other
+ * way. So there it is counted from the last 80 ms. Held still before letting go is no throw, on any device.
+ */
+export function useSpeed() {
+  const way = useSharedValue<number[]>([]); // time and place, time and place
+  return useMemo(() => ({
+    mark: (at: number, first?: boolean) => {
+      'worklet';
+      const now = Date.now(), old = first || Platform.OS !== 'web' ? [] : way.value;
+      let k = 0;
+      while (k < old.length && now - old[k] > 80) k += 2;
+      way.value = [...old.slice(k), now, at];
+    },
+    of: (told: number) => {
+      'worklet';
+      const w = way.value, now = Date.now(), n = w.length;
+      if (!n || now - w[n - 2] > 90) return 0;
+      if (Platform.OS !== 'web') return told;
+      let k = 0;
+      while (k < n - 2 && now - w[k] > 80) k += 2;
+      return now - w[k] > 8 ? ((w[n - 1] - w[k + 1]) / (now - w[k])) * 1000 : 0;
+    },
+  }), [way]);
+}
 
 /** Arrow keys and Escape for React Native Web. Native platforms ignore it. */
 export function webKeys(map: Record<string, () => void>, focusable = true): object {

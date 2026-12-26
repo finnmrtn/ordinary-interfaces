@@ -28,6 +28,10 @@ set:
   say the same now.
 - **Things that move rest when nobody looks.** Skeletons, spinners and progress bars stop out of view
   (`glance.ts`), and a word that changes in a button leaves before the next one comes.
+- **Throws count right in a browser.** A drawer, sheet, card or row that you push slowly at the end no longer
+  comes back by itself (`useSpeed` in the theme).
+- **Banner keeps a short button in its line.** A long line, or one with a note, still has the button under it.
+- `/ordinary-number` says what holding plus or minus should do.
 - The registry lists 16 parts for charts, trading and tables. They come with Pro.
 
 ## [3.12.0] / 2026-12-26

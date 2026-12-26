@@ -33,8 +33,10 @@ pictures, no cartoons, no instructions paragraph. Check it against
    once it has settled.
 6. **Under a slider, do not roll every digit.** While the hand moves, write the value
    directly. Roll when it jumps.
-7. **400 to 600ms** `[convention]`, and a new value starts from the current position.
-8. **With reduced motion** the figure changes at once and fades in briefly, so the
+7. **Holding plus or minus goes on counting,** after a short wait and then faster, and it
+   stops at the last value there is. Letting go anywhere ends it.
+8. **400 to 600ms** `[convention]`, and a new value starts from the current position.
+9. **With reduced motion** the figure changes at once and fades in briefly, so the
    change is still seen.
 
 In React, NumberFlow does this. If the project has it, use it.

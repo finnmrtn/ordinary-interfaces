@@ -76,7 +76,7 @@ export function Banner({ open = true, title, note, tone = 'info', action, onClos
   const t = useTheme(look);
   const s = styles(t);
   const still = useReducedMotion();
-  const [tall, setTall] = useState(0);
+  const [tall, setTall] = useState(0), [wide, setWide] = useState(320);
   const [there, setThere] = useState(open);
   if (open && !there) setThere(true);
   const [first] = useState(open);
@@ -141,20 +141,22 @@ export function Banner({ open = true, title, note, tone = 'info', action, onClos
     return { opacity: fly.value && h.value < 0.999 ? seen.value : 0, transform: [{ translateX: pad + (toX.value - pad) * side }, { translateY: top + (toY.value - top) * k }] };
   });
   const type = { color: t.text, fontFamily: t.font, fontSize: 16, lineHeight: 22 };
+  // One short line and one short word to press go next to each other. A long line keeps its room, the button goes under it.
+  const beside = !!action && !note && (title.length + action.label.length) * 8.6 + DOT + 50 + pad * 2 + (onClose ? 34 : 0) < wide;
   const says = `${title}|${note ?? ''}|${action?.label ?? ''}`;
   return (
     <Animated.View ref={root} style={[s.root, room]}>
       {there && (
         <>
           <Animated.View style={[tall ? s.fill : null, s.clip, { borderRadius: r }, ground(t), back]}>
-            <View onLayout={(e) => { const v = e.nativeEvent.layout.height; if (v && Math.abs(v - tall) > 0.5) grew(v); }} role={(tone === 'bad' ? 'alert' : 'status') as never} style={[s.box, tall ? s.free : null, { paddingHorizontal: pad, paddingVertical: top }]}>
+            <View onLayout={(e) => { const v = e.nativeEvent.layout.height, w = e.nativeEvent.layout.width; if (w && Math.abs(w - wide) > 1) setWide(w); if (v && Math.abs(v - tall) > 0.5) grew(v); }} role={(tone === 'bad' ? 'alert' : 'status') as never} style={[s.box, tall ? s.free : null, { paddingHorizontal: pad, paddingVertical: top }]}>
               <Animated.View style={own}><Dot tone={tone} /></Animated.View>
               <Animated.View style={[s.words, words]}>
-                <Swap k={says}>
-                  <Text maxFontSizeMultiplier={1.4} style={[type, { fontWeight: '500' }]}>{title}</Text>
+                <Swap k={says}><View style={beside && s.beside}>
+                  <Text maxFontSizeMultiplier={1.4} style={[type, { fontWeight: '500' }, beside && { flexShrink: 1 }]}>{title}</Text>
                   {!!note && <Text maxFontSizeMultiplier={1.4} style={[type, { fontSize: 14, lineHeight: 20, marginTop: 1, color: t.look === 'filled' ? t.text : t.quiet }]}>{note}</Text>}
-                  {!!action && <View style={s.row}><Press give={0.03} radius={Math.min(t.radius, 14)} hitSlop={4} accessibilityRole="button" accessibilityLabel={action.label} onPress={action.onPress} style={[s.act, { backgroundColor: t.look === 'filled' ? t.surface : t.muted }]}><Text maxFontSizeMultiplier={1.4} style={[type, { fontSize: 15, fontWeight: '500' }]}>{action.label}</Text></Press></View>}
-                </Swap>
+                  {!!action && <View style={beside ? s.next : s.row}><Press give={0.03} radius={Math.min(t.radius, 14)} hitSlop={4} accessibilityRole="button" accessibilityLabel={action.label} onPress={action.onPress} style={[s.act, { backgroundColor: t.look === 'filled' ? t.surface : t.muted }]}><Text maxFontSizeMultiplier={1.4} style={[type, { fontSize: 15, fontWeight: '500' }]}>{action.label}</Text></Press></View>}
+                </View></Swap>
               </Animated.View>
               {!!onClose && <Animated.View style={[words, { zIndex: 1 }]}><Press ref={cross} radius={Math.min(t.radius, 14)} hitSlop={{ top: 7, bottom: 7, left: bare ? 28 : 20, right: 6 }} accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={s.close}><Sign d={SIGNS.cross} size={20} color={t.text} /></Press></Animated.View>}
             </View>
@@ -179,6 +181,9 @@ const styles = roomy((r, h) => ({
   dot: { width: DOT, height: DOT, borderRadius: DOT / 2, alignItems: 'center', justifyContent: 'center' },
   fly: { position: 'absolute', left: 0, top: 0, pointerEvents: 'none' },
   row: { flexDirection: 'row', marginTop: r(10) },
+  beside: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: r(12) },
+  // The line keeps its height, so the button reaches into the padding above and below.
+  next: { marginVertical: -7, marginRight: r(-7) },
   act: { minHeight: h(36), paddingHorizontal: r(14), paddingVertical: r(6), justifyContent: 'center' },
   close: { width: 32, height: 32, margin: -5, alignItems: 'center', justifyContent: 'center' },
 }));
