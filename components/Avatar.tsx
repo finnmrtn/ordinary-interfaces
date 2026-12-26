@@ -29,11 +29,12 @@ export function Avatar({ name, src, size = 44, shape = 'round', here, color, qui
   useEffect(() => { p.value = seen ? withTiming(1, { duration: 200 }) : 0; }, [seen, p]);
   const fade = useAnimatedStyle(() => ({ opacity: p.value }));
   const r = shape === 'round' ? size / 2 : Math.min(t.radius, size * 0.3), dot = Math.max(9, Math.round(size * 0.26));
-  const text = initials(name);
+  // Two letters need room. A small one shows the first and keeps it large enough to read.
+  const text = initials(size < 34 ? name.trim().split(/[\s-]+/)[0] : name);
   return (
     <View accessible={!quiet} aria-hidden={quiet} accessibilityRole="image" accessibilityLabel={`${name}${here ? (here === 'on' ? ', here now' : ', away') : ''}`} style={{ width: size, height: size }}>
       <View style={[s.face, { borderRadius: r, backgroundColor: ground }]}>
-        <Text aria-hidden numberOfLines={1} allowFontScaling={false} style={{ fontSize: Math.round(size * (text.length > 1 ? 0.36 : 0.42)), fontWeight: '600', letterSpacing: -0.2, color: '#232322', fontFamily: t.font }}>{text}</Text>
+        <Text aria-hidden numberOfLines={1} allowFontScaling={false} style={{ fontSize: Math.round(size * (text.length > 1 ? 0.35 : size < 34 ? 0.48 : 0.42)), fontWeight: '600', letterSpacing: -0.2, color: '#232322', fontFamily: t.font }}>{text}</Text>
         {!!src && <Animated.View style={[StyleSheet.absoluteFill, fade]}><Image source={{ uri: src }} onLoad={() => setOk(src)} onError={() => setOk('')} style={{ width: size, height: size }} /></Animated.View>}
       </View>
       {!!here && (

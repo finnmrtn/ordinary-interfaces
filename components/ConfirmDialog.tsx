@@ -60,7 +60,7 @@ export function ConfirmDialog({ open, onClose, title, note, confirm, busy, keep 
       <View style={{ gap: word ? 16 : 0 }}>
         {!!note && <Text maxFontSizeMultiplier={1.4} style={{ fontSize: 16, lineHeight: 23, color: t.quiet, fontFamily: t.font }}>{note}</Text>}
         {!!word && <TextField label={`Type ${word} to go on`} lines={0} value={typed} onChange={setTyped} disabled={working} input={{ autoCapitalize: 'none', autoCorrect: false, onSubmitEditing: () => right && go() }} />}
-        {state === 'failed' && <View style={{ paddingTop: 10 }}><FieldError lines={1}>{failed}</FieldError></View>}
+        {state === 'failed' && <View style={{ paddingTop: note || word ? 12 : 0 }}><FieldError lines={1}>{failed}</FieldError></View>}
       </View>
     </Dialog>
   );

@@ -133,7 +133,7 @@ function add(id) {
 // Style: button-radius-motion-icons-font-colour, for example solid-18-1-1-0-232322.
 // Controls stand on a grey ground. -outline or -plain at the end changes that.
 const MOTION = [[[480, 1], [560, 0.9]], [[420, 0.86], [520, 0.58]], [[480, 0.7], [640, 0.42]]];
-const STROKE = [1.25, 1.75, 2.5, 1.75];
+const STROKE = [1.6, 2.1, 2.6, 2.1];
 const FONT = [['HostGrotesk_500Medium', '@expo-google-fonts/host-grotesk'], null, ['Nunito_500Medium', '@expo-google-fonts/nunito'], ['BricolageGrotesque_500Medium', '@expo-google-fonts/bricolage-grotesque'], ['Newsreader_500Medium', '@expo-google-fonts/newsreader'], ['JetBrainsMono_500Medium', '@expo-google-fonts/jetbrains-mono'], ['Rubik_500Medium', '@expo-google-fonts/rubik'], ['Fredoka_500Medium', '@expo-google-fonts/fredoka'], ['Allo-StraightMedium'], ['Allo-FriendlyMedium'], ['Allo-RoundMedium']];
 function style(code) {
   const m = /^(solid|soft|line|raised)-(\d{1,2})-([0-2])-(\d|1[01])-(\d|10)-([0-9a-f]{6})(?:-(filled|outline|plain))?$/i.exec(code);

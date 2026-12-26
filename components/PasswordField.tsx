@@ -1,9 +1,9 @@
 import React, { useRef, useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
-import { type FieldProps } from './field';
+import { insetOf, useFieldTheme, type FieldProps } from './field';
 import { SwapSign } from './parts';
 import { TextField } from './TextField';
-import { Press, tick, useTheme } from './theme';
+import { Press, tick } from './theme';
 
 type Props = FieldProps & {
   /** A new one, or the one people already have. Password managers need to know. */
@@ -21,7 +21,7 @@ const SHUT = 'M4 10.500c1.800 2.700 4.600 4.200 8 4.200s6.200-1.500 8-4.200M12 1
 
 /** Shows and hides what you typed. The cursor stays where it was. */
 export function PasswordField({ fresh, toggle = 'word', words = ['Show', 'Hide'], rules, ...p }: Props) {
-  const t = useTheme(p.look);
+  const t = useFieldTheme(p.look, p.disabled);
   const [open, setOpen] = useState(false);
   const field = useRef<any>(null);
   const at = useRef({ start: 0, end: 0 });
@@ -49,6 +49,8 @@ export function PasswordField({ fresh, toggle = 'word', words = ['Show', 'Hide']
       ref={field}
       onChange={change}
       input={{
+        // The dots of many fonts are specks. On the web they come from the system. A long row fades out instead of ending in half a dot.
+        ...(Platform.OS === 'web' && !open && p.value ? { style: { fontFamily: 'system-ui, sans-serif', fontSize: 20, letterSpacing: 0, marginLeft: -3, textOverflow: 'clip', maskImage: 'linear-gradient(to left, transparent, #000 14px)' } as object } : {}),
         secureTextEntry: !open,
         autoComplete: fresh ? 'new-password' : 'current-password',
         textContentType: fresh ? 'newPassword' : 'password',
@@ -60,7 +62,7 @@ export function PasswordField({ fresh, toggle = 'word', words = ['Show', 'Hide']
       end={
         // Pressing it with a mouse must not take the cursor out of the field.
         <View {...(Platform.OS === 'web' ? ({ onMouseDown: (e: any) => e.preventDefault() } as object) : {})}>
-          <Press inset radius={Math.max(4, t.radius - 6)} accessibilityRole="button" accessibilityLabel={label} disabled={p.disabled} onPress={flip} style={[s.press, toggle === 'eye' ? { width: 44 } : { minWidth: 52 }]}>
+          <Press inset veil="transparent" give={0.06} radius={Math.max(4, Math.min(t.radius - 4, 22))} accessibilityRole="button" accessibilityLabel={label} disabled={p.disabled} onPress={flip} style={[s.press, toggle === 'eye' ? s.eye : s.words, toggle === 'eye' && insetOf(t) > 14 && { marginRight: -18 }]}>
             {toggle === 'eye' ? <SwapSign d={open ? SHUT : EYE} size={22} color={t.text} /> : (
               <View>
                 {/* Both words lie on top of each other, so the button keeps its width. */}
@@ -75,7 +77,9 @@ export function PasswordField({ fresh, toggle = 'word', words = ['Show', 'Hide']
 }
 
 const s = StyleSheet.create({
-  press: { height: 40, marginRight: -8, alignItems: 'center', justifyContent: 'center' },
-  word: { fontSize: 15, fontWeight: '500', textAlign: 'center' },
-  over: { position: 'absolute', left: -20, right: -20 },
+  press: { height: 44, alignItems: 'center', justifyContent: 'center' },
+  words: { minWidth: 48, paddingHorizontal: 10, marginRight: -10, alignItems: 'flex-end' },
+  eye: { width: 44, marginRight: -14 },
+  word: { fontSize: 15, fontWeight: '500', textAlign: 'right' },
+  over: { position: 'absolute', right: 0, maxWidth: 160 },
 });

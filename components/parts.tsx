@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
 import Animated, { cancelAnimation, Easing, ReduceMotion, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
-import { useTheme, lineOf } from './theme';
+import { useTheme, penOf } from './theme';
 
 /** Signs the components need. All on a 24 grid. Pass your own path wherever an `icon` is asked for. */
 export const SIGNS = {
@@ -17,6 +17,9 @@ export const SIGNS = {
   star: 'M12 3.800l2.500 5.200 5.700.8-4.100 4 1 5.700L12 16.800l-5.100 2.700 1-5.700-4.100-4 5.700-.8z',
 };
 
+/** Three dots are lines without a length. They are nothing but their ends, so those stay, whatever the theme asks for. */
+const capOf = (d: string, sharp: boolean) => (/[hv]-?0?\.0?1(?!\d)/.test(d) || !sharp ? 'round' : 'butt');
+
 type SignProps = { d: string; size?: number; color?: string; fill?: string };
 /** One sign, drawn with the line and the ends your theme asks for. */
 export function Sign({ d, size = 22, color, fill = 'none' }: SignProps) {
@@ -24,7 +27,7 @@ export function Sign({ d, size = 22, color, fill = 'none' }: SignProps) {
   const sharp = t.ends === 'sharp';
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <Path d={d} fill={fill} stroke={color ?? t.text} strokeWidth={lineOf(t, color)} strokeLinecap={sharp ? 'butt' : 'round'} strokeLinejoin={sharp ? 'miter' : 'round'} />
+      <Path d={d} fill={fill} stroke={color ?? t.text} strokeWidth={penOf(t, size, d, color)} strokeLinecap={capOf(d, sharp)} strokeLinejoin={sharp ? 'miter' : 'round'} />
     </Svg>
   );
 }
@@ -41,7 +44,7 @@ export function Drawn({ d, on, size = 24, color, wait = 0 }: { d: string; on: bo
   const sharp = t.ends === 'sharp';
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <Line animatedProps={line} d={d} stroke={color} strokeWidth={lineOf(t, color) + 0.5} strokeLinecap={sharp ? 'butt' : 'round'} strokeLinejoin={sharp ? 'miter' : 'round'} strokeDasharray={[18, 18]} />
+      <Line animatedProps={line} d={d} stroke={color} strokeWidth={penOf(t, size, d, color)} strokeLinecap={capOf(d, sharp)} strokeLinejoin={sharp ? 'miter' : 'round'} strokeDasharray={[18, 18]} />
     </Svg>
   );
 }
@@ -57,8 +60,8 @@ export function Spin({ color, size = 22 }: { color: string; size?: number }) {
   return (
     <Animated.View style={[{ width: size, height: size }, style]}>
       <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-        <Path d="M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 1 0 0-17" stroke={color} strokeOpacity={0.25} strokeWidth={t.stroke + 0.5} />
-        <Path d="M12 3.500a8.500 8.500 0 0 1 8.500 8.500" stroke={color} strokeWidth={t.stroke + 0.5} strokeLinecap="round" />
+        <Path d="M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 1 0 0-17" stroke={color} strokeOpacity={0.25} strokeWidth={penOf(t, size) * 1.06} />
+        <Path d="M12 3.500a8.500 8.500 0 0 1 8.500 8.500" stroke={color} strokeWidth={penOf(t, size) * 1.06} strokeLinecap="round" />
       </Svg>
     </Animated.View>
   );

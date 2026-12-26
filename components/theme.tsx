@@ -1,5 +1,5 @@
 import React, { createContext, forwardRef, useContext, useEffect, useState } from 'react';
-import { Platform, Pressable, StyleSheet, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, Pressable, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 export const defaultTheme = {
@@ -9,7 +9,7 @@ export const defaultTheme = {
   muted: '#e9e9ec',
   text: '#232322',
   quiet: '#66666d',
-  danger: '#e5173a',
+  danger: '#d91436',
   onDanger: '#ffffff',
   /** For signs and bars. Words take `goodText`, the same green made deep enough to read. */
   good: '#00c978',
@@ -32,7 +32,7 @@ export const defaultTheme = {
   /** What controls stand on: a grey ground, a thin line around them, or nothing at all. */
   look: 'filled' as 'filled' | 'outline' | 'plain',
   /** Line weight of every sign, in points on a 24 grid. */
-  stroke: 1.75,
+  stroke: 2.1,
   /** How the lines of those signs end and turn. */
   ends: 'round' as 'sharp' | 'round' | 'pill',
 };
@@ -53,8 +53,8 @@ export function useTheme(look?: Look): Theme {
   return look && look !== t.look ? { ...t, look } : t;
 }
 
-/** The thin line of the outline look. Three to one where it has to be proved. */
-const edge = (t: Theme) => `inset 0 0 0 1.5px ${t.strict ? '#85858d' : 'rgba(0,0,0,0.16)'}`;
+/** The thin line of the outline look, a shade of the text, so it shows by day and by night. Three to one where it has to be proved. */
+const edge = (t: Theme) => `inset 0 0 0 1.5px ${t.strict ? '#85858d' : `${t.text}29`}`;
 /** What a control stands on. */
 export const ground = (t: Theme): ViewStyle => (t.look === 'filled' ? { backgroundColor: t.muted } : { backgroundColor: 'transparent', boxShadow: t.look === 'outline' ? edge(t) : undefined });
 /** What a card or a list stands on. */
@@ -88,8 +88,10 @@ if (Platform.OS === 'web' && typeof document !== 'undefined') {
 
 type PressProps = Omit<PressableProps, 'style' | 'children'> & { style?: StyleProp<ViewStyle>; radius?: number; /** Colour laid over it under a mouse. */ veil?: string; inset?: boolean; /** How far it gives under a finger. */ give?: number; children?: React.ReactNode };
 
+const reach = (s: NonNullable<PressableProps['hitSlop']>): ViewStyle => (typeof s === 'number' ? { position: 'absolute', left: -s, right: -s, top: -s, bottom: -s } : { position: 'absolute', left: -(s?.left ?? 0), right: -(s?.right ?? 0), top: -(s?.top ?? 0), bottom: -(s?.bottom ?? 0) });
+
 /** Every button in the collection. Gives under a finger, answers a mouse, shows a ring for keys. */
-export const Press = forwardRef<any, PressProps>(function Press({ style, radius = 0, veil = 'rgba(0,0,0,0.03)', inset, give = 0, children, disabled, onHoverIn, onHoverOut, onFocus, onBlur, onPressIn, onPressOut, ...rest }, ref) {
+export const Press = forwardRef<any, PressProps>(function Press({ style, radius = 0, veil = 'rgba(0,0,0,0.03)', inset, give = 0, children, disabled, onHoverIn, onHoverOut, onFocus, onBlur, onPressIn, onPressOut, hitSlop, ...rest }, ref) {
   const t = useTheme();
   const [ring, setRing] = useState(false);
   const over = useSharedValue(0);
@@ -109,9 +111,12 @@ export const Press = forwardRef<any, PressProps>(function Press({ style, radius 
         onBlur={(e) => { setRing(false); onBlur?.(e); }}
         onPressIn={(e) => { down.value = withTiming(1, { duration: 90 }); onPressIn?.(e); }}
         onPressOut={(e) => { down.value = withTiming(0, { duration: 220 }); onPressOut?.(e); }}
+        hitSlop={hitSlop}
         {...rest}
         style={[{ borderRadius: radius, outlineStyle: 'solid', outlineColor: t.focus, outlineOffset: inset ? -3 : 2, outlineWidth: ring ? 2 : 0 }, style]}
       >
+        {/* On the web a small button would be as small to a thumb as it looks. This makes it reach as far as on a phone. */}
+        {Platform.OS === 'web' && !!hitSlop && <View aria-hidden style={reach(hitSlop)} />}
         {children}
         <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: radius, backgroundColor: veil, pointerEvents: 'none' }, wash]} />
       </Pressable>
@@ -145,8 +150,20 @@ export function seen(text: string, ground: string) {
 /** The text for a coloured ground. Light as long as it can be seen well, dark from there on. Strict keeps 4.5 to 1. */
 export const onColor = (ground: string, strict = false) => (strict ? (1.05 / (light(ground) + 0.05) >= 4.5 ? '#ffffff' : '#000000') : seen('#ffffff', ground) >= 45 ? '#ffffff' : '#1b1b1d');
 
-/** How thick a sign is drawn. White lines on a bright colour look thinner than they are, so they get a little more. */
-export const lineOf = (t: Theme, color?: string) => t.stroke + (color === t.onAccent && color === '#ffffff' && seen(color, t.accent) < 55 ? 0.6 : 0);
+/** How thick a sign is drawn. White lines on a bright colour look thinner than they are, so they get a touch more. */
+export const lineOf = (t: Theme, color?: string) => t.stroke + (color === t.onAccent && color === '#ffffff' && seen(color, t.accent) < 55 ? 0.15 : 0);
+
+/**
+ * The same thickness for the eye at every size. A line that shrinks with its sign ends up as a hair:
+ * at 14 points it would be 1.3 pixels, at 28 points 2.7. Here it goes from 1.8 to 2.2, as strong as
+ * the words beside it. Signs made of two
+ * or three plain lines, a cross, a plus, an arrow head, have less ink, so they get an eighth more. Three dots are nothing but ends of a line, so they are drawn twice as thick.
+ */
+export function penOf(t: Theme, size: number, d = '', color?: string, grid = 24) {
+  const few = /^(M[-\d.\s,]+[hv]-?0?\.0?1\s*)+$/.test(d) ? 1.75 : (d.match(/-?\d*\.?\d+/g)?.length ?? 99) < 10 ? 1.12 : 1;
+  // The fine setting stops here: below that a sign looks weaker than the words next to it.
+  return ((Math.max(1.58, lineOf(t, color) * 0.95 * (size / 22) ** 0.3 * few) / size) * grid);
+}
 
 /** A lighter version of a colour. Solid, so it looks the same on every ground. */
 export function lighter(color: string) {
@@ -155,16 +172,24 @@ export function lighter(color: string) {
   return `#${[r, g, b].map((v) => Math.round(255 + (v - 255) * much).toString(16).padStart(2, '0')).join('')}`;
 }
 
+/** Some of a colour in another one. Solid. */
+export function mix(color: string, into: string, much: number) {
+  const at = (hex: string, i: number) => parseInt(hex.slice(i, i + 2), 16);
+  return `#${[1, 3, 5].map((i) => Math.round(at(into, i) + (at(color, i) - at(into, i)) * much).toString(16).padStart(2, '0')).join('')}`;
+}
+
 /** The face and the ink of the main button, for the style the theme asks for. */
 export function buttonLook(t: Theme): { ink: string; face: ViewStyle; weight: '500' | '600' } {
   const weight = '500';
   // The soft face is your colour made lighter, not a grey wash: the stronger the colour, the more of it stays.
-  const soft = lighter(t.accent), under = t.button === 'soft' ? light(soft) : 1;
+  // At night there is nothing lighter to go to, so the surface takes on some of your colour instead.
+  const night = light(t.surface) < 0.2;
+  const soft = night ? mix(t.accent, t.surface, 0.22) : lighter(t.accent), under = light(t.button === 'soft' ? soft : t.surface), own = light(t.accent);
   // A pale accent can fill a button, but nobody can read it as text.
-  const ink = (under + 0.05) / (light(t.accent) + 0.05) >= 4.5 ? t.accent : t.text;
+  const ink = (Math.max(under, own) + 0.05) / (Math.min(under, own) + 0.05) >= 4.5 ? t.accent : t.text;
   if (t.button === 'soft') return { ink, weight, face: { backgroundColor: soft } };
   if (t.button === 'line') return { ink, weight, face: { backgroundColor: 'transparent', boxShadow: `inset 0 0 0 1.5px ${ink}` } };
-  if (t.button === 'raised') return { ink, weight, face: { backgroundColor: t.surface, boxShadow: '0 0 0 1px rgba(0,0,0,0.08), 0 2px 5px rgba(0,0,0,0.12), inset 0 -2px 0 rgba(0,0,0,0.03)' } };
+  if (t.button === 'raised') return { ink, weight, face: { backgroundColor: t.surface, boxShadow: `0 0 0 1px ${t.text}14, 0 2px 5px rgba(0,0,0,0.12), inset 0 -2px 0 ${t.text}08` } };
   // Light letters on a middling colour look thinner than they are. A little weight gives it back.
   return { ink: t.onAccent, weight: seen(t.onAccent, t.accent) < 65 ? '600' : weight, face: { backgroundColor: t.accent } };
 }

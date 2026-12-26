@@ -1,45 +1,49 @@
 import React, { useRef } from 'react';
 import { View } from 'react-native';
 import { Checkbox } from './Checkbox';
-import { useTheme } from './theme';
+import { ground, useTheme, type Look } from './theme';
 
 type Item = { id: string; label: string; note?: string; disabled?: boolean };
-type Props = { label: string; items: Item[]; value: string[]; onChange: (ids: string[]) => void; /** The line on top that ticks them all. */ all?: string };
+type Props = { label: string; items: Item[]; value: string[]; onChange: (ids: string[]) => void; /** The line on top that ticks them all. */ all?: string; /** The boxes after the words. */ end?: boolean; /** One ground under all of them. They stand free without it. */ look?: Look };
 
 /** Tick them all at once and they follow one after the other. */
-export function CheckboxGroup({ label, items, value, onChange, all }: Props) {
+export function CheckboxGroup({ label, items, value, onChange, all, end, look = 'plain' }: Props) {
   const t = useTheme();
   // Only a press on the top line makes a wave. A single tick answers at once.
   const wave = useRef(false);
   const free = items.filter((i) => !i.disabled).map((i) => i.id);
-  const have = free.filter((id) => value.includes(id)).length;
+  const full = free.length > 0 && free.every((id) => value.includes(id));
   const keep = value.filter((id) => !free.includes(id));
+  const block = look !== 'plain';
   return (
-    <View role="group" accessibilityLabel={label}>
-      {all && (
-        <Checkbox
-          label={all}
-          value={have === 0 ? false : have === free.length ? true : 'mixed'}
-          onChange={() => {
-            wave.current = true;
-            onChange(have === free.length ? keep : [...keep, ...free]);
-          }}
-        />
-      )}
-      <View style={all ? { marginLeft: 11, paddingLeft: 25, borderLeftWidth: 1.5, borderLeftColor: t.muted } : undefined}>
-        {items.map((it, i) => (
+    <View role="group" accessibilityLabel={label} style={block && [ground({ ...t, look }), { borderRadius: t.radius, paddingVertical: 6, paddingHorizontal: Math.max(16, Math.min(Math.round(t.radius * 0.72), 22)) }]}>
+      {!!all && (
+        <View style={{ paddingBottom: 6, marginBottom: 6, borderBottomWidth: 1, borderBottomColor: `${t.text}14` }}>
           <Checkbox
-            key={it.id}
-            {...it}
-            wait={wave.current ? i * 45 : 0}
-            value={value.includes(it.id)}
-            onChange={(on) => {
-              wave.current = false;
-              onChange(on ? [...value, it.id] : value.filter((id) => id !== it.id));
+            label={all}
+            end={end}
+            // What is fixed counts too: with one of them on it is never "none".
+            value={full ? true : items.some((i) => value.includes(i.id)) ? 'mixed' : false}
+            onChange={() => {
+              wave.current = true;
+              onChange(full ? keep : [...keep, ...free]);
             }}
           />
-        ))}
-      </View>
+        </View>
+      )}
+      {items.map((it, i) => (
+        <Checkbox
+          key={it.id}
+          {...it}
+          end={end}
+          wait={wave.current ? i * 45 : 0}
+          value={value.includes(it.id)}
+          onChange={(on) => {
+            wave.current = false;
+            onChange(on ? [...value, it.id] : value.filter((id) => id !== it.id));
+          }}
+        />
+      ))}
     </View>
   );
 }

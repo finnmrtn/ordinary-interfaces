@@ -4,7 +4,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useBack, useTrap } from './layer';
-import { Around } from './popup';
+import { Around, corner } from './popup';
 import { light, tick, useTheme, webKeys } from './theme';
 
 type Props = {
@@ -72,10 +72,12 @@ export function Drawer({ open, onChange, menu, children, label, side = 'left', w
   }, [open, wide, edge, side, dir, t.spring, x, from, start, fast, held]);
 
   const under = kind === 'under', moves = kind !== 'over', dark = light(t.surface) < 0.2;
-  const shift = useAnimatedStyle(() => ({ transform: [{ translateX: moves ? x.value * dir : 0 }], borderRadius: under ? Math.min(1, x.value / wide) * (t.radius + 8) : 0 }));
+  // The edge that comes out is round, as a card that is pulled from under the frame.
+  const curve = corner(t, 8), r = moves ? 0 : curve, round = side === 'left' ? { borderTopRightRadius: r, borderBottomRightRadius: r } : { borderTopLeftRadius: r, borderBottomLeftRadius: r };
+  const shift = useAnimatedStyle(() => ({ transform: [{ translateX: moves ? x.value * dir : 0 }], borderRadius: under ? Math.min(1, x.value / wide) * curve : 0 }));
   // Under the page it only moves a little, so it looks as if it had been there all along.
   const slide = useAnimatedStyle(() => ({ transform: [{ translateX: (under ? (x.value - wide) * 0.2 : Math.min(0, x.value - wide)) * dir }] }));
-  const shade = useAnimatedStyle(() => ({ opacity: Math.min(1, x.value / wide) * (under ? 0 : dark ? 0.5 : 0.28) }));
+  const shade = useAnimatedStyle(() => ({ opacity: Math.min(1, x.value / wide) * (under ? 0 : dark ? 0.5 : 0.36) }));
   const face = under ? t.muted : t.surface, line = dark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.07)';
   const box = there && (
     <Animated.View
@@ -86,7 +88,7 @@ export function Drawer({ open, onChange, menu, children, label, side = 'left', w
       accessibilityViewIsModal
       onAccessibilityEscape={() => onChange(false)}
       tabIndex={-1}
-      style={[s.panel, { [side]: 0, width: wide + (under ? 0 : 40), backgroundColor: face }, side === 'left' ? { marginLeft: under ? 0 : -40, paddingLeft: under ? 0 : 40 } : { marginRight: under ? 0 : -40, paddingRight: under ? 0 : 40 }, !under && { boxShadow: `0 0 0 1px ${line}` }, slide]}
+      style={[s.panel, { [side]: 0, width: wide + (under ? 0 : 40), backgroundColor: face }, round, side === 'left' ? { marginLeft: under ? 0 : -40, paddingLeft: under ? 0 : 40 } : { marginRight: under ? 0 : -40, paddingRight: under ? 0 : 40 }, !under && { boxShadow: `0 0 0 1px ${line}` }, slide]}
     >
       {menu}
     </Animated.View>

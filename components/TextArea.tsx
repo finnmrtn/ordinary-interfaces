@@ -2,8 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Platform, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { CharacterCount } from './CharacterCount';
-import { Shell, useField, type FieldProps } from './field';
-import { useTheme } from './theme';
+import { Shell, useField, useFieldTheme, type FieldProps } from './field';
 
 type Props = FieldProps & { /** Lines it has when empty. */ from?: number; /** Lines it grows to. Then the text scrolls inside. */ to?: number; /** Counts near the end. It never cuts off what someone pastes. */ max?: number; input?: TextInputProps };
 
@@ -11,7 +10,7 @@ const LINE = 23;
 
 /** Grows with what you write. The first line never moves, and the line you are on stays in view. */
 export function TextArea({ from = 3, to = 8, max, input, ...p }: Props) {
-  const t = useTheme(p.look);
+  const t = useFieldTheme(p.look, p.disabled);
   const f = useField(p);
   // A hidden copy of the text says how high it is. An input can not say that when it gets shorter.
   const [text, setText] = useState(0);
@@ -59,7 +58,7 @@ export function TextArea({ from = 3, to = 8, max, input, ...p }: Props) {
 }
 
 const s = StyleSheet.create({
-  pad: { paddingVertical: 5, marginBottom: 6 },
+  pad: { paddingTop: 5, paddingBottom: 6 },
   text: { fontSize: 16, lineHeight: LINE, fontWeight: '400', ...(Platform.OS === 'web' ? ({ whiteSpace: 'pre-wrap', wordBreak: 'break-word' } as object) : {}) },
   input: { flex: 1, padding: 0, margin: 0 },
   ghost: { position: 'absolute', left: 0, right: 0, top: 0, opacity: 0, pointerEvents: 'none', height: 0, overflow: 'hidden' },

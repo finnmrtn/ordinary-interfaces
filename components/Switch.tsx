@@ -1,20 +1,30 @@
-import React, { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { Drawn, SIGNS, Spin } from './parts';
-import { Press, tick, useTheme, webKeys, type Look } from './theme';
+import { light, Press, tick, useTheme, webKeys, type Look } from './theme';
 
-type Props = { value: boolean; onValueChange: (value: boolean) => void; label: string; /** While your server thinks about it. It has moved already, and a ring turns in the knob. */ busy?: boolean; /** A tick in the knob while it is on, for those who cannot tell by the colour. */ mark?: boolean; /** Filled, only an outline until it is on, or a thin rail. Without it, the one from your theme. */ look?: Look; disabled?: boolean };
+type Props = { value: boolean; onValueChange: (value: boolean) => void; label: string; /** Writes the label in front of it. The whole line is the target then. */ row?: boolean; /** A second line under the label, in a row. */ note?: string; /** While your server thinks about it. It has moved already, and a ring turns in the knob. */ busy?: boolean; /** A tick in the knob while it is on, for those who cannot tell by the colour. */ mark?: boolean; /** Filled, only an outline until it is on, or a thin rail. Without it, the one from your theme. */ look?: Look; disabled?: boolean };
 
 const WIDTH = 46;
 const KNOB = 22;
-// Three to one on white, so an empty switch is never overlooked.
-const OFF = '#85858d';
+const WAY = WIDTH - 6 - KNOB;
+// Three to one on white. For the thin parts, and for everything under `strict`.
+const GREY = '#85858d';
 
-export function Switch({ value, onValueChange, label, busy, mark, look, disabled }: Props) {
+/** On or off, at once. Tap it anywhere, or slide the knob. */
+export function Switch({ value, onValueChange, label, row, note, busy, mark, look, disabled }: Props) {
   const t = useTheme(look);
   const slim = t.look === 'plain', open = t.look === 'outline';
+  // A large grey shape weighs more than a thin line, so off is lighter than the ring of a checkbox. Strict holds it at three to one.
+  // Out of reach it keeps a little of its colour, or nobody could tell on from off. A knob on a pale accent is dark.
+  const lit = `${t.accent}${disabled ? '80' : ''}`, bright = light(t.accent) > 0.75, white = bright ? t.onAccent : '#ffffff';
+  const paper = [open ? `${t.accent}00` : slim ? `${t.text}33` : t.strict ? GREY : `${t.text}4d`, slim ? `${t.accent}73` : lit];
+  const edge = [t.strict ? GREY : `${t.text}80`, lit], face = [slim || open ? GREY : '#ffffff', slim ? t.accent : white];
   const on = useSharedValue(value ? 1 : 0);
+  const from = useSharedValue(0);
   const press = useSharedValue(0);
 
   useEffect(() => {
@@ -22,32 +32,73 @@ export function Switch({ value, onValueChange, label, busy, mark, look, disabled
   }, [value, on, t.bounce]);
 
   const track = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(on.value, [0, 1], [open ? `${t.accent}00` : OFF, t.accent]),
-    borderColor: interpolateColor(on.value, [0, 1], [OFF, t.accent]),
+    backgroundColor: interpolateColor(on.value, [0, 1], paper),
+    borderColor: interpolateColor(on.value, [0, 1], edge),
   }));
   // While held, the knob stretches toward the side it is about to go to.
   const knob = useAnimatedStyle(() => {
     const width = KNOB + press.value * 6;
-    return { width, backgroundColor: interpolateColor(on.value, [0, 1], [slim || open ? OFF : '#ffffff', slim ? t.accent : '#ffffff']), transform: [{ translateX: Math.min(1.04, Math.max(-0.04, on.value)) * (WIDTH - 6 - width) }] };
+    return { width, backgroundColor: interpolateColor(on.value, [0, 1], face), transform: [{ translateX: Math.min(1.04, Math.max(-0.04, on.value)) * (WIDTH - 6 - width) }] };
   });
 
-  const toggle = () => {
-    if (disabled || busy) return;
-    tick('snap');
-    onValueChange(!value);
+  // A slide ends on top of the switch. That must not count as pressing it.
+  const slid = useRef(false);
+  const slide = () => {
+    slid.current = true;
   };
+  // The press arrives in the same moment as the end of the slide. After that the switch listens again.
+  const rest = () => {
+    if (slid.current) setTimeout(() => (slid.current = false), 80);
+  };
+  const say = (next: boolean) => {
+    if (disabled || busy || next === value) return;
+    tick('snap');
+    onValueChange(next);
+  };
+  const toggle = () => {
+    if (!slid.current) say(!value);
+  };
+  const pan = Gesture.Pan()
+    .enabled(!disabled && !busy)
+    .activeOffsetX([-5, 5])
+    .failOffsetY([-12, 12])
+    .onStart(() => {
+      from.value = on.value;
+      press.value = withSpring(1, t.spring);
+      scheduleOnRN(slide);
+    })
+    .onUpdate((e) => {
+      on.value = Math.min(1, Math.max(0, from.value + e.translationX / WAY));
+    })
+    .onEnd(() => {
+      const next = on.value > 0.5;
+      on.value = withSpring(next ? 1 : 0, t.bounce);
+      scheduleOnRN(say, next);
+    })
+    .onFinalize(() => {
+      press.value = withSpring(0, t.bounce);
+      scheduleOnRN(rest);
+    });
 
+  const body = (
+    <GestureDetector gesture={pan}>
+      <View collapsable={false} style={[s.track, disabled && { opacity: 0.7 }]}>
+        <Animated.View style={[s.ground, slim ? s.rail : undefined, open && { borderWidth: 1.5 }, track]} />
+        <Animated.View style={[s.knob, t.look === 'filled' && !disabled && s.lifted, knob]}>{busy ? <Spin color={value ? (slim || bright ? (slim ? t.onAccent : t.accent) : '#232322') : open || slim ? '#ffffff' : '#232322'} size={14} /> : mark ? <Drawn d={SIGNS.check} on={value} size={16} color={slim ? t.onAccent : bright ? t.accent : '#232322'} /> : null}</Animated.View>
+      </View>
+    </GestureDetector>
+  );
   return (
     <Press
-      radius={14}
+      radius={row ? Math.min(12, t.radius) : 14}
       accessibilityRole="switch"
-      accessibilityLabel={label}
+      accessibilityLabel={row && note ? `${label}. ${note}` : label}
       accessibilityState={{ checked: value, disabled, busy }}
       aria-busy={busy}
       aria-checked={value}
       disabled={disabled}
-      hitSlop={9}
-      veil="rgba(0,0,0,0.05)"
+      hitSlop={row ? undefined : 9}
+      veil={row ? undefined : 'rgba(0,0,0,0.05)'}
       onPressIn={() => {
         press.value = withSpring(1, t.spring);
       }}
@@ -55,21 +106,26 @@ export function Switch({ value, onValueChange, label, busy, mark, look, disabled
         press.value = withSpring(0, t.bounce);
       }}
       onPress={toggle}
-      {...webKeys({ ' ': toggle }, false)}
-      style={{ width: WIDTH, opacity: disabled ? 0.45 : 1 }}
+      {...webKeys({ ' ': () => say(!value) }, false)}
+      style={row ? s.row : { width: WIDTH }}
     >
-      <View style={s.track}>
-        <Animated.View style={[s.ground, slim ? s.rail : undefined, open && { borderWidth: 1.75 }, track]} />
-        <Animated.View style={[s.knob, t.look === 'filled' && s.lifted, knob]}>{busy ? <Spin color={slim ? value ? t.onAccent : '#ffffff' : open && !value ? '#ffffff' : '#232322'} size={14} /> : mark ? <Drawn d={SIGNS.check} on={value} size={16} color={slim ? t.onAccent : '#232322'} /> : null}</Animated.View>
-      </View>
+      {row && (
+        <View style={{ flex: 1, opacity: disabled ? 0.78 : 1 }}>
+          <Text maxFontSizeMultiplier={1.4} style={[s.label, { color: disabled ? t.quiet : t.text, fontFamily: t.font }]}>{label}</Text>
+          {!!note && <Text maxFontSizeMultiplier={1.4} style={[s.note, { color: t.quiet, fontFamily: t.font }]}>{note}</Text>}
+        </View>
+      )}
+      {body}
     </Press>
   );
 }
-
 const s = StyleSheet.create({
+  row: { minHeight: 48, paddingVertical: 10, paddingHorizontal: 8, marginHorizontal: -8, flexDirection: 'row', alignItems: 'center', gap: 16 },
+  label: { fontSize: 16, lineHeight: 22, fontWeight: '500' },
+  note: { fontSize: 14, lineHeight: 20 },
   track: { width: WIDTH, height: KNOB + 6, padding: 3 },
   ground: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: 14 },
   rail: { left: 4, right: 4, top: KNOB / 2 + 1, bottom: KNOB / 2 + 1, borderRadius: 2 },
   knob: { alignItems: 'center', justifyContent: 'center', height: KNOB, borderRadius: 11 },
-  lifted: { boxShadow: '0 1px 3px rgba(0,0,0,0.25)' },
+  lifted: { boxShadow: '0 1px 3px rgba(0,0,0,0.2)' },
 });

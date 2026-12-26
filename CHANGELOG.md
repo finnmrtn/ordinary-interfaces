@@ -14,6 +14,12 @@ set:
 - **Two more free components**: ContextMenu (hold or right-click, the thing you pressed stays in
   sight) and Drawer (a side menu that hangs on your finger), 36 for React Native now.
 - `popup.tsx` can open at the place you pressed, and closes in the order things were opened.
+- **Every free component went through two rounds of looking and measuring**: contrast, size of what you
+  press, cut text, overlaps and the weight of signs, in four styles, on a phone and on a desk.
+- **Signs are stronger.** Fine is 1.6, regular 2.1, bold 2.6 now, and small signs no longer get thin.
+- **Outlines come from the text colour**, so they can be seen at night too, and soft buttons at night pick
+  words you can read.
+- The registry lists 16 parts for charts, trading and tables. They come with Pro.
 
 ## [3.12.0] / 2026-12-26
 

@@ -12,39 +12,47 @@ export function Checkbox({ label, note, value, onChange, problem, end, look = 'p
   const free = look === 'plain';
   const on = value !== false;
   const p = useSharedValue(on ? 1 : 0);
+  const held = useSharedValue(0);
   useEffect(() => {
     p.value = withDelay(wait, on ? withSpring(1, t.bounce) : withTiming(0, { duration: 140 }));
   }, [on, p, wait, t.bounce]);
-  const fill = useAnimatedStyle(() => ({ opacity: Math.min(1, p.value * 2), transform: [{ scale: 0.4 + p.value * 0.6 }] }));
+  // The box gives under the finger, so the line answers before you let go.
+  const box = useAnimatedStyle(() => ({ transform: [{ scale: 1 - held.value * 0.1 }] }));
+  const edge = useAnimatedStyle(() => ({ opacity: 1 - Math.min(1, Math.max(0, p.value)) }));
+  const fill = useAnimatedStyle(() => ({ opacity: Math.min(1, p.value * 2), transform: [{ scale: 0.5 + p.value * 0.5 }] }));
   const flip = () => {
     if (disabled) return;
     tick('select');
     onChange(value !== true);
   };
-  const wrong = problem && value === false;
-  const corner = Math.min(8, t.radius * 0.45);
+  const wrong = !!problem && value === false;
+  const corner = Math.max(2, Math.min(7, t.radius * 0.4));
+  // Out of reach: the colour leaves and the words step back, but they can still be read.
+  const words = disabled ? t.quiet : t.text, pen = disabled ? t.quiet : t.onAccent;
+  const side = free ? 8 : Math.max(16, Math.min(Math.round(t.radius * 0.72), 22));
   return (
-    <Press radius={free ? Math.min(12, t.radius) : t.radius} accessibilityRole="checkbox" accessibilityLabel={[label, note, wrong && problem].filter(Boolean).join('. ')} aria-invalid={!!wrong} accessibilityState={{ checked: value, disabled }} aria-checked={value} disabled={disabled} onPress={flip} {...webKeys({ ' ': flip }, false)} style={[s.row, !free && s.block, !free && ground({ ...t, look }), end && { flexDirection: 'row-reverse' }, { opacity: disabled ? 0.45 : 1 }]}>
-      <View style={[s.box, { borderRadius: corner, boxShadow: `inset 0 0 0 1.75px ${wrong ? t.danger : EDGE}`, backgroundColor: t.surface }]}>
-        <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: t.accent, borderRadius: corner }, fill]} />
-        <View style={StyleSheet.absoluteFill}><Drawn d={SIGNS.check} on={value === true} color={t.onAccent} wait={wait} /></View>
-        <View style={StyleSheet.absoluteFill}><Drawn d={SIGNS.dash} on={value === 'mixed'} color={t.onAccent} wait={wait} /></View>
-      </View>
-      <View style={{ flex: 1 }}>
-        <Text maxFontSizeMultiplier={1.4} style={[s.label, { color: t.text, fontFamily: t.font }]}>{label}</Text>
-        {note && <Text maxFontSizeMultiplier={1.4} style={[s.note, { color: t.quiet, fontFamily: t.font }]}>{note}</Text>}
+    <Press radius={free ? Math.min(12, t.radius) : t.radius} accessibilityRole="checkbox" accessibilityLabel={[label, note, wrong && problem].filter(Boolean).join('. ')} aria-invalid={wrong} accessibilityState={{ checked: value, disabled }} aria-checked={value} disabled={disabled} onPress={flip} onPressIn={() => { held.value = withTiming(1, { duration: 80 }); }} onPressOut={() => { held.value = withSpring(0, t.bounce); }} {...webKeys({ ' ': flip }, false)} style={[s.row, !free && s.block, !free && ground({ ...t, look }), { paddingHorizontal: side }, end && { flexDirection: 'row-reverse' }]}>
+      <Animated.View style={[s.box, { borderRadius: corner, backgroundColor: disabled ? 'transparent' : t.surface }, box]}>
+        <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: corner, boxShadow: `inset 0 0 0 1.5px ${wrong ? t.danger : t.strict ? '#85858d' : `${t.text}${disabled ? '40' : '80'}`}` }, edge]} />
+        <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: disabled ? `${t.text}24` : t.accent, borderRadius: corner }, fill]} />
+        <View style={StyleSheet.absoluteFill}><Drawn d={SIGNS.check} size={BOX} on={value === true} color={pen} wait={wait} /></View>
+        <View style={StyleSheet.absoluteFill}><Drawn d={SIGNS.dash} size={BOX} on={value === 'mixed'} color={pen} wait={wait} /></View>
+      </Animated.View>
+      <View style={{ flex: 1, opacity: disabled ? 0.78 : 1 }}>
+        <Text maxFontSizeMultiplier={1.4} style={[s.label, { color: words, fontFamily: t.font }]}>{label}</Text>
+        {!!note && <Text maxFontSizeMultiplier={1.4} style={[s.note, { color: t.quiet, fontFamily: t.font }]}>{note}</Text>}
         {wrong && <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={1.4} style={[s.note, { color: t.danger, fontFamily: t.font }]}>{problem}</Text>}
       </View>
     </Press>
   );
 }
 
-// Three to one on white and on the grey ground, so an empty box is never overlooked.
-const EDGE = '#85858d';
+const BOX = 22;
 const s = StyleSheet.create({
-  row: { minHeight: 44, paddingVertical: 10, paddingHorizontal: 8, marginHorizontal: -8, flexDirection: 'row', gap: 12 },
-  block: { marginHorizontal: 0, paddingHorizontal: 16, paddingVertical: 14 },
-  box: { width: 24, height: 24 },
+  row: { minHeight: 44, paddingVertical: 10, marginHorizontal: -8, flexDirection: 'row', gap: 12 },
+  block: { marginHorizontal: 0, paddingVertical: 14 },
+  // One point down: the middle of the box is the middle of the first line.
+  box: { width: BOX, height: BOX, marginTop: 1 },
   label: { fontSize: 16, lineHeight: 24, fontWeight: '500' },
   note: { fontSize: 14, lineHeight: 20 },
 });

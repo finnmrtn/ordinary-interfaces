@@ -3,10 +3,10 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import { Popup, Rows, type Hand } from './popup';
+import { keyed, Popup, Rows, type Hand } from './popup';
 import { tick, useTheme } from './theme';
 
-export type ContextItem = { label: string; note?: string; icon?: string; /** Shown on the right. You listen for them yourself. */ keys?: string; on?: boolean; danger?: boolean; disabled?: boolean; group?: string; /** A thin line above it. */ line?: boolean; onPress?: () => void };
+export type ContextItem = { label: string; note?: string; icon?: string; /** Shown on the right, where there is a keyboard. You listen for them yourself. */ keys?: string; on?: boolean; danger?: boolean; disabled?: boolean; group?: string; /** A thin line above it. */ line?: boolean; onPress?: () => void };
 type Props = {
   items: ContextItem[];
   /** What it belongs to, such as the name of the photo. */
@@ -31,13 +31,14 @@ export function ContextMenu({ items, label, children, stop = true, hold = 360, w
   const [open, setOpen] = useState(false);
   const [spot, setSpot] = useState<Spot | null>(null);
   const [lifted, setLifted] = useState(false);
-  const box = useRef<any>(null), hand = useRef<Hand | null>(null), held = useRef(false);
+  const box = useRef<any>(null), hand = useRef<Hand | null>(null), held = useRef(false), low = useRef(1);
   const down = useSharedValue(0);
   const press = useAnimatedStyle(() => ({ transform: [{ scale: 1 - down.value * 0.04 }] }));
 
   const show = (lift: boolean, at?: { x: number; y: number }) => {
     box.current?.measureInWindow((x: number, y: number, w: number, h: number) => {
       setSpot(at ? { ...at, w: 0, h: 0 } : { x, y, w, h });
+      low.current = lift ? 1 - down.value * 0.04 : 1;
       setLifted(lift);
       setOpen(true);
       onOpen?.();
@@ -110,9 +111,9 @@ export function ContextMenu({ items, label, children, stop = true, hold = 360, w
             role="none"
             width={width}
             still
-            behind={lifted ? (p) => <Lifted p={p} spot={spot}>{children}</Lifted> : undefined}
+            behind={lifted ? (p) => <Lifted p={p} low={low.current} spot={spot}>{children}</Lifted> : undefined}
           >
-            <Rows hand={hand} role="menu" label={label} stagger={lifted} ticks={items.some((i) => i.on !== undefined)} rows={items.map((i, n) => ({ ...i, id: String(n), end: i.keys }))} onPick={(r) => pick(+r.id)} />
+            <Rows hand={hand} role="menu" label={label} stagger={lifted} ticks={items.some((i) => i.on !== undefined)} rows={items.map((i, n) => ({ ...i, id: String(n), end: keyed() ? i.keys : undefined }))} onPick={(r) => pick(+r.id)} />
           </Popup>
         )}
       </View>
@@ -120,10 +121,13 @@ export function ContextMenu({ items, label, children, stop = true, hold = 360, w
   );
 }
 
-/** The thing you hold, in front of a darker page. It steps back a little, so its actions stand out. */
-function Lifted({ p, spot, children }: { p: SharedValue<number>; spot: Spot; children: React.ReactNode }) {
-  const shade = useAnimatedStyle(() => ({ opacity: Math.min(1, p.value) * 0.32 }));
-  const back = useAnimatedStyle(() => ({ transform: [{ scale: 1 - p.value * 0.03 }] }));
+/** The thing you hold, in front of a darker page. It comes up from where your finger had pressed it down. */
+function Lifted({ p, low, spot, children }: { p: SharedValue<number>; low: number; spot: Spot; children: React.ReactNode }) {
+  const t = useTheme();
+  const up = useSharedValue(low);
+  useEffect(() => { up.value = withSpring(1, t.bounce); }, [up, t.bounce]);
+  const shade = useAnimatedStyle(() => ({ opacity: Math.min(1, p.value) * 0.42 }));
+  const back = useAnimatedStyle(() => ({ transform: [{ scale: up.value + p.value * 0.02 }] }));
   return (
     <>
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#111113' }, shade]} />

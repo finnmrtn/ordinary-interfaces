@@ -8,6 +8,15 @@ const web = Platform.OS === 'web';
 /** What floats stands out by a thin ring and hardly any shadow. In the dark the ring is light. */
 export const floats = (t: Theme) => ({ backgroundColor: t.surface, boxShadow: light(t.surface) < 0.2 ? '0 0 0 1px rgba(255,255,255,0.12), 0 8px 24px rgba(0,0,0,0.3)' : '0 0 0 1px rgba(0,0,0,0.07), 0 6px 20px rgba(0,0,0,0.07)' });
 
+/** The corner of a panel around things that have the corners of your theme: theirs, and the gap between them. */
+export const corner = (t: Theme, gap: number) => Math.min(t.radius, 24) + Math.min(gap, t.radius);
+/** Shortcuts are only worth their room where there is a keyboard. */
+export const keyed = () => web && typeof matchMedia !== 'undefined' && matchMedia('(hover: hover) and (pointer: fine)').matches;
+/** Room at the sides of a row. Very round corners need a little more. */
+export const rimOf = (t: Theme) => Math.max(12, Math.min(20, Math.round(t.radius * 0.72)) - 6);
+/** What a marked row stands on. Red words do not go on the grey, so theirs is a breath of their own colour. */
+export const marked = (t: Theme, danger?: boolean) => (danger ? `${t.danger}12` : t.muted);
+
 /** Keeps a layer until it has left. It can be called back halfway. */
 export function useLeave(open: boolean, ready = true) {
   const t = useTheme();
@@ -152,7 +161,7 @@ export function useOpener(open: boolean, kind: 'menu' | 'dialog' | 'listbox') {
   return ref;
 }
 
-export type Row = { id: string; label: string; note?: string; icon?: string; /** On the right, such as keys. */ end?: string; /** Goes one step deeper. */ deeper?: boolean; on?: boolean; danger?: boolean; disabled?: boolean; /** A title above it, where a new group starts. */ group?: string; /** A thin line above it. */ line?: boolean };
+export type Row = { id: string; label: string; note?: string; icon?: string; /** On the right, such as keys. */ end?: string; /** Goes one step deeper. */ deeper?: boolean; on?: boolean; /** One of several. */ one?: boolean; danger?: boolean; disabled?: boolean; /** A title above it, where a new group starts. */ group?: string; /** A thin line above it. */ line?: boolean };
 /** For a finger that slides over the rows without having pressed one. */
 export type Hand = { over: (x: number, y: number) => void; /** Takes the row under it. False when there is none. */ drop: () => boolean };
 type RowsProps = { hand?: React.RefObject<Hand | null>; /** The rows come one after another, fast. */ stagger?: boolean;  rows: Row[]; label: string; role: 'menu' | 'listbox'; start?: number; onPick: (row: Row) => void; onDeeper?: (row: Row) => void; onBack?: () => void; /** Leaves room for ticks. */ ticks?: boolean; /** Tells where the middle of the first marked row is. */ onMark?: (y: number) => void };
@@ -214,14 +223,14 @@ export function Rows({ rows, label, role, start = -1, onPick, onDeeper, onBack, 
     }
   };
   const words = { fontFamily: t.font, fontSize: 16 };
-  const signs = rows.some((r) => r.icon);
+  const signs = rows.some((r) => r.icon), rim = rimOf(t);
   return (
     <View ref={box} role={role as never} aria-label={label} style={{ outlineWidth: 0 }} {...(web ? ({ tabIndex: 0, onKeyDown: key, 'aria-activedescendant': at >= 0 ? `${id}-${at}` : undefined } as object) : {})}>
       {rows.map((r, i) => (
         <Come key={r.id} wait={stagger ? i * 22 : -1}>
         <View role="presentation" onPointerMove={() => { if (at !== i) setAt(i); }} onLayout={r.on && onMark ? (e) => onMark(e.nativeEvent.layout.y + e.nativeEvent.layout.height - (r.note ? 36 : 22)) : undefined}>
-          {r.line && !!i && <View role="separator" style={[s.line, { backgroundColor: `${t.text}1a` }]} />}
-          {!!r.group && <Text aria-hidden={web} maxFontSizeMultiplier={1.4} style={[s.group, { color: t.quiet, fontFamily: t.font, paddingTop: i ? 12 : 6 }]}>{r.group}</Text>}
+          {r.line && !!i && <View role="separator" style={[s.line, { marginHorizontal: rim, backgroundColor: `${t.text}14` }]} />}
+          {!!r.group && <Text aria-hidden={web} maxFontSizeMultiplier={1.4} style={[s.group, { paddingHorizontal: rim, color: t.quiet, fontFamily: t.font, paddingTop: i ? 12 : 6 }]}>{r.group}</Text>}
           <Press
             ref={(el: any) => { cells.current[i] = el; }}
             nativeID={`${id}-${i}`}
@@ -230,18 +239,18 @@ export function Rows({ rows, label, role, start = -1, onPick, onDeeper, onBack, 
             radius={Math.max(4, t.radius - 6)}
             veil="transparent"
             disabled={r.disabled}
-            accessibilityRole={(role === 'listbox' ? 'option' : r.on === undefined ? 'menuitem' : 'menuitemcheckbox') as never}
+            accessibilityRole={(role === 'listbox' ? 'option' : r.on === undefined ? 'menuitem' : r.one ? 'menuitemradio' : 'menuitemcheckbox') as never}
             accessibilityLabel={`${r.label}${r.note ? `, ${r.note}` : ''}`}
             accessibilityState={{ disabled: r.disabled, selected: role === 'listbox' ? !!r.on : undefined, checked: role === 'menu' ? r.on : undefined }}
             {...(web ? ({ 'aria-selected': role === 'listbox' ? !!r.on : undefined, 'aria-checked': role === 'menu' ? r.on : undefined, 'aria-haspopup': r.deeper ? 'menu' : undefined } as object) : {})}
             onHoverOut={() => role === 'menu' && setAt((x) => (x === i ? -1 : x))}
             onPress={() => (r.deeper ? onDeeper?.(r) : onPick(r))}
-            style={[s.row, { opacity: r.disabled ? 0.4 : 1, backgroundColor: i === at ? t.muted : 'transparent' }]}
+            style={[s.row, { paddingHorizontal: rim, opacity: r.disabled ? 0.5 : 1, backgroundColor: i === at ? marked(t, r.danger) : 'transparent' }]}
           >
             {signs && <View style={{ width: 20 }}>{!!r.icon && <Sign d={r.icon} size={20} color={r.danger ? t.danger : t.text} />}</View>}
             <View style={{ flexGrow: 1, flexShrink: 1 }}>
               <Text maxFontSizeMultiplier={1.4} style={[words, { fontWeight: '500', color: r.danger ? t.danger : t.text }]}>{r.label}</Text>
-              {!!r.note && <Text maxFontSizeMultiplier={1.4} style={{ fontSize: 14, lineHeight: 19, color: t.quiet, fontFamily: t.font }}>{r.note}</Text>}
+              {!!r.note && <Text maxFontSizeMultiplier={1.4} style={{ fontSize: 14, lineHeight: 19, color: r.disabled ? t.text : t.quiet, fontFamily: t.font }}>{r.note}</Text>}
             </View>
             {!!r.end && <Text aria-hidden numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ fontSize: 14, color: t.quiet, fontFamily: t.font, paddingLeft: 12 }}>{r.end}</Text>}
             {r.deeper && <Sign d="M9.500 6.500L15 12l-5.500 5.500" size={18} color={t.quiet} />}
@@ -264,7 +273,7 @@ function Come({ wait, children }: { wait: number; children: React.ReactNode }) {
 
 const s = StyleSheet.create({
   panel: { position: 'absolute', overflow: 'hidden' },
-  row: { minHeight: 44, paddingHorizontal: 12, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  line: { height: 1, marginVertical: 6, marginHorizontal: 12 },
-  group: { fontSize: 14, paddingHorizontal: 12, paddingBottom: 4 },
+  row: { minHeight: 44, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  line: { height: 1, marginVertical: 6 },
+  group: { fontSize: 14, paddingBottom: 4 },
 });

@@ -1,19 +1,25 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { Sign } from './parts';
-import { ground, Press, tick, useTheme, webKeys, type Look } from './theme';
+import { ground, light, Press, tick, useTheme, webKeys, type Look } from './theme';
 
 type Props = { items: string[]; value: number; onChange: (index: number) => void; label?: string; /** One sign for each item, a path on a 24 grid. */ icons?: string[]; /** Signs only. The words are still read out. */ bare?: boolean; small?: boolean; /** Its ground. Without it, the one from your theme. */ look?: Look; disabled?: boolean };
+const SIDE = 10;
 
+/** One of a few, all in view. The cells are equal until a word needs more room, then the others give some. */
 export function Segmented({ items, value, onChange, label, icons, bare = false, small = false, look, disabled = false }: Props) {
   const t = useTheme(look);
   const [width, setWidth] = useState(0);
-  const cell = (width - 8) / items.length;
+  const [words, setWords] = useState<Record<string, number>>({});
+  const type = small ? 15 : 16, end = items.length - 1;
+  const only = (i: number) => bare && !!icons?.[i];
+  const { cells, tight } = share(width - 8, items.map((x, i) => SIDE * 2 + (icons?.[i] ? (small ? 18 : 20) + (only(i) ? 0 : 6) : 0) + (only(i) ? 0 : words[x] ?? 0)), items.map((x, i) => !only(i) && /\s/.test(x.trim())));
+  const lefts = cells.map((_, i) => cells.slice(0, i).reduce((sum, w) => sum + w, 0));
   const x = useSharedValue(value);
-  const from = useSharedValue(value);
+  const from = useSharedValue(0);
   const press = useSharedValue(0);
 
   useEffect(() => {
@@ -25,12 +31,12 @@ export function Segmented({ items, value, onChange, label, icons, bare = false, 
   const drag = (on: boolean) => {
     dragged.current = on;
   };
-  const cells = useRef<({ focus?: () => void } | null)[]>([]);
+  const faces = useRef<({ focus?: () => void } | null)[]>([]);
   // Arrow keys move the choice and the focus with it, as in any radio group.
   const go = (i: number) => {
     const next = (i + items.length) % items.length;
     choose(next);
-    cells.current[next]?.focus?.();
+    faces.current[next]?.focus?.();
   };
   const choose = (i: number) => {
     if (disabled || i === value) return;
@@ -45,12 +51,12 @@ export function Segmented({ items, value, onChange, label, icons, bare = false, 
     .failOffsetY([-12, 12])
     .onBegin(() => scheduleOnRN(drag, false))
     .onStart(() => {
-      from.value = x.value;
+      from.value = along(lefts, Math.min(end, Math.max(0, x.value)));
       press.value = withSpring(1, t.spring);
       scheduleOnRN(drag, true);
     })
     .onUpdate((e) => {
-      if (cell > 0) x.value = Math.min(items.length - 1, Math.max(0, from.value + e.translationX / cell));
+      x.value = where(lefts, from.value + e.translationX);
     })
     .onEnd(() => {
       const next = Math.round(x.value);
@@ -62,71 +68,118 @@ export function Segmented({ items, value, onChange, label, icons, bare = false, 
     });
 
   // At the first and last item there is a wall. The thumb gives way against it, it never leaves the track.
-  const end = items.length - 1;
   const thumb = useAnimatedStyle(() => {
     const at = Math.min(end, Math.max(0, x.value));
-    const over = Math.min(0.12, Math.abs(x.value - at));
+    const over = Math.min(0.12, Math.abs(x.value - at)), wide = along(cells, at);
     return {
-      width: cell > 0 ? cell * (1 - over) : 0,
-      transform: [{ translateX: (at + (x.value > end ? over : 0)) * cell }, { scale: 1 - press.value * 0.04 }],
+      width: wide * (1 - over),
+      transform: [{ translateX: along(lefts, at) + (x.value > end ? over : 0) * wide }, { scale: 1 - press.value * 0.04 }],
     };
   });
 
+  const inner = Math.max(4, t.radius - 4);
+  // The thumb is the nearest thing, so it is the lightest. At night the surface is darker than the track.
+  const face = t.look !== 'filled' ? t.muted : light(t.surface) < light(t.muted) ? `${t.text}2b` : t.surface;
   return (
     <GestureDetector gesture={pan}>
       <View
         accessibilityRole="radiogroup"
         accessibilityLabel={label}
         onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-        style={[s.track, { height: small ? 40 : 48, ...ground(t), borderRadius: t.radius, opacity: disabled ? 0.45 : 1 }]}
+        style={[s.track, { minHeight: small ? 40 : 48, ...ground(t), borderRadius: t.radius }]}
       >
-        <Animated.View style={[s.thumb, t.look === 'filled' ? s.lifted : undefined, { backgroundColor: t.look === 'filled' ? t.surface : t.muted, borderRadius: Math.max(4, t.radius - 4) }, thumb]} />
+        <Animated.View style={[s.thumb, t.look === 'filled' && !disabled ? s.lifted : undefined, { backgroundColor: face, borderRadius: inner, opacity: disabled ? 0.6 : 1 }, thumb]} />
         {items.map((item, i) => (
-          <View key={i} style={{ flex: 1 }}>
-          <Press
-            ref={(el) => {
-              cells.current[i] = el as { focus?: () => void } | null;
-            }}
-            inset
-            radius={Math.max(4, t.radius - 4)}
-            veil={i === value ? 'transparent' : undefined}
-            disabled={disabled}
-            tabIndex={i === value ? 0 : -1}
-            accessibilityRole="radio"
-            accessibilityLabel={item}
-            accessibilityState={{ checked: i === value, disabled }}
-            aria-checked={i === value}
-            onPress={() => !dragged.current && choose(i)}
-            {...webKeys({ ' ': () => choose(i), ArrowRight: () => go(value + 1), ArrowDown: () => go(value + 1), ArrowLeft: () => go(value - 1), ArrowUp: () => go(value - 1) }, false)}
-            style={s.item}
-          >
-            <Label x={x} i={i} text={item} icon={icons?.[i]} bare={bare && !!icons?.[i]} small={small} />
-          </Press>
+          <View key={i} style={cells[i] ? { width: cells[i] } : { flex: 1 }}>
+            <Press
+              ref={(el) => {
+                faces.current[i] = el as { focus?: () => void } | null;
+              }}
+              inset
+              hitSlop={small ? { top: 6, bottom: 6 } : undefined}
+              radius={inner}
+              veil={i === value ? 'transparent' : undefined}
+              disabled={disabled}
+              tabIndex={i === value ? 0 : -1}
+              accessibilityRole="radio"
+              accessibilityLabel={item}
+              accessibilityState={{ checked: i === value, disabled }}
+              aria-checked={i === value}
+              onPress={() => !dragged.current && choose(i)}
+              {...webKeys({ ' ': () => choose(i), ArrowRight: () => go(value + 1), ArrowDown: () => go(value + 1), ArrowLeft: () => go(value - 1), ArrowUp: () => go(value - 1) }, false)}
+              style={s.item}
+            >
+              <Label x={x} i={i} text={item} icon={icons?.[i]} bare={only(i)} small={small} tight={tight} asleep={disabled} />
+            </Press>
           </View>
         ))}
+        {/* Every word once more, unseen and on one line. That tells how much room it would like. */}
+        <View aria-hidden importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={s.unseen}>
+          {[...new Set(items)].map((item) => <View key={item} style={s.probe}><Text numberOfLines={1} maxFontSizeMultiplier={1.4} onLayout={(e) => { const w = Math.ceil(e.nativeEvent.layout.width); setWords((m) => (m[item] === w ? m : { ...m, [item]: w })); }} style={{ fontSize: type, fontWeight: '500', fontFamily: t.font }}>{item}</Text></View>)}
+        </View>
       </View>
     </GestureDetector>
   );
 }
 
-function Label({ x, i, text, icon, bare, small }: { x: SharedValue<number>; i: number; text: string; icon?: string; bare: boolean; small: boolean }) {
+/** Equal cells while everything fits. Then the long ones take what they need. When even that is too much, those with several words go on two lines. */
+function share(room: number, need: number[], wraps: boolean[]): { cells: number[]; tight: boolean } {
+  if (room <= 0 || !need.length) return { cells: need.map(() => 0), tight: false };
+  const sum = need.reduce((a, b) => a + b, 0);
+  if (sum > room) {
+    const least = need.map((w, i) => (wraps[i] ? SIDE * 2 + (w - SIDE * 2) * 0.6 : w)), low = least.reduce((a, b) => a + b, 0);
+    if (low >= room) return { cells: least.map((w) => (w / low) * room), tight: true };
+    return { cells: least.map((w, i) => w + ((need[i] - w) / (sum - low)) * (room - low)), tight: true };
+  }
+  let open = need.map((_, i) => i), left = room;
+  const cells = need.map(() => 0);
+  for (;;) {
+    const each = left / open.length, big = open.filter((i) => need[i] > each);
+    if (!big.length) {
+      open.forEach((i) => { cells[i] = each; });
+      return { cells, tight: false };
+    }
+    big.forEach((i) => { cells[i] = need[i]; left -= need[i]; });
+    open = open.filter((i) => !big.includes(i));
+  }
+}
+/** The value between two entries of a list, for a thumb that stands between two cells. */
+function along(list: number[], at: number) {
+  'worklet';
+  const i = Math.max(0, Math.min(list.length - 2, Math.floor(at)));
+  return list.length < 2 ? list[0] ?? 0 : list[i] + (list[i + 1] - list[i]) * (at - i);
+}
+/** The other way round: which place is this many points from the left? */
+function where(lefts: number[], px: number) {
+  'worklet';
+  if (px <= 0) return 0;
+  for (let i = 1; i < lefts.length; i++) if (px < lefts[i]) return i - 1 + (px - lefts[i - 1]) / (lefts[i] - lefts[i - 1]);
+  return lefts.length - 1;
+}
+
+function Label({ x, i, text, icon, bare, small, tight, asleep }: { x: SharedValue<number>; i: number; text: string; icon?: string; bare: boolean; small: boolean; tight: boolean; asleep: boolean }) {
   const t = useTheme();
+  const on = asleep ? t.quiet : t.text;
   const style = useAnimatedStyle(() => ({
-    color: interpolateColor(Math.min(1, Math.abs(x.value - i)), [0, 1], [t.text, t.quiet]),
+    color: interpolateColor(Math.min(1, Math.abs(x.value - i)), [0, 1], [on, t.quiet]),
   }));
-  const sign = useAnimatedStyle(() => ({ opacity: 1 - Math.min(1, Math.abs(x.value - i)) * 0.4 }));
+  const sign = useAnimatedStyle(() => ({ opacity: 1 - Math.min(1, Math.abs(x.value - i)) * 0.35 }));
+  const size = tight ? 14 : small ? 15 : 16;
   return (
-    <>
-      {icon && <Animated.View style={sign}><Sign d={icon} size={small ? 18 : 20} color={t.text} /></Animated.View>}
-      {!bare && <Animated.Text maxFontSizeMultiplier={1.4} numberOfLines={1} style={[s.text, { fontFamily: t.font, fontSize: small ? 15 : 16 }, style]}>{text}</Animated.Text>}
-    </>
+    <View style={[s.label, asleep && { opacity: 0.78 }]}>
+      {icon && <Animated.View style={sign}><Sign d={icon} size={small ? 18 : 20} color={on} /></Animated.View>}
+      {!bare && <Animated.Text maxFontSizeMultiplier={1.4} numberOfLines={tight ? 2 : 1} style={[s.text, { fontFamily: t.font, fontSize: size, lineHeight: tight ? 17 : 20 }, style]}>{text}</Animated.Text>}
+    </View>
   );
 }
 
 const s = StyleSheet.create({
   track: { flexDirection: 'row', padding: 4 },
   thumb: { position: 'absolute', left: 4, top: 4, bottom: 4 },
-  lifted: { boxShadow: '0 1px 3px rgba(0,0,0,0.16)' },
-  item: { width: '100%', height: '100%', paddingHorizontal: 6, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center' },
-  text: { flexShrink: 1, fontSize: 16, fontWeight: '500' },
+  lifted: { boxShadow: '0 1px 3px rgba(0,0,0,0.14)' },
+  item: { width: '100%', flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 0 },
+  label: { maxWidth: '100%', paddingHorizontal: SIDE - 2, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center' },
+  text: { flexShrink: 1, fontWeight: '500', textAlign: 'center' },
+  unseen: { position: 'absolute', left: 0, top: 0, width: 1, height: 1, overflow: 'hidden', opacity: 0, pointerEvents: 'none' },
+  probe: { position: 'absolute', left: 0, top: 0, width: 2000, flexDirection: 'row' },
 });

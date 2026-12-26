@@ -13,7 +13,8 @@ export function Toggle({ icon, label, onLabel, value, onChange, bare, fill, smal
   // With nothing behind it, colour alone would have to say that it is on. A tick says it too.
   const free = t.look === 'plain';
   const ticked = !only && (mark ?? (free && !fill && !onLabel));
-  const ink = free ? t.text : t.onAccent;
+  // Out of reach: the colour leaves and the words step back, but on and off still look different.
+  const ink = disabled ? t.quiet : free ? t.text : t.onAccent;
   const on = useSharedValue(value ? 1 : 0);
   const room = useSharedValue(value ? 1 : 0);
   const hop = useSharedValue(0);
@@ -24,22 +25,23 @@ export function Toggle({ icon, label, onLabel, value, onChange, bare, fill, smal
     if (!first.current) hop.value = withSequence(withTiming(1, { duration: 80 }), withSpring(0, t.bounce));
     first.current = false;
   }, [value, on, room, hop, t.bounce, t.spring]);
-  const rest = resting(t), lit2 = free ? (only && !fill ? t.muted : rest) : t.accent, dimInk = free ? t.quiet : t.text;
+  const rest = resting(t), lit2 = free ? (only && !fill ? t.muted : rest) : disabled ? `${t.text}26` : t.accent, dimInk = free || disabled ? t.quiet : t.text;
   const face = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(on.value, [0, 1], [rest, lit2]) }));
   const word = useAnimatedStyle(() => ({ color: interpolateColor(on.value, [0, 1], [dimInk, ink]) }));
   const sign = useAnimatedStyle(() => ({ transform: [{ scale: 1 - hop.value * 0.22 }] }));
   const lit = useAnimatedStyle(() => ({ opacity: on.value }));
   const dim = useAnimatedStyle(() => ({ opacity: 1 - on.value }));
-  const slot = useAnimatedStyle(() => ({ width: Math.max(0, room.value) * 26, opacity: Math.min(1, Math.max(0, room.value)) }));
+  // The tick moves in from the edge, so there is as much room before it as after the word.
+  const slot = useAnimatedStyle(() => ({ width: Math.max(0, room.value) * 23, marginLeft: Math.max(0, room.value) * (small ? -5 : -7), opacity: Math.min(1, Math.max(0, room.value)) }));
   const flip = () => {
     if (disabled) return;
     tick('snap');
     onChange(!value);
   };
-  const size = small ? 20 : 22, text = small ? 15 : 16, radius = small ? Math.min(t.radius, 14) : t.radius;
+  const size = small ? 20 : 22, text = small ? 15 : 16, radius = small ? Math.round(t.radius * 0.75) : t.radius;
   return (
-    <Press give={0.04} radius={radius} hitSlop={small ? 4 : undefined} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: value, disabled }} aria-pressed={value} disabled={disabled} onPress={flip} {...webKeys({ ' ': flip }, false)} style={{ opacity: disabled ? 0.45 : 1 }}>
-      <Animated.View style={[s.box, small && s.small, only ? { width: small ? 36 : 48 } : icon ? (small ? s.tightSign : s.withSign) : small ? s.tight : s.wide, { borderRadius: radius }, !value && ground(t), face]}>
+    <Press give={0.04} radius={radius} hitSlop={small ? 4 : undefined} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: value, disabled }} aria-pressed={value} disabled={disabled} onPress={flip} {...webKeys({ ' ': flip }, false)} style={{ gap: 0, opacity: disabled ? 0.8 : 1 }}>
+      <Animated.View style={[s.box, small && s.small, only ? { width: small ? 36 : 48 } : free ? s.free : icon ? (small ? s.tightSign : s.withSign) : small ? s.tight : s.wide, { borderRadius: radius }, !value && ground(t), face]}>
         {icon && (
           <Animated.View style={[!only && { marginRight: small ? 6 : 8 }, sign]}>
             <Animated.View style={dim}><Sign d={icon} size={size} color={dimInk} /></Animated.View>
@@ -60,10 +62,12 @@ export function Toggle({ icon, label, onLabel, value, onChange, bare, fill, smal
 const s = StyleSheet.create({
   box: { height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   small: { height: 36 },
-  wide: { paddingHorizontal: 18 },
-  tight: { paddingHorizontal: 13 },
-  withSign: { paddingLeft: 14, paddingRight: 18 },
-  tightSign: { paddingLeft: 10, paddingRight: 13 },
+  // Nothing behind it: the word starts on the left edge of what is around it.
+  free: { paddingHorizontal: 8, marginLeft: -8 },
+  wide: { paddingHorizontal: 20 },
+  tight: { paddingHorizontal: 14 },
+  withSign: { paddingLeft: 16, paddingRight: 20 },
+  tightSign: { paddingLeft: 11, paddingRight: 14 },
   slot: { height: 20, overflow: 'hidden' },
   word: { fontWeight: '500', flexShrink: 1 },
 });

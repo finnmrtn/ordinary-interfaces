@@ -1,5 +1,5 @@
 {
- "version": "0.8.0",
+ "version": "0.9.0",
  "items": [
   {
    "id": "haptics",
@@ -67,6 +67,7 @@
     "react-native-worklets"
    ],
    "exports": [
+    "AIR",
     "Form",
     "Shell"
    ],
@@ -148,12 +149,180 @@
    "shared": true
   },
   {
+   "id": "chart",
+   "name": "chart",
+   "file": "chart.tsx",
+   "needs": [
+    "charttip"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "PER",
+    "PlotContext",
+    "SLOTS",
+    "UNITS"
+   ],
+   "shared": true,
+   "pro": true
+  },
+  {
+   "id": "charttip",
+   "name": "ChartTip",
+   "file": "ChartTip.tsx",
+   "needs": [
+    "chart",
+    "parts",
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "ChartTip"
+   ],
+   "shared": true,
+   "pro": true
+  },
+  {
+   "id": "trail",
+   "name": "trail",
+   "file": "trail.tsx",
+   "needs": [
+    "chart",
+    "charttip",
+    "parts",
+    "slider",
+    "theme"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-reanimated",
+    "react-native-svg",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "Act",
+    "Ask",
+    "Back",
+    "Ghosts",
+    "Say",
+    "Stage",
+    "Step",
+    "Trail"
+   ],
+   "shared": true,
+   "pro": true
+  },
+  {
+   "id": "tabledata",
+   "name": "table",
+   "file": "table.ts",
+   "needs": [],
+   "packages": [],
+   "exports": [
+    "EMPTY",
+    "OPS",
+    "SAY"
+   ],
+   "shared": true,
+   "pro": true
+  },
+  {
+   "id": "tablecells",
+   "name": "tablecells",
+   "file": "tablecells.tsx",
+   "needs": [
+    "chart",
+    "parts",
+    "tabledata",
+    "theme"
+   ],
+   "packages": [
+    "react-native-svg"
+   ],
+   "exports": [
+    "ADD",
+    "Bar",
+    "Chips",
+    "Face",
+    "Mini",
+    "Num",
+    "OWN",
+    "Picture"
+   ],
+   "shared": true,
+   "pro": true
+  },
+  {
+   "id": "options",
+   "name": "options",
+   "file": "options.ts",
+   "needs": [],
+   "packages": [],
+   "exports": [
+    "DAY",
+    "YEAR"
+   ],
+   "shared": true,
+   "pro": true
+  },
+  {
+   "id": "figures",
+   "name": "figures",
+   "file": "figures.tsx",
+   "needs": [
+    "parts",
+    "theme"
+   ],
+   "packages": [],
+   "exports": [
+    "Delta",
+    "HUES"
+   ],
+   "shared": true,
+   "pro": true
+  },
+  {
+   "id": "columns",
+   "name": "Columns",
+   "file": "Columns.tsx",
+   "needs": [
+    "parts",
+    "popup",
+    "tablecells",
+    "tabledata",
+    "theme"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "Columns",
+    "Few",
+    "Fresh",
+    "Pick",
+    "SCALES",
+    "SIGN",
+    "Setup",
+    "Top"
+   ],
+   "shared": true,
+   "pro": true
+  },
+  {
    "id": "combobox",
    "name": "Combobox",
    "file": "Combobox.tsx",
    "needs": [
     "field",
     "parts",
+    "popup",
     "seek",
     "theme"
    ],
@@ -169,6 +338,7 @@
    "file": "CommandMenu.tsx",
    "needs": [
     "parts",
+    "popup",
     "seek",
     "theme"
    ],
@@ -395,6 +565,8 @@
    "name": "DataTable",
    "file": "DataTable.tsx",
    "needs": [
+    "button",
+    "menu",
     "parts",
     "theme"
    ],
@@ -472,6 +644,7 @@
    ],
    "packages": [
     "react-native-gesture-handler",
+    "react-native-reanimated",
     "react-native-worklets"
    ],
    "exports": [
@@ -502,7 +675,10 @@
     "parts",
     "theme"
    ],
-   "packages": [],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
    "exports": [
     "CardField"
    ],
@@ -547,8 +723,7 @@
    "file": "TextArea.tsx",
    "needs": [
     "count",
-    "field",
-    "theme"
+    "field"
    ],
    "packages": [
     "react-native-reanimated",
@@ -563,11 +738,11 @@
    "name": "FieldError",
    "file": "FieldError.tsx",
    "needs": [
-    "parts",
     "theme"
    ],
    "packages": [
     "react-native-reanimated",
+    "react-native-svg",
     "react-native-worklets"
    ],
    "exports": [
@@ -581,7 +756,9 @@
    "needs": [
     "theme"
    ],
-   "packages": [],
+   "packages": [
+    "react-native-svg"
+   ],
    "exports": [
     "CharacterCount"
    ]
@@ -606,6 +783,7 @@
    "name": "StrengthMeter",
    "file": "StrengthMeter.tsx",
    "needs": [
+    "field",
     "parts",
     "theme"
    ],
@@ -643,7 +821,10 @@
     "parts",
     "theme"
    ],
-   "packages": [],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
    "exports": [
     "Button"
    ]
@@ -686,6 +867,7 @@
    "file": "SplitButton.tsx",
    "needs": [
     "parts",
+    "popup",
     "theme"
    ],
    "packages": [
@@ -703,6 +885,7 @@
    "file": "FloatingButton.tsx",
    "needs": [
     "parts",
+    "popup",
     "theme"
    ],
    "packages": [
@@ -919,9 +1102,13 @@
     "parts",
     "theme"
    ],
-   "packages": [],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
    "exports": [
-    "CopyButton"
+    "CopyButton",
+    "SignAndWord"
    ],
    "pro": true
   },
@@ -930,6 +1117,7 @@
    "name": "ShareButton",
    "file": "ShareButton.tsx",
    "needs": [
+    "copy",
     "parts",
     "theme"
    ],
@@ -986,6 +1174,7 @@
     "theme"
    ],
    "packages": [
+    "react-native-gesture-handler",
     "react-native-reanimated",
     "react-native-worklets"
    ],
@@ -1014,6 +1203,7 @@
    "name": "Stepper",
    "file": "Stepper.tsx",
    "needs": [
+    "parts",
     "theme"
    ],
    "packages": [
@@ -1045,6 +1235,7 @@
    "name": "ReorderList",
    "file": "ReorderList.tsx",
    "needs": [
+    "parts",
     "theme"
    ],
    "packages": [
@@ -1062,6 +1253,8 @@
    "name": "Sheet",
    "file": "Sheet.tsx",
    "needs": [
+    "layer",
+    "popup",
     "theme"
    ],
    "packages": [
@@ -1097,6 +1290,7 @@
    "name": "HoldButton",
    "file": "HoldButton.tsx",
    "needs": [
+    "parts",
     "theme"
    ],
    "packages": [
@@ -1113,6 +1307,8 @@
    "name": "CodeInput",
    "file": "CodeInput.tsx",
    "needs": [
+    "field",
+    "fielderror",
     "theme"
    ],
    "packages": [
@@ -1129,11 +1325,11 @@
    "name": "SaveButton",
    "file": "SaveButton.tsx",
    "needs": [
+    "parts",
     "theme"
    ],
    "packages": [
     "react-native-reanimated",
-    "react-native-svg",
     "react-native-worklets"
    ],
    "exports": [
@@ -1180,6 +1376,7 @@
    "name": "StatusPill",
    "file": "StatusPill.tsx",
    "needs": [
+    "parts",
     "theme"
    ],
    "packages": [
@@ -1197,11 +1394,11 @@
    "name": "Steps",
    "file": "Steps.tsx",
    "needs": [
+    "parts",
     "theme"
    ],
    "packages": [
     "react-native-reanimated",
-    "react-native-svg",
     "react-native-worklets"
    ],
    "exports": [
@@ -1214,6 +1411,7 @@
    "name": "NudgeButton",
    "file": "NudgeButton.tsx",
    "needs": [
+    "parts",
     "theme"
    ],
    "packages": [
@@ -1256,6 +1454,387 @@
     "Bone",
     "Skeleton"
    ]
+  },
+  {
+   "id": "livechart",
+   "name": "LiveChart",
+   "file": "LiveChart.tsx",
+   "needs": [
+    "chart",
+    "charttip",
+    "parts",
+    "theme"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-reanimated",
+    "react-native-svg",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "Average",
+    "ChartHead",
+    "ChartTag",
+    "Compare",
+    "Depth",
+    "Events",
+    "Grid",
+    "HighLow",
+    "Levels",
+    "LiveChart",
+    "Measure",
+    "PriceAxis",
+    "PriceTag",
+    "Rolling",
+    "TimeAxis",
+    "TimeChoice",
+    "TouchTip",
+    "Volume"
+   ],
+   "pro": true
+  },
+  {
+   "id": "tradelines",
+   "name": "TradeLines",
+   "file": "TradeLines.tsx",
+   "needs": [
+    "chart",
+    "livechart",
+    "parts",
+    "theme"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "TradeLines"
+   ],
+   "pro": true
+  },
+  {
+   "id": "tradecrowd",
+   "name": "TradeCrowd",
+   "file": "TradeCrowd.tsx",
+   "needs": [
+    "avatar",
+    "chart",
+    "parts",
+    "theme",
+    "tradelines"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-svg",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "CrowdFaces",
+    "EntryMap",
+    "TradeCrowd"
+   ],
+   "pro": true
+  },
+  {
+   "id": "marginmeter",
+   "name": "MarginMeter",
+   "file": "MarginMeter.tsx",
+   "needs": [
+    "chart",
+    "orderticket",
+    "parts",
+    "theme",
+    "tradelines"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-reanimated",
+    "react-native-svg",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "MarginMeter"
+   ],
+   "pro": true
+  },
+  {
+   "id": "orderticket",
+   "name": "OrderTicket",
+   "file": "OrderTicket.tsx",
+   "needs": [
+    "chart",
+    "confirm",
+    "field",
+    "livechart",
+    "numberfield",
+    "parts",
+    "segmented",
+    "theme",
+    "tradelines"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-reanimated",
+    "react-native-svg",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "OrderTicket",
+    "TicketFold",
+    "TicketLines",
+    "TicketNumber",
+    "TicketRuler"
+   ],
+   "pro": true
+  },
+  {
+   "id": "orderbook",
+   "name": "OrderBook",
+   "file": "OrderBook.tsx",
+   "needs": [
+    "chart",
+    "parts",
+    "theme"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "OrderBook"
+   ],
+   "pro": true
+  },
+  {
+   "id": "depthchart",
+   "name": "DepthChart",
+   "file": "DepthChart.tsx",
+   "needs": [
+    "chart",
+    "orderbook",
+    "theme"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-reanimated",
+    "react-native-svg",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "DepthChart"
+   ],
+   "pro": true
+  },
+  {
+   "id": "positions",
+   "name": "PositionList",
+   "file": "PositionList.tsx",
+   "needs": [
+    "chart",
+    "charttip",
+    "parts",
+    "segmented",
+    "theme",
+    "trail"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "PositionList"
+   ],
+   "pro": true
+  },
+  {
+   "id": "tradefeed",
+   "name": "TradeFeed",
+   "file": "TradeFeed.tsx",
+   "needs": [
+    "avatar",
+    "chart",
+    "charttip",
+    "parts",
+    "theme",
+    "trail"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "TradeFeed"
+   ],
+   "pro": true
+  },
+  {
+   "id": "optionchain",
+   "name": "OptionChain",
+   "file": "OptionChain.tsx",
+   "needs": [
+    "button",
+    "figures",
+    "iconbutton",
+    "options",
+    "parts",
+    "payoff",
+    "segmented",
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "COLUMNS",
+    "OptionChain"
+   ],
+   "pro": true
+  },
+  {
+   "id": "payoff",
+   "name": "PayoffChart",
+   "file": "PayoffChart.tsx",
+   "needs": [
+    "button",
+    "chart",
+    "figures",
+    "options",
+    "parts",
+    "slider",
+    "theme"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-reanimated",
+    "react-native-svg",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "Back",
+    "Board",
+    "Hill",
+    "Line",
+    "PayoffChart",
+    "Turn"
+   ],
+   "pro": true
+  },
+  {
+   "id": "marketmap",
+   "name": "MarketMap",
+   "file": "MarketMap.tsx",
+   "needs": [
+    "button",
+    "figures",
+    "parts",
+    "payoff",
+    "segmented",
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "MarketMap",
+    "REST"
+   ],
+   "pro": true
+  },
+  {
+   "id": "smarttable",
+   "name": "SmartTable",
+   "file": "SmartTable.tsx",
+   "needs": [
+    "columns",
+    "parts",
+    "popup",
+    "sheet",
+    "tablecells",
+    "tabledata",
+    "theme",
+    "wait"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "SmartTable"
+   ],
+   "pro": true
+  },
+  {
+   "id": "filterbuilder",
+   "name": "FilterBuilder",
+   "file": "FilterBuilder.tsx",
+   "needs": [
+    "chart",
+    "charttip",
+    "columns",
+    "parts",
+    "popup",
+    "seek",
+    "sheet",
+    "tabledata",
+    "theme"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-reanimated",
+    "react-native-svg",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "FilterBuilder",
+    "FilterSheet"
+   ],
+   "pro": true
+  },
+  {
+   "id": "viewbar",
+   "name": "ViewBar",
+   "file": "ViewBar.tsx",
+   "needs": [
+    "parts",
+    "popup",
+    "seek",
+    "tabledata",
+    "theme"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "ViewBar"
+   ],
+   "pro": true
+  },
+  {
+   "id": "allocation",
+   "name": "Allocation",
+   "file": "Allocation.tsx",
+   "needs": [
+    "parts",
+    "theme"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-reanimated",
+    "react-native-svg",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "Allocation"
+   ],
+   "pro": true
   }
  ],
  "swift": [

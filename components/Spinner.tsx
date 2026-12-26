@@ -23,9 +23,9 @@ export function Spinner({ on = true, label, words, long = 'Still working on it',
   const said = slow ? long : label;
   return (
     <View accessible={show} role={'status' as never} accessibilityLabel={show ? said : undefined} accessibilityLiveRegion="polite" aria-busy={show} style={{ minHeight: size, justifyContent: 'center' }}>
-      <Animated.View aria-hidden style={[{ flexDirection: 'row', alignItems: 'center', gap: 10 }, look]}>
+      <Animated.View aria-hidden style={[{ flexDirection: 'row', alignItems: 'center', gap: size > 24 ? 10 : 8 }, look]}>
         {(show || on) ? <Spin size={size} color={color ?? t.text} /> : <View style={{ width: size, height: size }} />}
-        {words && <SwapText left style={{ fontWeight: '400' }}>{said}</SwapText>}
+        {words && <SwapText left style={{ fontWeight: '400', ...(size < 20 ? { fontSize: 14, lineHeight: 20, color: t.quiet } : null) }}>{said}</SwapText>}
       </Animated.View>
     </View>
   );

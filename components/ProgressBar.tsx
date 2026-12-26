@@ -18,33 +18,43 @@ export function ProgressBar({ label, value, says, done = 'Done', bare, tall = 8,
   const at = most.current, full = known && at >= 1;
   const p = useSharedValue(at), run = useSharedValue(0), lost = useSharedValue(known ? 0 : 1);
   const [wide, setWide] = useState(0);
-  useEffect(() => { p.value = at === 0 ? withTiming(0, { duration: 160 }) : withSpring(at, { ...t.spring, duration: 700, dampingRatio: 1 }); }, [at, p, t.spring]);
+  const was = useRef(known);
   useEffect(() => {
-    lost.value = withTiming(known ? 0 : 1, { duration: 220 });
+    // The piece that was looking becomes the bar, so the bar is not on a way of its own as well.
+    if (known && !was.current) p.value = at;
+    else p.value = at === 0 ? withTiming(0, { duration: 160 }) : withSpring(at, { ...t.spring, duration: 700, dampingRatio: 1 });
+    was.current = known;
+  }, [at, known, p, t.spring]);
+  useEffect(() => {
+    lost.value = known ? withSpring(0, { ...t.spring, dampingRatio: 1 }) : withTiming(1, { duration: 220 });
+    // It stops where it is and turns into the bar from there.
     if (known || still) { cancelAnimation(run); return; }
     run.value = 0;
     run.value = withRepeat(withTiming(1, { duration: 1500, easing: Easing.inOut(Easing.quad) }), -1);
     return () => cancelAnimation(run);
-  }, [known, still, run, lost]);
-  const bar = useAnimatedStyle(() => ({ width: Math.max(p.value > 0.001 ? tall : 0, p.value * wide), opacity: 1 - lost.value }));
-  const seek = useAnimatedStyle(() => ({ opacity: lost.value, transform: [{ translateX: still ? wide * 0.3 : -0.4 * wide + run.value * 1.4 * wide }] }));
+  }, [known, still, run, lost, t.spring]);
+  // One bar all the way. While nobody knows, it is a piece that runs along. Then its ends go to where they belong.
+  const bar = useAnimatedStyle(() => {
+    const k = Math.min(1, Math.max(0, lost.value)), from = still ? 0.3 : run.value * 1.4 - 0.4;
+    const a = Math.max(0, from) * k, b = Math.min(1, from + 0.4) * k + p.value * (1 - k);
+    return { left: a * wide, width: b - a > 0.001 ? Math.max(Math.min(1, (b - a) * 40) * tall, (b - a) * wide) : 0 };
+  });
   const words = full ? done : says ?? (known ? `${Math.floor(at * 100)}%` : '');
   const paint = color ?? t.accent;
   return (
     <View accessible accessibilityRole="progressbar" accessibilityLabel={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={known ? Math.round(at * 100) : undefined} aria-valuetext={words || 'Not known yet'} accessibilityValue={known ? { min: 0, max: 100, now: Math.round(at * 100), text: words } : { text: 'Not known yet' }} style={{ gap: 10 }}>
       {!bare && (
         <View aria-hidden style={s.top}>
-          <Text maxFontSizeMultiplier={1.4} style={{ flex: 1, fontSize: 16, fontWeight: '500', color: t.text, fontFamily: t.font }}>{label}</Text>
-          {full && <Drawn d={SIGNS.check} on size={20} color={t.text} />}
+          <Text maxFontSizeMultiplier={1.4} style={{ flex: 1, marginRight: 8, fontSize: 16, lineHeight: 22, fontWeight: '500', color: t.text, fontFamily: t.font }}>{label}</Text>
+          {full && <Drawn d={SIGNS.check} on size={18} color={t.text} />}
           {full ? <SwapText style={s.says}>{done}</SwapText> : <Text maxFontSizeMultiplier={1.4} style={[s.says, { color: t.quiet, fontFamily: t.font }]}>{words}</Text>}
         </View>
       )}
       <View aria-hidden onLayout={(e) => setWide(e.nativeEvent.layout.width)} style={{ height: tall, borderRadius: tall / 2, overflow: 'hidden', backgroundColor: t.muted }}>
         <Animated.View style={[s.bar, { borderRadius: tall / 2, backgroundColor: paint }, bar]} />
-        <Animated.View style={[s.bar, { width: '40%', borderRadius: tall / 2, backgroundColor: paint }, seek]} />
       </View>
     </View>
   );
 }
 
-const s = StyleSheet.create({ top: { flexDirection: 'row', alignItems: 'center', gap: 6 }, says: { fontSize: 15, fontWeight: '400', fontVariant: ['tabular-nums'] }, bar: { position: 'absolute', left: 0, top: 0, bottom: 0 } });
+const s = StyleSheet.create({ top: { flexDirection: 'row', alignItems: 'center', gap: 4 }, says: { fontSize: 14, lineHeight: 20, fontWeight: '400', fontVariant: ['tabular-nums'] }, bar: { position: 'absolute', top: 0, bottom: 0 } });

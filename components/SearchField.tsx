@@ -1,7 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
-import { type FieldProps } from './field';
+import { AIR, insetOf, useFieldTheme, type FieldProps } from './field';
 import { Sign, Spin } from './parts';
 import { TextField } from './TextField';
 import { Press, tick, useTheme } from './theme';
@@ -19,13 +19,19 @@ type Props = Pick<FieldProps, 'label' | 'placeholder' | 'look' | 'small' | 'plac
   recent?: string[];
   /** Milliseconds without a key before it asks. */
   wait?: number;
+  /** The list is there before anyone touches the field, for a page that is only for searching. */
+  stay?: boolean;
   words?: Partial<Words>;
 };
 const LENS = 'M11 4.500a6.500 6.500 0 1 0 0 13 6.500 6.500 0 1 0 0-13M20 20l-4.300-4.300', CLOCK = 'M12 4a8 8 0 1 0 0 16 8 8 0 1 0 0-16M12 8v4.300l2.800 1.700';
 
 /** Search with an answer to every moment: before, during, nothing, broken. A late answer never replaces a newer one. */
-export function SearchField({ value, onChange, find, onPick, recent = [], wait = 180, words, place = 'hidden', ...p }: Props) {
-  const t = useTheme(p.look);
+export function SearchField({ value, onChange, find, onPick, recent = [], wait = 180, stay, words, place = 'hidden', ...p }: Props) {
+  const t = useFieldTheme(p.look, p.disabled);
+  // Everything below starts where the words and the sign in the field start.
+  const list = useId().replace(/:/g, '');
+  const pad = insetOf(t) || 12, out = insetOf(t) ? 0 : -12;
+  const [taken, take] = useState('');
   const w = { ...WORDS, ...words };
   const [open, setOpen] = useState(false);
   const [got, setGot] = useState<{ text: string; list: Found[] } | null>(null);
@@ -57,7 +63,7 @@ export function SearchField({ value, onChange, find, onPick, recent = [], wait =
   }, [text, round, wait]);
 
   const rows: Found[] = text ? got?.list ?? [] : recent.map((x) => ({ id: x, label: x }));
-  const pick = (it: Found) => { tick(); if (text) { onPick(it); shut(); } else { onChange(it.label); input.current?.focus(); } };
+  const pick = (it: Found) => { tick(); if (text) { take(it.label); onPick(it); shut(); } else { onChange(it.label); input.current?.focus(); } };
   const shut = () => { setOpen(false); setAt(-1); input.current?.blur(); };
   const key = (e: any) => {
     const k = e.nativeEvent.key;
@@ -72,7 +78,7 @@ export function SearchField({ value, onChange, find, onPick, recent = [], wait =
   const cancel = useAnimatedStyle(() => ({ width: Math.max(0, side.value) * (wide + 14), opacity: Math.max(0, side.value * 2 - 1) }));
   const h = useSharedValue(0);
   const [tall, setTall] = useState(0);
-  const shows = open && (!!text ? !!got || state === 'failed' : !!recent.length);
+  const shows = (open || (!!stay && (!text || text !== taken))) && (!!text ? !!got || state === 'failed' : !!recent.length);
   useEffect(() => { h.value = shows ? withSpring(tall, t.spring) : withTiming(0, { duration: 160 }); }, [shows, tall, h, t.spring]);
   const room = useAnimatedStyle(() => ({ height: Math.max(0, h.value) }));
   const line = { color: t.text, fontFamily: t.font };
@@ -93,35 +99,35 @@ export function SearchField({ value, onChange, find, onPick, recent = [], wait =
             onChange={(x) => { setOpen(true); onChange(x); }}
             onEnter={() => setOpen(true)}
             end={state === 'busy' ? <Animated.View entering={FadeIn}><Spin size={18} color={t.quiet} /></Animated.View> : undefined}
-            input={{ onKeyPress: key, returnKeyType: 'search', ...({ role: 'combobox', 'aria-expanded': shows, 'aria-controls': 'found', 'aria-activedescendant': rows[at] ? `found-${at}` : undefined, 'aria-autocomplete': 'list' } as object) }}
+            input={{ onKeyPress: key, returnKeyType: 'search', ...({ role: 'combobox', 'aria-expanded': shows && open, 'aria-controls': list, 'aria-activedescendant': rows[at] ? `${list}-${at}` : undefined, 'aria-autocomplete': 'list' } as object) }}
           />
         </View>
         <Animated.View aria-hidden={!open} style={[{ overflow: 'hidden', height: p.small ? 44 : 52, justifyContent: 'center' }, cancel]}>
-          <View style={{ position: 'absolute', left: 14 }} onLayout={(e) => setWide(e.nativeEvent.layout.width)}>
+          <View style={{ position: 'absolute', left: 14, bottom: p.small ? 0 : 4 }} onLayout={(e) => setWide(e.nativeEvent.layout.width)}>
             <Press inset radius={10} tabIndex={open ? 0 : -1} accessibilityRole="button" accessibilityLabel={w.cancel} onPress={() => { onChange(''); shut(); }} style={{ height: 44, justifyContent: 'center' }}>
               <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={[{ fontSize: 16, fontWeight: '500' }, line]}>{w.cancel}</Text>
             </Press>
           </View>
         </Animated.View>
       </View>
-      <Animated.View style={[{ overflow: 'hidden' }, room]}>
+      <Animated.View style={[{ overflow: 'hidden', marginHorizontal: out }, room]}>
         <View onLayout={(e) => setTall(e.nativeEvent.layout.height)} style={s.list}>
-          {shows && !text && <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={{ fontSize: 14, color: t.quiet, fontFamily: t.font, paddingHorizontal: 12, paddingBottom: 4 }}>{w.recent}</Text>}
-          <View nativeID="found" accessibilityRole={'listbox' as never} accessibilityLabel={p.label} style={{ opacity: state === 'busy' ? 0.5 : 1 }}>
+          {shows && !text && <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={{ fontSize: 14, lineHeight: 20, color: t.quiet, fontFamily: t.font, paddingHorizontal: pad, paddingBottom: 4 }}>{w.recent}</Text>}
+          <View nativeID={list} accessibilityRole={'listbox' as never} accessibilityLabel={p.label} style={{ opacity: state === 'busy' ? 0.5 : 1 }}>
             {shows && state !== 'failed' && rows.map((r, i) => (
-              <Press key={r.id} nativeID={`found-${i}`} inset radius={Math.max(8, t.radius - 4)} tabIndex={-1} accessibilityRole={'option' as never} aria-selected={i === at} accessibilityLabel={`${r.label}${r.note ? `, ${r.note}` : ''}`} onPress={() => pick(r)} style={[s.row, { backgroundColor: i === at ? t.muted : 'transparent' }]}>
-                {!text && <Sign d={CLOCK} size={20} color={t.quiet} />}
+              <Press key={r.id} nativeID={`${list}-${i}`} inset radius={Math.max(4, Math.min(t.radius, 24) - 4)} tabIndex={-1} accessibilityRole={'option' as never} aria-selected={i === at} accessibilityLabel={`${r.label}${r.note ? `, ${r.note}` : ''}`} onPress={() => pick(r)} style={[s.row, { paddingHorizontal: pad, backgroundColor: i === at ? t.muted : 'transparent' }]}>
+                {!text && <View style={{ marginLeft: -AIR }}><Sign d={CLOCK} size={20} color={t.quiet} /></View>}
                 <View style={{ flex: 1 }}>
-                  <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={[{ fontSize: 16 }, line]}><Hit text={r.label} find={text} /></Text>
-                  {!!r.note && <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={{ fontSize: 14, color: t.quiet, fontFamily: t.font }}>{r.note}</Text>}
+                  <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={[{ fontSize: 16, lineHeight: 21 }, line]}><Hit text={r.label} find={text} /></Text>
+                  {!!r.note && <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={{ fontSize: 14, lineHeight: 19, color: t.quiet, fontFamily: t.font }}>{r.note}</Text>}
                 </View>
               </Press>
             ))}
           </View>
           {(none || state === 'failed') && shows && (
-            <View style={s.say}>
+            <View style={[s.say, { paddingHorizontal: pad }]}>
               <Text maxFontSizeMultiplier={1.4} style={{ flexShrink: 1, fontSize: 16, color: t.quiet, fontFamily: t.font }}>{state === 'failed' ? w.failed : w.none(got?.text ?? text)}</Text>
-              {state === 'failed' && <Press inset radius={10} accessibilityRole="button" accessibilityLabel={w.again} onPress={() => again(round + 1)} style={{ height: 44, paddingHorizontal: 8, justifyContent: 'center' }}><Text style={[{ fontSize: 16, fontWeight: '600' }, line]}>{w.again}</Text></Press>}
+              {state === 'failed' && <Press inset radius={10} accessibilityRole="button" accessibilityLabel={w.again} onPress={() => again(round + 1)} style={{ height: 44, paddingHorizontal: 8, marginRight: -8, justifyContent: 'center' }}><Text style={[{ fontSize: 16, fontWeight: '600' }, line]}>{w.again}</Text></Press>}
             </View>
           )}
         </View>
@@ -140,8 +146,8 @@ function Hit({ text, find }: { text: string; find: string }) {
 }
 
 const s = StyleSheet.create({
-  list: { position: 'absolute', left: 0, right: 0, top: 0, paddingTop: 10 },
-  row: { minHeight: 48, paddingHorizontal: 12, paddingVertical: 7, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  say: { minHeight: 48, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  list: { position: 'absolute', left: 0, right: 0, top: 0, paddingTop: 12 },
+  row: { minHeight: 48, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  say: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   said: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0.01 },
 });

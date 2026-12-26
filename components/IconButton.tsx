@@ -14,29 +14,36 @@ export function IconButton({ icon, label, onPress, kind = 'quiet', count = 0, sm
   const seen = useSharedValue(count > 0 ? 1 : 0);
   const last = React.useRef(count);
   useEffect(() => {
-    seen.value = withSpring(count > 0 ? 1 : 0, t.bounce);
-    if (count > last.current && last.current > 0) pop.value = withSequence(withTiming(1.25, { duration: 90 }), withSpring(1, t.bounce));
+    seen.value = count > 0 ? withSpring(1, t.bounce) : withTiming(0, { duration: 130 });
+    if (count > last.current && last.current > 0) pop.value = withSequence(withTiming(1.2, { duration: 90 }), withSpring(1, t.bounce));
     last.current = count;
   }, [count, seen, pop, t.bounce]);
   // The number stays readable while its badge shrinks away.
   const shown = React.useRef(count);
   if (count > 0) shown.current = count;
-  const badge = useAnimatedStyle(() => ({ opacity: Math.min(1, seen.value * 2), transform: [{ scale: seen.value * pop.value }] }));
+  const badge = useAnimatedStyle(() => ({ opacity: Math.min(1, seen.value * 1.6), transform: [{ scale: (0.6 + seen.value * 0.4) * pop.value }] }));
+  // With nothing behind the sign the number sits on the sign itself, otherwise on the corner of its ground.
+  const bare = kind === 'plain' || (kind === 'quiet' && t.look === 'plain');
+  const spot = bare ? { left: size / 2 + (small ? 1 : 3), top: size / 2 - (small ? 19 : 22) } : { left: size - 16, top: small ? -7 : -4 };
+  const ink = disabled ? t.quiet : kind === 'main' ? main.ink : t.text;
+  const face = kind === 'plain' ? undefined : kind !== 'main' ? ground(kind === 'line' ? { ...t, look: 'outline' } : t) : !disabled ? main.face : t.button === 'line' ? ground({ ...t, look: 'outline' }) : { backgroundColor: t.muted };
   return (
     <Press
-      give={0.08}
-      radius={Math.min(t.radius, size / 2)}
+      give={0.06}
+      // The corners of the small Button, so the two match next to each other.
+      radius={Math.min(size / 2, small && t.radius > 10 ? t.radius * 0.78 : t.radius)}
       hitSlop={small ? 4 : undefined}
-      veil={kind === 'main' && t.button === 'solid' ? 'rgba(255,255,255,0.12)' : undefined}
+      veil={kind === 'main' && t.button === 'solid' && !disabled ? 'rgba(255,255,255,0.12)' : undefined}
       accessibilityRole="button"
       accessibilityLabel={count > 0 ? `${label}, ${count} new` : label}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={[{ width: size, height: size, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.45 : 1 }, kind === 'main' ? main.face : kind === 'plain' ? undefined : ground(kind === 'line' ? { ...t, look: 'outline' } : t)]}
+      style={[{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }, face]}
     >
-      <SwapSign d={icon} size={small ? 20 : 24} color={kind === 'main' ? main.ink : t.text} />
-      <Animated.View aria-hidden style={[s.badge, { backgroundColor: t.danger, boxShadow: `0 0 0 2px ${t.surface}` }, badge]}>
+      <Animated.View style={{ opacity: disabled ? 0.8 : 1 }}><SwapSign d={icon} size={small ? 20 : 24} color={ink} /></Animated.View>
+      {/* It grows to the right, so a long number never covers the sign. */}
+      <Animated.View aria-hidden style={[s.badge, spot, { backgroundColor: t.danger }, (bare || kind === 'main') && { boxShadow: `0 0 0 1.5px ${t.surface}` }, badge]}>
         <Text maxFontSizeMultiplier={1.2} style={[s.count, { color: t.onDanger, fontFamily: t.font }]}>{shown.current > 99 ? '99+' : shown.current || ''}</Text>
       </Animated.View>
     </Press>
@@ -44,6 +51,6 @@ export function IconButton({ icon, label, onPress, kind = 'quiet', count = 0, sm
 }
 
 const s = StyleSheet.create({
-  badge: { position: 'absolute', right: -4, top: -4, minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' },
-  count: { fontSize: 12, lineHeight: 16, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  badge: { position: 'absolute', minWidth: 20, height: 20, paddingHorizontal: 5.5, borderRadius: 10, alignItems: 'center', justifyContent: 'center', transformOrigin: '10px 10px' as never, pointerEvents: 'none' },
+  count: { fontSize: 12.5, lineHeight: 16, fontWeight: '600', fontVariant: ['tabular-nums'] },
 });

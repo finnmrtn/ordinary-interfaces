@@ -65,13 +65,13 @@ export function Tooltip({ text, keys, side = 'top', wait = 500, children }: Prop
   const up = !!at && (side === 'top' ? at.y > size.h + 14 : at.y + at.h + size.h + 14 > win.height);
   const x = at ? Math.max(8, Math.min(at.x + at.w / 2 - size.w / 2, win.width - 8 - size.w)) : 0;
   const y = at ? (up ? at.y - size.h - 8 : at.y + at.h + 8) : 0;
-  const look = useAnimatedStyle(() => ({ opacity: p.value, transform: [{ translateY: (1 - p.value) * (up ? 4 : -4) }] }));
+  const look = useAnimatedStyle(() => ({ opacity: p.value, transform: [{ translateY: (1 - p.value) * (up ? 4 : -4) }, { scale: 0.97 + p.value * 0.03 }] }));
   const dark = light(t.surface) < 0.2, ground = dark ? '#f4f4f3' : '#232322', ink = dark ? '#1b1b1d' : '#ffffff';
   return (
-    <View
+    <View style={{ flexDirection: 'row', alignItems: 'flex-start', maxWidth: '100%' }}><View
       ref={box}
       collapsable={false}
-      style={{ alignSelf: 'flex-start' }}
+      style={{ flexShrink: 1, maxWidth: '100%' }}
       onPointerEnter={(e: any) => { if ((e.nativeEvent ?? e).pointerType !== 'touch') show(wait); }}
       onPointerLeave={() => close.current()}
       onPointerDown={(e: any) => { if ((e.nativeEvent ?? e).pointerType !== 'touch') close.current(); }}
@@ -86,14 +86,14 @@ export function Tooltip({ text, keys, side = 'top', wait = 500, children }: Prop
           ref={tip}
           role="tooltip"
           onLayout={(e) => { const { width: w, height: h } = e.nativeEvent.layout; setSize((o) => (o.w === w && o.h === h ? o : { w, h })); }}
-          style={[s.tip, { backgroundColor: ground, borderRadius: Math.min(12, t.radius) }, web ? ({ position: 'fixed', inset: 'auto', left: x, top: y, width: 'max-content', maxWidth: 260 } as object) : { left: x - at.x, top: y - at.y, width: size.w || 260 }, !size.w && { opacity: 0 }, look]}
+          style={[s.tip, { backgroundColor: ground, borderRadius: Math.min(11, t.radius) }, web ? ({ position: 'fixed', inset: 'auto', left: x, top: y, width: 'max-content', maxWidth: 260 } as object) : { left: x - at.x, top: y - at.y, width: size.w || 260 }, !size.w && { opacity: 0 }, look]}
         >
-          <Text maxFontSizeMultiplier={1.4} style={{ flexShrink: 1, fontSize: 15, lineHeight: 20, fontWeight: '500', color: ink, fontFamily: t.font }}>{text}</Text>
-          {!!keys && <Text maxFontSizeMultiplier={1.4} style={{ fontSize: 15, lineHeight: 20, color: ink, opacity: 0.65, fontFamily: t.font }}>{keys}</Text>}
+          <Text maxFontSizeMultiplier={1.4} style={{ flexShrink: 1, fontSize: 14, lineHeight: 19, fontWeight: '500', color: ink, fontFamily: t.font }}>{text}</Text>
+          {!!keys && <Text maxFontSizeMultiplier={1.4} style={{ fontSize: 14, lineHeight: 19, color: ink, opacity: 0.7, fontFamily: t.font }}>{keys}</Text>}
         </Animated.View>
       )}
-    </View>
+    </View></View>
   );
 }
 
-const s = StyleSheet.create({ tip: { position: 'absolute', zIndex: 10, paddingHorizontal: 11, paddingVertical: 7, flexDirection: 'row', gap: 10, pointerEvents: 'none', overflow: 'visible' } });
+const s = StyleSheet.create({ tip: { position: 'absolute', zIndex: 10, paddingHorizontal: 11, paddingVertical: 6, flexDirection: 'row', gap: 8, pointerEvents: 'none', overflow: 'visible' } });
