@@ -1,0 +1,32 @@
+import React, { useEffect, useState } from 'react';
+import { View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { Spin, SwapText } from './parts';
+import { useTheme } from './theme';
+import { useWait } from './wait';
+
+type Props = { on?: boolean; /** What it is waiting for. Read out, and shown with `words`. */ label: string; words?: boolean; /** What it says when it takes long. */ long?: string; /** Milliseconds until then. */ after?: number; size?: number; /** Milliseconds before it shows at all. */ wait?: number; color?: string };
+
+/** Something is happening. Fast answers never show it, slow ones get an honest word. It keeps its place, so nothing jumps. */
+export function Spinner({ on = true, label, words, long = 'Still working on it', after = 6000, size = 22, wait = 400, color }: Props) {
+  const t = useTheme();
+  const show = useWait(on, wait);
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!show) { const id = setTimeout(() => setSlow(false), 160); return () => clearTimeout(id); }
+    const id = setTimeout(() => setSlow(true), after);
+    return () => clearTimeout(id);
+  }, [show, after]);
+  const p = useSharedValue(show ? 1 : 0);
+  useEffect(() => { p.value = withTiming(show ? 1 : 0, { duration: 150 }); }, [show, p]);
+  const look = useAnimatedStyle(() => ({ opacity: p.value, transform: [{ scale: 0.8 + p.value * 0.2 }] }));
+  const said = slow ? long : label;
+  return (
+    <View accessible={show} role={'status' as never} accessibilityLabel={show ? said : undefined} accessibilityLiveRegion="polite" aria-busy={show} style={{ minHeight: size, justifyContent: 'center' }}>
+      <Animated.View aria-hidden style={[{ flexDirection: 'row', alignItems: 'center', gap: 10 }, look]}>
+        {(show || on) ? <Spin size={size} color={color ?? t.text} /> : <View style={{ width: size, height: size }} />}
+        {words && <SwapText left style={{ fontWeight: '400' }}>{said}</SwapText>}
+      </Animated.View>
+    </View>
+  );
+}

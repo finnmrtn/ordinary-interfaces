@@ -11,6 +11,10 @@ set:
 
 ## [Unreleased]
 
+- **Eleven more free components**: Dialog, ConfirmDialog, Select, Popover, DropdownMenu, Tooltip, Badge,
+  Avatar, Spinner, ProgressBar and Banner, 34 for React Native now. Everything that floats shares one
+  base, `popup.tsx`: it goes where there is room, follows its button, closes on Escape and gives the
+  focus back.
 - **A clearer green** in the component theme: `good` is `#00c978`, for signs and bars. Words take the
   new `goodText`, `#007547`, which stays easy to read on white.
 

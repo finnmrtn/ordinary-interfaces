@@ -38,7 +38,9 @@ npx github:finnmrtn/ordinary-interfaces add switch stepper
 Run it in an Expo or React Native project, or next to your `.xcodeproj` for SwiftUI (iOS 17
 and newer). It sees which one it is.
 
-Twenty-three basic components are in here and free for React Native: `textfield`, `textarea`,
+Thirty-four basic components are in here and free for React Native: `dialog`, `confirmdialog`,
+`select`, `popover`, `menu`, `tooltip`, `badge`, `avatar`, `spinner`, `progress`, `banner`,
+`textfield`, `textarea`,
 `searchfield`, `numberfield`, `password`, `fielderror`, `count`, `tabbar`, `button`, `iconbutton`,
 `buttongroup`, `checkbox`, `checkboxes`, `radio`, `switch`, `toggle`, `togglegroup`, `chip`,
 `segmented`, `stepper`, `slider`, `accordion` and `skeleton`. For SwiftUI there are four so far:

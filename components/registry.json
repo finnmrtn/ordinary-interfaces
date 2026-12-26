@@ -1,5 +1,5 @@
 {
- "version": "0.7.0",
+ "version": "0.8.0",
  "items": [
   {
    "id": "haptics",
@@ -87,6 +87,226 @@
     "Mark"
    ],
    "shared": true
+  },
+  {
+   "id": "popup",
+   "name": "popup",
+   "file": "popup.tsx",
+   "needs": [
+    "parts",
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "Around",
+    "Popup",
+    "Rows"
+   ],
+   "shared": true
+  },
+  {
+   "id": "wait",
+   "name": "wait",
+   "file": "wait.tsx",
+   "needs": [],
+   "packages": [],
+   "exports": [],
+   "shared": true
+  },
+  {
+   "id": "dialog",
+   "name": "Dialog",
+   "file": "Dialog.tsx",
+   "needs": [
+    "button",
+    "popup",
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "Dialog"
+   ]
+  },
+  {
+   "id": "confirmdialog",
+   "name": "ConfirmDialog",
+   "file": "ConfirmDialog.tsx",
+   "needs": [
+    "dialog",
+    "fielderror",
+    "textfield",
+    "theme"
+   ],
+   "packages": [],
+   "exports": [
+    "ConfirmDialog"
+   ]
+  },
+  {
+   "id": "select",
+   "name": "Select",
+   "file": "Select.tsx",
+   "needs": [
+    "field",
+    "parts",
+    "popup",
+    "theme"
+   ],
+   "packages": [],
+   "exports": [
+    "Select"
+   ]
+  },
+  {
+   "id": "popover",
+   "name": "Popover",
+   "file": "Popover.tsx",
+   "needs": [
+    "button",
+    "popup",
+    "theme"
+   ],
+   "packages": [],
+   "exports": [
+    "Popover"
+   ]
+  },
+  {
+   "id": "menu",
+   "name": "DropdownMenu",
+   "file": "DropdownMenu.tsx",
+   "needs": [
+    "button",
+    "parts",
+    "popup",
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "DropdownMenu"
+   ]
+  },
+  {
+   "id": "tooltip",
+   "name": "Tooltip",
+   "file": "Tooltip.tsx",
+   "needs": [
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "Tooltip"
+   ]
+  },
+  {
+   "id": "badge",
+   "name": "Badge",
+   "file": "Badge.tsx",
+   "needs": [
+    "route",
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "Badge"
+   ]
+  },
+  {
+   "id": "avatar",
+   "name": "Avatar",
+   "file": "Avatar.tsx",
+   "needs": [
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "Avatar"
+   ]
+  },
+  {
+   "id": "spinner",
+   "name": "Spinner",
+   "file": "Spinner.tsx",
+   "needs": [
+    "parts",
+    "theme",
+    "wait"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "Spinner"
+   ]
+  },
+  {
+   "id": "progress",
+   "name": "ProgressBar",
+   "file": "ProgressBar.tsx",
+   "needs": [
+    "parts",
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "ProgressBar"
+   ]
+  },
+  {
+   "id": "banner",
+   "name": "Banner",
+   "file": "Banner.tsx",
+   "needs": [
+    "parts",
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "Banner"
+   ]
+  },
+  {
+   "id": "table",
+   "name": "DataTable",
+   "file": "DataTable.tsx",
+   "needs": [
+    "parts",
+    "theme"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "DataTable"
+   ],
+   "pro": true
   },
   {
    "id": "stack",

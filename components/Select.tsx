@@ -1,0 +1,57 @@
+import React, { useEffect, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { Shell, useField, type FieldProps } from './field';
+import { Popup, Rows } from './popup';
+import { Sign } from './parts';
+import { Press, tick, useTheme, webKeys } from './theme';
+
+type Option = { id: string; label: string; note?: string; icon?: string; disabled?: boolean; /** A title above it, where a new group starts. */ group?: string };
+type Props = Omit<FieldProps, 'onChange' | 'check'> & { options: Option[]; onChange: (id: string) => void; /** What to say when nothing was picked. */ need?: string };
+
+/** Pick one from a list. It opens with the chosen one exactly where it already stood, so your eye stays there. */
+export function Select({ options, onChange, need, placeholder = 'Pick one', ...p }: Props) {
+  const t = useTheme(p.look);
+  const f = useField({ value: p.value, error: p.error, disabled: p.disabled, check: (v) => !v && need });
+  const [open, setOpen] = useState(false);
+  const [mark, setMark] = useState<number | null>(null);
+  const box = React.useRef<any>(null);
+  const now = options.find((o) => o.id === p.value);
+  const show = () => { if (p.disabled) return; tick(); setMark(null); setOpen(true); };
+  // A form that finds this empty brings people here, and a press on the frame opens it.
+  useEffect(() => { f.input.current = { focus: show }; });
+  const inside = p.place === 'inside';
+  return (
+    <View ref={box} collapsable={false}>
+      <Shell {...p} f={{ ...f, focus: f.focus || open }} filled={!!now} start={now?.icon ? <Sign d={now.icon} size={20} color={t.text} /> : undefined} end={<Sign d="M8 10l4-4 4 4M8 14l4 4 4-4" size={20} color={t.quiet} />}>
+        <Press
+          veil="transparent"
+          disabled={p.disabled}
+          accessibilityRole="combobox"
+          accessibilityLabel={`${p.label}${now ? `, ${now.label}` : ''}`}
+          accessibilityState={{ expanded: open, disabled: p.disabled }}
+          aria-expanded={open}
+          aria-haspopup={'listbox' as never}
+          accessibilityHint={f.reason}
+          onFocus={() => f.wires.onFocus()}
+          onBlur={() => f.wires.onBlur()}
+          onPress={show}
+          {...webKeys({ ArrowDown: show, ArrowUp: show, Enter: show, ' ': show })}
+          style={{ minHeight: inside ? 34 : p.small ? 42 : 50, justifyContent: 'center', outlineWidth: 0 }}
+        >
+          <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={[s.text, { color: now ? t.text : t.quiet, fontFamily: t.font, opacity: inside && !now ? 0 : 1 }]}>{now?.label ?? placeholder}</Text>
+        </Press>
+      </Shell>
+      <Popup open={open} onClose={() => setOpen(false)} anchor={{ current: { measureInWindow: (go: any) => box.current?.measureInWindow((x: number, y: number, w: number, h: number) => frame(p, x, y, w, h, go)) } }} label={p.label} role="none" match over={now ? (mark ?? 22) + 6 : undefined}>
+        <Rows role="listbox" label={p.label} ticks rows={options.map((o) => ({ ...o, on: o.id === p.value }))} start={options.findIndex((o) => o.id === p.value)} onMark={setMark} onPick={(r) => { tick(); setOpen(false); if (r.id !== p.value) onChange(r.id); }} />
+      </Popup>
+    </View>
+  );
+}
+/** The frame only, without the name above it and the line below. */
+function frame(p: { place?: string; small?: boolean; lines?: number }, x: number, y: number, w: number, h: number, go: (x: number, y: number, w: number, h: number) => void) {
+  const tall = p.place === 'inside' ? 60 : p.small ? 44 : 52, foot = (p.lines ?? 1) ? (p.lines ?? 1) * 20 + 6 : 0;
+  const side = p.place === 'side' ? 112 : 0;
+  go(x + side, y + Math.max(0, h - foot - tall), w - side, tall);
+}
+
+const s = StyleSheet.create({ text: { fontSize: 16 } });
