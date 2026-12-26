@@ -11,6 +11,8 @@ set:
 
 ## [Unreleased]
 
+## [3.12.0] / 2026-12-26
+
 - **Eleven more free components**: Dialog, ConfirmDialog, Select, Popover, DropdownMenu, Tooltip, Badge,
   Avatar, Spinner, ProgressBar and Banner, 34 for React Native now. Everything that floats shares one
   base, `popup.tsx`: it goes where there is room, follows its button, closes on Escape and gives the
