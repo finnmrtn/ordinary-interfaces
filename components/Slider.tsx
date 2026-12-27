@@ -25,7 +25,7 @@ export function Slider({ label, value, onChange, min = 0, max = 100, step = 1, f
   const span = max - min || 1; // never divide by nothing
   const [width, setWidth] = useState(0);
   const p = useSharedValue((value - min) / span);
-  const from = useSharedValue(0);
+  const from = useSharedValue(0), begun = useSharedValue(0);
   const pull = useSharedValue(0);
   const held = useSharedValue(false);
   const grow = useSharedValue(0);
@@ -56,29 +56,38 @@ export function Slider({ label, value, onChange, min = 0, max = 100, step = 1, f
       'worklet';
       return Number((min + Math.round((at * span) / step) * step).toFixed(4));
     };
-    // Dragging starts from where the value is, so touching the track never makes it jump.
+    // How far the value can travel. The knob keeps half of itself inside at both ends, a bar goes all the way.
+    const edge = slim ? KNOB / 2 : 0, run = Math.max(1, width - edge * 2);
+    const follow = (x: number) => {
+      'worklet';
+      if (width <= 0) return;
+      const raw = from.value + (way * (x - begun.value)) / run;
+      const inside = Math.min(1, Math.max(0, raw));
+      const over = (raw - inside) * run;
+      p.value = inside;
+      pull.value = Math.sign(over) * (1 - 1 / (Math.abs(over) / 120 + 1)) * 14;
+      const v = Math.min(max, round(inside));
+      if (v !== last.value) {
+        last.value = v;
+        scheduleOnRN(say, v);
+      }
+    };
+    // Dragging starts from where the value is, so touching the track never makes it jump. It counts from where the finger
+    // came down and not from where it was sure to be a pull, so a fast one loses nothing.
     const pan = Gesture.Pan()
       .enabled(!disabled)
       .activeOffsetX([-4, 4])
       .failOffsetY([-14, 14])
-      .onStart(() => {
+      .onBegin((e) => {
+        begun.value = e.absoluteX;
         from.value = p.value;
+      })
+      .onStart((e) => {
         held.value = true;
         grow.value = withSpring(1, HOP);
+        follow(e.absoluteX);
       })
-      .onUpdate((e) => {
-        if (width <= 0) return;
-        const raw = from.value + (way * e.translationX) / width;
-        const inside = Math.min(1, Math.max(0, raw));
-        const over = (raw - inside) * width;
-        p.value = inside;
-        pull.value = Math.sign(over) * (1 - 1 / (Math.abs(over) / 120 + 1)) * 14;
-        const v = Math.min(max, round(inside));
-        if (v !== last.value) {
-          last.value = v;
-          scheduleOnRN(say, v);
-        }
-      })
+      .onUpdate((e) => follow(e.absoluteX))
       .onFinalize(() => {
         if (!held.value) return;
         held.value = false;
@@ -88,13 +97,13 @@ export function Slider({ label, value, onChange, min = 0, max = 100, step = 1, f
       });
     const tap = Gesture.Tap().enabled(!disabled).onEnd((e) => {
       if (width <= 0) return;
-      const v = Math.min(max, Math.max(min, round((way > 0 ? e.x : width - e.x) / width)));
+      const v = Math.min(max, Math.max(min, round(((way > 0 ? e.x : width - e.x) - edge) / run)));
       last.value = v;
       p.value = withSpring((v - min) / span, t.spring);
       scheduleOnRN(say, v);
     });
     return Gesture.Exclusive(pan, tap);
-  }, [disabled, width, way, min, max, span, step, p, from, held, grow, pull, last, say, t.spring, t.bounce]);
+  }, [disabled, width, way, slim, min, max, span, step, p, from, begun, held, grow, pull, last, say, t.spring, t.bounce]);
 
   const track = useAnimatedStyle(() => ({
     transform: [{ translateX: (way * pull.value) / 2 }, { scaleX: 1 + Math.abs(pull.value) / Math.max(1, width) }, { scaleY: 1 - Math.abs(pull.value) / 260 }],

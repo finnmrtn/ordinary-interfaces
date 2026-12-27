@@ -11,6 +11,14 @@ set:
 
 ## [Unreleased]
 
+- **What you press has the size of the device.** `touch-target` is one table now, from phone to car, with the sign,
+  the area, the space between two, links and the day they were read. `hit-area-extension` shows how the area grows
+  without the sign in CSS, React Native, SwiftUI and Compose, and the skills no longer disagree about it.
+- **The components do it by themselves.** The area is 44 on iPhone, iPad and for a finger in a browser, 48 on
+  Android, 60 on Vision Pro and 28 for a mouse. `target` in the theme changes it. Nothing looks different, and
+  between two neighbours each area ends in the middle.
+- **A fast pull on the Slider counts from its first pixel.** The first stretch of a quick throw was lost before.
+
 ## [3.13.0] / 2026-12-27
 
 - **Two more free components**: ContextMenu (hold or right-click, the thing you pressed stays in
@@ -69,12 +77,6 @@ set:
   an `id` for each question of an Accordion. In the theme `corner`, `sides`, a size for small buttons, and a
   `shade` with a strength of its own.
 - The registry lists 16 parts for charts, trading and tables. They come with Pro.
-- **What you press has the size of the device.** `touch-target` is one table now, from phone to car, with the sign,
-  the area, the space between two, links and the day they were read. `hit-area-extension` shows how the area grows
-  without the sign in CSS, React Native, SwiftUI and Compose, and the skills no longer disagree about it.
-- **The components do it by themselves.** The area is 44 on iPhone, iPad and for a finger in a browser, 48 on
-  Android, 60 on Vision Pro and 28 for a mouse. `target` in the theme changes it. Nothing looks different, and
-  between two neighbours each area ends in the middle.
 
 ## [3.12.0] / 2026-12-26
 
