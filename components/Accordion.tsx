@@ -1,13 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Platform, Text, View } from 'react-native';
-import Animated, { ReduceMotion, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { Platform, View } from 'react-native';
+import Animated, { ReduceMotion, useAnimatedStyle, useDerivedValue, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { useReducedMotion } from './calm';
+import { within, type Fit } from './fit';
 import { Sign, SIGNS } from './parts';
-import { card, penOf, Press, roomOf, roomy, tick, useTheme } from './theme';
+import { card, penOf, Press, roomOf, roomy, rowType, tick, useTheme } from './theme';
+import { Text } from './words';
 
-type Item = { title: string; body: string };
-type Props = { items: Item[]; initial?: number | null; /** Let several stay open. */ many?: boolean; /** Cards with air between, the same with only an outline, or one list with fine lines. Without it, what fits your theme. */ look?: 'cards' | 'outline' | 'lines'; /** What turns on the right. */ mark?: 'cross' | 'arrow' };
+type Item = { /** For the test id. Without it, its place in the list. */ id?: string; title: string; body: string };
+type Props = Fit & { items: Item[]; /** The one that is open at the start. `null` for none. */ initial?: number | null; /** Someone opened or closed one: a place to count or to load. When another one closes for it, that is told first. Nothing is said for the one that is open at the start. */ onOpen?: (index: number, open: boolean) => void; /** Let several stay open. */ many?: boolean; /** Cards with air between, the same with only an outline, or one list with fine lines. Without it, what fits your theme. */ look?: 'cards' | 'outline' | 'lines'; /** What turns on the right. */ mark?: 'cross' | 'arrow' };
 
-export function Accordion({ items, initial = 0, many = false, look: said, mark = 'cross' }: Props) {
+export function Accordion({ items, initial = 0, onOpen, many = false, look: said, mark = 'cross', testID }: Props) {
   const theme = useTheme();
   const look = said ?? ({ filled: 'cards', outline: 'outline', plain: 'lines' } as const)[theme.look];
   const [open, setOpen] = useState<number[]>(initial === null ? [] : [initial]);
@@ -15,18 +18,22 @@ export function Accordion({ items, initial = 0, many = false, look: said, mark =
     if (!many) setOpen((o) => o.slice(-1));
   }, [many]);
   return (
-    <View style={{ gap: roomOf(theme, look === 'lines' ? 0 : 6) }}>
+    <View testID={testID} style={{ gap: roomOf(theme, look === 'lines' ? 0 : 6) }}>
       {items.map((item, i) => (
         <Row
           key={i}
+          testID={within(testID, item.id ?? i)}
           item={item}
           open={open.includes(i)}
           look={look}
           last={i === items.length - 1}
           mark={mark}
           onPress={() => {
+            const on = !open.includes(i);
             tick();
-            setOpen(open.includes(i) ? open.filter((x) => x !== i) : many ? [...open, i] : [i]);
+            setOpen(!on ? open.filter((x) => x !== i) : many ? [...open, i] : [i]);
+            if (on && !many) open.forEach((x) => onOpen?.(x, false));
+            onOpen?.(i, on);
           }}
         />
       ))}
@@ -34,7 +41,7 @@ export function Accordion({ items, initial = 0, many = false, look: said, mark =
   );
 }
 
-function Row({ item, open, look, last, mark, onPress }: { item: Item; open: boolean; look: 'cards' | 'outline' | 'lines'; last: boolean; mark: 'cross' | 'arrow'; onPress: () => void }) {
+function Row({ testID, item, open, look, last, mark, onPress }: { testID?: string; item: Item; open: boolean; look: 'cards' | 'outline' | 'lines'; last: boolean; mark: 'cross' | 'arrow'; onPress: () => void }) {
   const t = useTheme(look === 'cards' ? 'filled' : 'outline');
   const s = styles(t);
   const line = look === 'lines';
@@ -59,9 +66,9 @@ function Row({ item, open, look, last, mark, onPress }: { item: Item; open: bool
 
   return (
     <View style={line ? { borderBottomWidth: last ? 0 : 1, borderColor: `${t.text}14` } : [s.row, { borderRadius: r }, card(t)]}>
-      <Press inset radius={line ? Math.min(t.radius, 12) : r} accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open} onPress={onPress} onPressIn={() => { down.value = withTiming(1, { duration: 90 }); }} onPressOut={() => { down.value = withSpring(0, t.spring); }} style={[s.head, { paddingHorizontal: pad }, line && s.wider]}>
-        <Text style={[s.title, { color: t.text, fontFamily: t.font }]}>{item.title}</Text>
-        {mark === 'arrow' ? <Animated.View style={[s.mark, turn, line && s.flush]}><Sign d={SIGNS.down} size={22} color={t.text} /></Animated.View> : <View style={[s.mark, s.icon]}>
+      <Press testID={testID} inset radius={line ? Math.min(t.radius, 12) : r} accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open} onPress={onPress} onPressIn={() => { down.value = withTiming(1, { duration: 90 }); }} onPressOut={() => { down.value = withSpring(0, t.spring); }} style={[s.head, { paddingHorizontal: pad }, line && s.wider]}>
+        <Text style={[s.title, rowType(t, 22), { color: t.text, fontFamily: t.font }]}>{item.title}</Text>
+        {mark === 'arrow' ? <Animated.View style={[s.mark, turn, line && s.flush]}><Sign d={SIGNS.down} size={22} color={t.text} /></Animated.View> : <View style={[s.mark, s.icon, t.rowText.size !== 16 && { height: rowType(t, 22).lineHeight * t.grown }]}>
           <View style={[s.bar, { height: penOf(t, 22, SIGNS.plus, undefined, 22), backgroundColor: t.text }]} />
           <Animated.View style={[s.bar, { height: penOf(t, 22, SIGNS.plus, undefined, 22), backgroundColor: t.text }, bar]} />
         </View>}
@@ -75,24 +82,24 @@ function Row({ item, open, look, last, mark, onPress }: { item: Item; open: bool
         importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}
       >
         <View style={[s.body, !!height && s.free, { paddingHorizontal: line ? 0 : pad }]} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
-          <Text style={[s.text, { color: t.quiet, fontFamily: t.font }]}>{item.body}</Text>
+          <Text testID={within(testID, 'body')} style={[s.text, { color: t.quiet, fontFamily: t.font }]}>{item.body}</Text>
         </View>
       </Animated.View>
     </View>
   );
 }
 
-const styles = roomy((r, h) => ({
+const styles = roomy((r, h, g) => ({
   row: { overflow: 'hidden' },
   head: { minHeight: h(52), paddingVertical: r(15), flexDirection: 'row', justifyContent: 'space-between' },
   mark: { marginLeft: r(16) },
   // The veil reaches out to both sides, the words do not.
   wider: { marginHorizontal: -r(12) },
-  title: { flexShrink: 1, fontSize: 16, lineHeight: 22, fontWeight: '500' },
+  title: { flexShrink: 1 },
   // An arrow leaves air in its box. Without this it stops short of the line above it.
   flush: { marginRight: -5 },
   // As tall as a line of text, so the mark sits on the first line of a long question.
-  icon: { width: 14, height: 22, justifyContent: 'center' },
+  icon: { width: 14, height: 22 + g(22), justifyContent: 'center' },
   bar: { position: 'absolute', width: 14, height: 1.75, borderRadius: 1 },
   body: { paddingBottom: r(18) },
   free: { position: 'absolute', left: 0, right: 0, top: 0 },

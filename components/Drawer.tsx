@@ -1,14 +1,18 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { ReduceMotion, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { ReduceMotion, useAnimatedProps, useAnimatedStyle, useSharedValue, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
-import { useBack, useTrap } from './layer';
+import { useReducedMotion } from './calm';
+import { within, type Fit } from './fit';
+import { escapes, useBack, useHeldPage, useTrap } from './layer';
+import { Window } from './over';
 import { Around, corner } from './popup';
-import { light, penOf, Press, tick, useSpeed, useTheme, webKeys } from './theme';
+import { light, penOf, Press, tick, useSpeed, useTheme, wordOf } from './theme';
+import { NO_FRAME } from './web';
 
-type Props = {
+type Props = Fit & {
   open: boolean;
   onChange: (open: boolean) => void;
   /** What lies in the drawer. */
@@ -23,18 +27,21 @@ type Props = {
   kind?: 'over' | 'push' | 'under';
   /** How far from the edge a pull may start. 0 turns the pull off. */
   edge?: number;
+  /** In a window of its own, over tab bars and headers, wherever it stands in your code. Only for one that lies over the page: a page that moves cannot leave its place. */
+  over?: boolean;
 };
 
 /** What a sign needs to know: how far the drawer is out, and where it stands itself. */
-type Place = { x: SharedValue<number>; wide: number; dir: number; open: boolean; over: boolean; inside: boolean; still: boolean; label: string; onChange: (open: boolean) => void };
+type Place = { x: SharedValue<number>; wide: number; dir: number; open: boolean; over: boolean; /** In a window of its own, so not over the sign on the page. */ own: boolean; inside: boolean; still: boolean; label: string; onChange: (open: boolean) => void };
 const Way = createContext<Place | null>(null);
 /** Without movement things still fade, so nobody has to look for what changed. */
 const soft = (duration: number) => ({ duration, reduceMotion: ReduceMotion.Never });
 
 /** A menu at the side. It stays under the finger the whole way, and a throw counts. */
-export function Drawer({ open, onChange, menu, children, label, side = 'left', width = 290, kind = 'over', edge = 28 }: Props) {
-  const t = useTheme();
-  const [all, setAll] = useState(0);
+export function Drawer({ open, onChange, menu, children, label, side = 'left', width = 290, kind = 'over', edge = 28, over, testID, accessibilityHint }: Props) {
+  const t = useTheme(), win = useWindowDimensions();
+  // In a window of its own it has the whole screen, and it waits until that window is there.
+  const own = !!over && kind === 'over', [here, setHere] = useState(0), [seat, setSeat] = useState(0), all = own ? win.width : here, ready = own ? seat > 0 : here > 0;
   const [there, setThere] = useState(open);
   if (open && !there) setThere(true);
   const wide = all ? Math.min(width, all - 56) : width, dir = side === 'left' ? 1 : -1;
@@ -42,12 +49,14 @@ export function Drawer({ open, onChange, menu, children, label, side = 'left', w
   const from = useSharedValue(0), start = useSharedValue(0), fast = useSharedValue(0), held = useSharedValue(false), speed = useSpeed();
   // For people who asked for less movement: how much of the drawer, and of a page that got another place, is in sight.
   const still = useReducedMotion(), seen = useSharedValue(1), page = useSharedValue(1);
-  const panel = useRef<any>(null);
+  const panel = useRef<any>(null), stage = useRef<any>(null);
   const now = useRef({ open, onChange });
   now.current = { open, onChange };
 
+  useEffect(() => { if (!there) setSeat(0); }, [there]);
   useEffect(() => {
-    if (!all) return;
+    // While a finger pulls it, only the finger moves it.
+    if (!ready || (own && held.value)) return;
     const velocity = fast.value;
     fast.value = 0;
     if (still) {
@@ -66,18 +75,23 @@ export function Drawer({ open, onChange, menu, children, label, side = 'left', w
       return;
     }
     x.value = withSpring(open ? wide : 0, { ...t.spring, duration: t.spring.duration * (open ? 1 : 0.8), velocity, overshootClamping: !open }, (done) => { if (done && !open && !held.value) scheduleOnRN(setThere, false); });
-  }, [open, wide, all, x, fast, held, t.spring, still, kind, seen, page]);
-  useTrap(panel, open && there && all > 0);
+  }, [open, wide, ready, own, x, fast, held, t.spring, still, kind, seen, page]);
+  useTrap(panel, open && there && ready);
+  useHeldPage(own && open);
   useBack(open, () => onChange(false));
 
-  const pull = useMemo(() => {
+  const [pull, back] = useMemo(() => {
     const begin = () => setThere(true);
     const end = (to: boolean, v: number) => {
       tick('snap');
-      if (to !== now.current.open) { fast.value = v; now.current.onChange(to); }
-      else x.value = withSpring(to ? wide : 0, { ...t.spring, velocity: v, overshootClamping: !to }, (done) => { if (done && !to) scheduleOnRN(setThere, false); });
+      const go = (on: boolean, velocity: number) => { x.value = withSpring(on ? wide : 0, { ...t.spring, velocity, overshootClamping: !on }, (done) => { if (done && !on) scheduleOnRN(setThere, false); }); };
+      if (to === now.current.open) return go(to, v);
+      fast.value = v;
+      now.current.onChange(to);
+      // An app may have heard it and left it as it was. Then it goes back.
+      setTimeout(() => { if (now.current.open !== to && !held.value && stage.current) { fast.value = 0; go(!to, 0); } }, 80);
     };
-    const g = Gesture.Pan().enabled(edge > 0 || open).activeOffsetX([-10, 10]).failOffsetY([-14, 14])
+    const make = (on: boolean) => Gesture.Pan().enabled(on).activeOffsetX([-10, 10]).failOffsetY([-14, 14])
       .onBegin((e) => { start.value = e.absoluteX; })
       // Counted from where the finger came down, so a fast pull loses nothing.
       .onStart((e) => { held.value = true; speed.mark(e.absoluteX, true); from.value = x.value; seen.value = 1; page.value = 1; scheduleOnRN(begin); })
@@ -93,8 +107,10 @@ export function Drawer({ open, onChange, menu, children, label, side = 'left', w
         scheduleOnRN(end, x.value + v * 0.18 > wide / 2, v);
       })
       .onFinalize((_, ok) => { if (!ok && held.value) { held.value = false; scheduleOnRN(end, x.value > wide / 2, 0); } });
-    return open ? g : g.hitSlop(side === 'left' ? { left: 0, width: edge } : { right: 0, width: edge });
-  }, [open, wide, edge, side, dir, t.spring, x, from, start, fast, held, seen, page, speed]);
+    // From the edge of the page, and in its own window once more, from everywhere.
+    const g = make(edge > 0 || open);
+    return [open ? g : g.hitSlop(side === 'left' ? { left: 0, width: edge } : { right: 0, width: edge }), own ? make(open) : null];
+  }, [open, own, wide, edge, side, dir, t.spring, x, from, start, fast, held, seen, page, speed]);
 
   const under = kind === 'under', moves = kind !== 'over', dark = light(t.surface) < 0.2;
   // The edge that comes out is round, as a card that is pulled from under the frame.
@@ -104,10 +120,12 @@ export function Drawer({ open, onChange, menu, children, label, side = 'left', w
   const slide = useAnimatedStyle(() => ({ opacity: seen.value * page.value, transform: [{ translateX: (x.value - wide) * (under ? 0.2 : 1) * dir }] }));
   const shade = useAnimatedStyle(() => ({ opacity: Math.min(1, x.value / wide) * seen.value * (under ? 0 : dark ? 0.5 : 0.36) }));
   const face = under ? t.muted : t.surface, line = dark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.07)';
-  const place: Place = { x, wide, dir, open, over: kind === 'over', inside: false, still, label, onChange };
+  const place: Place = { x, wide, dir, open, over: kind === 'over', own, inside: false, still, label, onChange };
   const box = there && (
     <Animated.View
       ref={panel}
+      testID={testID}
+      accessibilityHint={accessibilityHint}
       role="dialog"
       aria-modal
       aria-label={label}
@@ -119,16 +137,27 @@ export function Drawer({ open, onChange, menu, children, label, side = 'left', w
       <Way.Provider value={{ ...place, inside: true }}>{menu}</Way.Provider>
     </Animated.View>
   );
+  const dim = there && <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: t.shade, pointerEvents: 'none' }, shade]} />;
+  const around = open && <Around testID={within(testID, 'close')} onPress={() => onChange(false)} />;
+  // Closed, it leaves Escape to the page.
+  const keys = open ? escapes(stage, () => onChange(false)) : {};
   return (
     <GestureDetector gesture={pull} touchAction="pan-y">
-      <View collapsable={false} style={s.all} onLayout={(e) => setAll(e.nativeEvent.layout.width)} {...webKeys({ Escape: () => { if (now.current.open) onChange(false); } }, false)}>
+      <View ref={own ? undefined : stage} collapsable={false} style={s.all} onLayout={(e) => setHere(e.nativeEvent.layout.width)} {...(own ? {} : keys)}>
         {under && box}
         <Animated.View style={[{ flex: 1, backgroundColor: t.surface, overflow: 'hidden' }, there && under && { boxShadow: `0 0 0 1px ${line}` }, shift]}>
           <View style={{ flex: 1 }} aria-hidden={open} importantForAccessibility={open ? 'no-hide-descendants' : 'auto'} {...(Platform.OS === 'web' ? ({ inert: open || undefined } as object) : {})}><Way.Provider value={place}>{children}</Way.Provider></View>
-          {there && <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#111113', pointerEvents: 'none' }, shade]} />}
-          {open && <Around onPress={() => onChange(false)} />}
+          {!own && dim}
+          {!own && around}
         </Animated.View>
-        {!under && box}
+        {!under && !own && box}
+        {!!back && there && (
+          <Window away={!open} onBack={() => { if (open) onChange(false); }}>
+            <GestureDetector gesture={back} touchAction="pan-y">
+              <View ref={stage} collapsable={false} style={s.all} onLayout={(e) => setSeat(e.nativeEvent.layout.width)} {...keys}>{dim}{around}{box}</View>
+            </GestureDetector>
+          </Window>
+        )}
       </View>
     </GestureDetector>
   );
@@ -138,14 +167,15 @@ const Line = Animated.createAnimatedComponent(Path);
 /**
  * Three lines that fold into a cross as far as the drawer is out, so they follow the finger too. Put one on the
  * page, and for a drawer that lies over the page one in the same place of the menu: that one waits exactly over
- * the first, so it is a single sign for the eye, and what comes with the menu passes behind it.
+ * the first, so it is a single sign for the eye, and what comes with the menu passes behind it. In a window of its
+ * own the menu does not lie on the page, so there the sign comes along with the menu.
  */
-export function DrawerSign() {
+export function DrawerSign({ testID, accessibilityHint }: Fit) {
   const t = useTheme(), way = useContext(Way), none = useSharedValue(0);
-  const { x, wide, dir, inside } = way ?? { x: none, wide: 1, dir: 1, inside: false };
+  const { x, wide, dir, inside, own } = way ?? { x: none, wide: 1, dir: 1, inside: false, own: false };
   // Where nothing moves, the one on the page keeps its lines, and the cross fades in over it with the menu.
   const lines = !!way && way.still && way.over && !inside;
-  const rest = useAnimatedStyle(() => ({ transform: [{ translateX: inside ? (wide - Math.min(wide, x.value)) * dir : 0 }] }), [inside, wide, dir]);
+  const rest = useAnimatedStyle(() => ({ transform: [{ translateX: inside && !own ? (wide - Math.min(wide, x.value)) * dir : 0 }] }), [inside, own, wide, dir]);
   // Its ground has a soft edge while words pass behind it, and none once they are in their place.
   const edge = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, (1 - x.value / wide) * 24)) }));
   const two = useAnimatedProps(() => {
@@ -159,7 +189,7 @@ export function DrawerSign() {
   return (
     <Animated.View style={[rest, inside && { zIndex: 1 }]}>
       {inside && <Animated.View style={[s.behind, { backgroundColor: t.surface, boxShadow: `0 0 8px 6px ${t.surface}` }, edge]} />}
-      <Press give={0.06} radius={Math.min(24, t.radius)} accessibilityRole="button" accessibilityLabel={inside ? `Close ${way.label}` : way.label} aria-expanded={way.open} accessibilityState={{ expanded: way.open }} onPress={() => { tick(); way.onChange(!inside); }} style={s.sign}>
+      <Press testID={testID} accessibilityHint={accessibilityHint} give={0.06} radius={Math.min(24, t.radius)} accessibilityRole="button" accessibilityLabel={inside ? wordOf(t, 'closeIt', way.label) : way.label} aria-expanded={way.open} accessibilityState={{ expanded: way.open }} onPress={() => { tick(); way.onChange(!inside); }} style={s.sign}>
         <Svg width={24} height={24} viewBox="0 0 24 24" fill="none"><Line animatedProps={two} {...line} /><Line animatedProps={middle} {...line} /></Svg>
       </Press>
     </Animated.View>
@@ -168,7 +198,7 @@ export function DrawerSign() {
 
 const s = StyleSheet.create({
   all: { flex: 1, overflow: 'hidden' },
-  panel: { position: 'absolute', top: 0, bottom: 0, outlineWidth: 0, overflow: 'hidden' },
+  panel: { position: 'absolute', top: 0, bottom: 0, ...NO_FRAME, overflow: 'hidden' },
   behind: { position: 'absolute', left: -6, right: -2, top: 0, bottom: 0 },
   sign: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
 });

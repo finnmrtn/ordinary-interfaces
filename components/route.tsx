@@ -10,6 +10,7 @@ export const countText = (n: Count) => (n === true ? '' : n > 99 ? '99+' : Strin
 /**
  * One moving mark, shared by every bar. It travels to the chosen place and gets a little longer on the way.
  * It moves by share of the row, so it is right before anything was measured.
+ * Outside of the row, `at` below 0 or past the end, it has shrunk away over the edge it left by.
  */
 export function Mark({ at, of, style, inner }: { at: number; of: number; style?: StyleProp<ViewStyle>; inner?: StyleProp<ViewStyle> }) {
   const t = useTheme();
@@ -20,8 +21,8 @@ export function Mark({ at, of, style, inner }: { at: number; of: number; style?:
     tail.value = withSpring(at, { ...t.spring, duration: t.spring.duration * 1.35 });
   }, [at, x, tail, t.spring]);
   const move = useAnimatedStyle(() => {
-    const a = Math.max(0, Math.min(x.value, tail.value)), b = Math.min(of - 1, Math.max(x.value, tail.value));
-    return { left: `${(a / of) * 100}%`, width: `${((b - a + 1) / of) * 100}%` };
+    const a = Math.max(0, Math.min(x.value, tail.value)), b = Math.min(of - 1, Math.max(x.value, tail.value)), wide = Math.max(0, b - a + 1);
+    return { left: `${(Math.min(a, of) / of) * 100}%`, width: `${(wide / of) * 100}%`, opacity: Math.min(1, wide) };
   });
   return <View aria-hidden style={[{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, pointerEvents: 'none' }, style]}><Animated.View style={[{ position: 'absolute', top: 0, bottom: 0, alignItems: 'center' }, move]}><View style={inner} /></Animated.View></View>;
 }

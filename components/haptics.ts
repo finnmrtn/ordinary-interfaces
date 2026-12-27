@@ -1,5 +1,18 @@
 import { Platform } from 'react-native';
-import * as Haptics from 'expo-haptics';
+import { document, matchMedia, navigator, type HTMLLabelElement } from './web';
+
+/** The part of expo-haptics we use. An app without it runs the same, only the thumb feels nothing. */
+type Engine = {
+  selectionAsync: () => Promise<void>;
+  impactAsync: (style: 'light' | 'medium' | 'soft' | 'rigid') => Promise<void>;
+  notificationAsync: (type: 'success' | 'warning' | 'error') => Promise<void>;
+};
+declare const require: (name: string) => unknown;
+let engine: Engine | undefined;
+try {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  engine = require('expo-haptics') as Engine;
+} catch {}
 
 /**
  * What the thumb feels. Each name is a meaning, not a strength, so the same thing
@@ -23,16 +36,16 @@ export const FEELS: Record<Feel, Beat[]> = {
   error: [[0, 14, 0.9], [60, 14, 0.9], [60, 26, 1]],
 };
 
-const native: Record<Feel, () => Promise<void>> = {
-  select: () => Haptics.selectionAsync(),
-  step: () => Haptics.selectionAsync(),
-  snap: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light),
-  lift: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium),
-  drop: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft),
-  limit: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Rigid),
-  done: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
-  warn: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning),
-  error: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error),
+const native: Record<Feel, (e: Engine) => Promise<void>> = {
+  select: (e) => e.selectionAsync(),
+  step: (e) => e.selectionAsync(),
+  snap: (e) => e.impactAsync('light'),
+  lift: (e) => e.impactAsync('medium'),
+  drop: (e) => e.impactAsync('soft'),
+  limit: (e) => e.impactAsync('rigid'),
+  done: (e) => e.notificationAsync('success'),
+  warn: (e) => e.notificationAsync('warning'),
+  error: (e) => e.notificationAsync('error'),
 };
 
 let on = true;
@@ -60,7 +73,7 @@ export function tick(kind: Feel = 'select') {
   ears.forEach((fn) => fn(kind));
   if (!on) return;
   if (Platform.OS === 'web') return web(kind);
-  native[kind]().catch(() => {});
+  if (engine) native[kind](engine).catch(() => {});
 }
 
 // Browsers: Android can vibrate. Safari on an iPhone can't, but it ticks when a switch is flipped.

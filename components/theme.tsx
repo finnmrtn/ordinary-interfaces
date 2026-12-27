@@ -1,6 +1,7 @@
-import React, { createContext, forwardRef, useContext, useEffect, useMemo, useState } from 'react';
-import { Platform, Pressable, StyleSheet, View, type ImageStyle, type PressableProps, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import React, { createContext, forwardRef, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Dimensions, PixelRatio, Platform, Pressable, StyleSheet, View, type ImageStyle, type PressableProps, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming, type AnimatedStyle } from 'react-native-reanimated';
+import { document } from './web';
 
 export const defaultTheme = {
   accent: '#232322',
@@ -26,28 +27,94 @@ export const defaultTheme = {
   spring: { duration: 420, dampingRatio: 0.86 },
   /** For things that land after you let go. Livelier. */
   bounce: { duration: 520, dampingRatio: 0.58 },
+  /** One family that has every weight in it. */
   font: undefined as string | undefined,
+  /** A family for each weight, for an app that loads one file for each: `{ 400: 'Barlow-Regular', 600: 'Barlow-SemiBold' }`. A weight that is missing takes the nearest. */
+  fonts: undefined as Fonts | undefined,
+  /** How far words may grow with the text size of the phone: 2 is what WCAG 1.4.4 asks for, 0 is no limit. Without it every part keeps its own, 1.2 to 1.4. */
+  grow: undefined as number | undefined,
+  /** Worked out from `grow` and the phone. Not for you to set. */
+  grown: 1,
   /** Hold every text on your colour to 4.5 to 1. For public services and anyone who has to prove it. */
   strict: false,
   /** How the main button is drawn. */
   button: 'solid' as 'solid' | 'soft' | 'line' | 'raised',
   /** What controls stand on: a grey ground, a thin line around them, or nothing at all. */
   look: 'filled' as 'filled' | 'outline' | 'plain',
+  /** The thin lines of the outline look. Without it they are a shade of the text, by day and by night. */
+  line: undefined as string | undefined,
+  /** How thick those lines are. */
+  lineWidth: 1.5,
+  /** How much is left of such a line once it is switched off, and of the words in it. */
+  faint: 0.6,
+  /** What outlined controls stand on, for a page that has a colour. Without it nothing. */
+  paper: undefined as string | undefined,
+  /** The line around the field someone is in. Without it the colour of the text. */
+  ring: undefined as string | undefined,
+  /** What the page behind a layer goes dark with. How dark is up to the layer. */
+  shade: '#111113',
+  /** The words on buttons. On small ones they are a step smaller. */
+  buttonText: { size: 16, weight: '500' as Weight },
+  /** The names above fields. With `edge` they start at the edge of the box and not over its words, and so does the line below. */
+  labelText: { size: 14, weight: '500' as Weight, edge: false },
+  /** The line below a field: the hint, and what is wrong. */
+  hintText: { size: 14, weight: '400' as Weight },
+  /** The words of a row: beside a box, a circle or a switch, and the questions of an Accordion. */
+  rowText: { size: 16, weight: '500' as Weight },
+  /** The title of a dialog. */
+  titleText: { size: 20, weight: '600' as Weight },
+  /** How high things stand in regular room: buttons, small buttons, and fields. The same number twice, and a button lines up with the field beside it. */
+  heights: { button: 48, small: 36, field: 52 },
+  /** The few words parts say by themselves, nearly all of them only read out. The star is the name of the thing, `#` its place. */
+  words: {
+    close: 'Close', closeIt: 'Close *', clear: 'Clear *', remove: 'Remove *', back: 'Back from *', more: 'Show more', less: 'Show less', all: 'Show all *',
+    list: 'Opens a list', search: 'Opens a list to search in', next: 'Next card', before: 'Card before',
+    move: 'Move *, place #', up: 'Move up', down: 'Move down', minus: 'Fewer *', plus: 'More *', pin: 'Pins it to the top', unpin: 'Unpins it',
+    done: 'done', going: 'in progress', waiting: 'not started', here: 'here now', away: 'away', unknown: 'Not known yet', left: '# left', many: '# too many',
+  },
   /** Line weight of every sign, in points on a 24 grid. */
   stroke: 2.1,
   /** How the lines of those signs end and turn. */
   ends: 'round' as 'sharp' | 'round' | 'pill',
 };
+export type Weight = '400' | '500' | '600' | '700';
+export type Fonts = { 400?: string; 500?: string; 600?: string; 700?: string };
 export type Theme = typeof defaultTheme;
 export type Look = Theme['look'];
 
 const Context = createContext<Theme>(defaultTheme);
 
-/** Wrap your app once. Pass only the values you want to change. */
-export function ThemeProvider({ theme, children }: { theme?: Partial<Theme>; children: React.ReactNode }) {
-  // Say your colour and the text on it is worked out. Say `onAccent` too and yours wins.
-  const on = theme?.accent && !theme.onAccent ? { onAccent: onColor(theme.accent, theme.strict) } : undefined;
-  return <Context.Provider value={{ ...defaultTheme, ...theme, ...on }}>{children}</Context.Provider>;
+/** Values that belong together. Say one of them, and the others stay as they are. */
+const GROUPS = ['buttonText', 'labelText', 'hintText', 'rowText', 'titleText', 'heights', 'words'] as const;
+type Group = (typeof GROUPS)[number];
+/** What you hand to a ThemeProvider: only what you want to change. */
+export type ThemeValues = Partial<Omit<Theme, Group | 'grown'>> & { [K in Group]?: Partial<Theme[K]> } & { grown?: number };
+/** Wrap your app once. Pass only the values you want to change. One inside another starts from the one around it, so an exception names one value. */
+export function ThemeProvider({ theme, children }: { theme?: ThemeValues; children: React.ReactNode }) {
+  const around = useContext(Context), now = { ...around, ...theme } as Theme;
+  for (const k of GROUPS) (now as any)[k] = { ...around[k], ...theme?.[k] };
+  // Say your colour and the text on it is worked out. Say `onAccent` too and yours wins. The same goes for `danger`.
+  if (theme?.accent && !theme.onAccent) now.onAccent = onColor(theme.accent, now.strict);
+  if (theme?.danger && !theme.onDanger) now.onDanger = onColor(theme.danger, now.strict);
+  now.grown = useGrown(now.grow);
+  // The same values again are the same theme, so nobody draws again for them.
+  const kept = useRef(now), day = dayOf(now), first = useRef(true), [, again] = useState(0);
+  if (!same(kept.current, now)) kept.current = now;
+  // Colours that move are handed on in an effect, and that may come after the picture. Asked once more in here, React runs them all before it.
+  useLayoutEffect(() => { if (first.current) first.current = false; else again((n) => n + 1); }, [day]);
+  return <Context.Provider value={kept.current}>{children}</Context.Provider>;
+}
+const same = (a: any, b: any): boolean => Object.keys(a).length === Object.keys(b).length && Object.keys(b).every((k) => a[k] === b[k] || (!!a[k] && !!b[k] && typeof a[k] === 'object' && typeof b[k] === 'object' && same(a[k], b[k])));
+/** What makes it day or night. */
+const dayOf = (t: Theme) => t.surface + t.text + t.muted;
+/**
+ * Has day just turned into night? True for the one time it is drawn then. A change of kind or state turns softly,
+ * but this one is there at once: whatever is late stands in the old colour on the new page.
+ */
+export function useDawn() {
+  const day = dayOf(useContext(Context)), was = useRef(day), dawn = was.current !== day;
+  useEffect(() => { was.current = day; }, [day]);
+  return dawn;
 }
 /** Your theme. Hand in a look and this one component wears it. */
 export function useTheme(look?: Look): Theme {
@@ -55,30 +122,85 @@ export function useTheme(look?: Look): Theme {
   return look && look !== t.look ? { ...t, look } : t;
 }
 
-/** The thin line of the outline look, a shade of the text, so it shows by day and by night. Three to one where it has to be proved. */
-const edge = (t: Theme) => `inset 0 0 0 1.5px ${t.strict ? '#85858d' : `${t.text}29`}`;
+/** How large somebody wants to read. Words in a browser never follow it, so a test there can play a phone: `window.textScale = 2`. */
+export function textScale(): number {
+  if (Platform.OS !== 'web') return PixelRatio.getFontScale();
+  const said = Number((globalThis as any).textScale) || 1;
+  textScale.played = said !== 1;
+  return said;
+}
+textScale.played = false;
+/** By how much words that `grow` really are larger. 1 as long as nobody asks. */
+function useGrown(grow?: number) {
+  const [scale, set] = useState(textScale), asks = grow !== undefined;
+  useEffect(() => {
+    if (!asks) return;
+    set(textScale());
+    const hears = Dimensions.addEventListener('change', () => set(textScale()));
+    return () => hears.remove();
+  }, [asks]);
+  return asks ? Math.max(1, grow ? Math.min(grow, scale) : scale) : 1;
+}
+
+/** Family and weight for some words. With a family for each weight the weight itself is normal, or it would be made bold twice. */
+export function faceOf(t: Pick<Theme, 'font' | 'fonts'>, weight: TextStyle['fontWeight'] = '400'): { fontFamily: string | undefined; fontWeight: TextStyle['fontWeight'] } {
+  const w = weight === 'bold' ? 700 : Number(weight) || 400, all = ([400, 500, 600, 700] as const).filter((x) => t.fonts?.[x]);
+  if (!all.length) return { fontFamily: t.font, fontWeight: weight };
+  // As far away in both directions, a browser takes the lighter one up to 500 and the heavier one from there.
+  const best = all.reduce((a, b) => { const x = Math.abs(a - w), y = Math.abs(b - w); return y < x || (y === x && w > 500) ? b : a; });
+  return { fontFamily: t.fonts![best], fontWeight: 'normal' };
+}
+
+// Android draws a shadow to the inside from version 10 on, and one to the outside from version 9 on. Before that such a line is an outline, which takes no room either.
+const API = Platform.OS === 'android' ? Number(Platform.Version) : Infinity;
+const outline = (color: string, width: number, outlineOffset: number): ViewStyle => ({ outlineWidth: width, outlineOffset, outlineColor: color, outlineStyle: 'solid' });
+/** A line just inside the edge of something. It takes no room, so nothing in there moves. `more` are shadows around it. */
+export const hem = (color: string, width: number, more?: string): ViewStyle => (API < 29 ? { ...outline(color, width, -width), ...(more ? { boxShadow: more } : {}) } : { boxShadow: `inset 0 0 0 ${width}px ${color}${more ? `, ${more}` : ''}` });
+/** The thin ring just outside of something that floats, with its shadows. */
+export const halo = (color: string, width: number, more: string): ViewStyle => (API < 28 ? outline(color, width, 0) : { boxShadow: `0 0 0 ${width}px ${color}, ${more}` });
+/** How far apart two colours are for the eye, from 1 to 21. Words need 4.5, a line needs 3. */
+export const apart = (a: string, b: string) => { const x = light(a) + 0.05, y = light(b) + 0.05; return Math.max(x, y) / Math.min(x, y); };
+/** Your line, with as much of the text in it as it needs for three to one. */
+const firm = (t: Theme) => {
+  if (![t.line, t.text, t.surface].every((x) => /^#\w{6}$/.test(x ?? ''))) return t.line!;
+  for (let k = 0; k < 1; k += 0.1) { const c = mix(t.text, t.line!, k); if (apart(c, t.surface) >= 3) return c; }
+  return t.text;
+};
+/** The colour of a thin line: yours, or a shade of the text, so it shows by day and by night. Three to one where it has to be proved. */
+export const lineColor = (t: Theme, shade = '29') => (t.line ? (t.strict ? firm(t) : t.line) : t.strict ? '#85858d' : `${t.text}${shade}`);
+/** The same for the ring of a box or a circle nobody has ticked. There is nothing else to see of it, so your line gets stronger until it shows. */
+export const markColor = (t: Theme, shade = '80') => (t.line ? firm(t) : lineColor(t, shade));
 /** What a control stands on. */
-export const ground = (t: Theme): ViewStyle => (t.look === 'filled' ? { backgroundColor: t.muted } : { backgroundColor: 'transparent', boxShadow: t.look === 'outline' ? edge(t) : undefined });
+export const ground = (t: Theme): ViewStyle => (t.look === 'filled' ? { backgroundColor: t.muted } : t.look === 'outline' ? { backgroundColor: t.paper ?? 'transparent', ...hem(lineColor(t), t.lineWidth) } : { backgroundColor: 'transparent', boxShadow: undefined });
 /** What a card or a list stands on. */
 export const card = (t: Theme): ViewStyle => (t.look === 'filled' ? { backgroundColor: t.surface } : ground(t));
 /** The ground as a colour, for when it changes into yours. */
-export const resting = (t: Theme) => (t.look === 'filled' ? t.muted : `${t.accent}00`);
+export const resting = (t: Theme) => (t.look === 'filled' ? t.muted : (t.look === 'outline' && t.paper) || `${t.accent}00`);
 
 /** So much padding, or so much of a gap, in the measure of your theme. */
 export const roomOf = (t: Theme, n: number) => Math.round(n * t.space);
-/** The height of what you press or write in. It follows at half the pace and never gets too low for a finger. */
-export const tallOf = (t: Theme, n: number) => Math.max(Math.min(n, 44), Math.round(n * (1 + (t.space - 1) / 2)));
+/** The height of what you press or write in, as a number or by its name in `heights`. It follows at half the pace and never gets too low for a finger. About half of it is words, so with `grow` that half grows with them. */
+export const tallOf = (t: Theme, of: High) => { const n = typeof of === 'string' ? t.heights[of] : of; return Math.round(Math.max(Math.min(n, 44), Math.round(n * (1 + (t.space - 1) / 2))) * (1 + (t.grown - 1) / 2)); };
+type High = number | keyof Theme['heights'];
+/** One of the `words` of your theme, with the name in it. */
+export const wordOf = (t: Theme, key: keyof Theme['words'], name: string | number = '', place: string | number = '') => t.words[key].replace(/[*#]/g, (x) => String(x === '*' ? name : place));
+/** How far a finger may miss a button that is lower than 44. */
+export const missOf = (t: Theme, small?: boolean) => { const n = Math.ceil((44 - tallOf(t, small ? 'small' : 'button')) / 2); return small ? Math.max(4, n) : n > 0 ? n : undefined; };
+/** Size and weight for the words of a row. `line` is how high a line of them is at 16. */
+export const rowType = (t: Theme, line: number) => ({ fontSize: t.rowText.size, lineHeight: line + t.rowText.size - 16, fontWeight: t.rowText.weight });
+/** How much higher a line of `n` gets once words `grow`. For a box that is made to measure around its words. Otherwise 0. */
+export const gain = (t: Pick<Theme, 'grown'>, n: number) => Math.round(n * (t.grown - 1));
 /**
- * Like StyleSheet.create, for styles that hold room: `r` for padding and gaps, `h` for the height of what you press.
+ * Like StyleSheet.create, for styles that hold room: `r` for padding and gaps, `h` for the height of what you press, `g` for what a line gains when words grow.
  * Call what comes back with your theme. Every amount of room is worked out once and kept.
  */
-export function roomy<T extends Record<string, ViewStyle | TextStyle | ImageStyle>>(make: (r: (n: number) => number, h: (n: number) => number) => T) {
-  const kept = new Map<number, T>();
+export function roomy<T extends Record<string, ViewStyle | TextStyle | ImageStyle>>(make: (r: (n: number) => number, h: (n: High) => number, g: (n: number) => number) => T) {
+  const kept = new Map<string, T>();
   return (t: Theme): T => {
-    const known = kept.get(t.space);
+    const key = `${t.space}/${t.grown}/${Object.values(t.heights)}`, known = kept.get(key);
     if (known) return known;
-    const made = StyleSheet.create(make((n) => roomOf(t, n), (n) => tallOf(t, n))) as T;
-    kept.set(t.space, made);
+    const made = StyleSheet.create(make((n) => roomOf(t, n), (n) => tallOf(t, n), (n) => gain(t, n))) as T;
+    kept.set(key, made);
     return made;
   };
 }
@@ -134,40 +256,133 @@ if (Platform.OS === 'web' && typeof document !== 'undefined') {
   document.addEventListener('pointerdown', () => (keys = false), true);
 }
 
-type PressProps = Omit<PressableProps, 'style' | 'children'> & { style?: StyleProp<ViewStyle>; radius?: number; /** Colour laid over it under a mouse. */ veil?: string; inset?: boolean; /** How far it gives under a finger. */ give?: number; children?: React.ReactNode };
+type PressProps = Omit<PressableProps, 'style' | 'children'> & { style?: StyleProp<ViewStyle>; radius?: number; /** Colour laid over it under a mouse, and about twice as much of it under a finger. */ veil?: string; /** What only a finger lays over it, for a part that answers a mouse in its own way. */ touch?: string; inset?: boolean; /** How far it gives under a finger. */ give?: number; /** Its ground and its ring change softly when `style` says another one. */ soft?: boolean; children?: React.ReactNode };
 
 const reach = (s: NonNullable<PressableProps['hitSlop']>): ViewStyle => (typeof s === 'number' ? { position: 'absolute', left: -s, right: -s, top: -s, bottom: -s } : { position: 'absolute', left: -(s?.left ?? 0), right: -(s?.right ?? 0), top: -(s?.top ?? 0), bottom: -(s?.bottom ?? 0) });
 
-/** Every button in the collection. Gives under a finger, answers a mouse, shows a ring for keys. */
-export const Press = forwardRef<any, PressProps>(function Press({ style, radius = 0, veil = 'rgba(0,0,0,0.03)', inset, give = 0, children, disabled, onHoverIn, onHoverOut, onFocus, onBlur, onPressIn, onPressOut, hitSlop, ...rest }, ref) {
+/**
+ * Is this the press before once more? A double tap can come twice in one moment. No finger is back within 20 ms, so nothing that was meant is lost.
+ * Where a second press never makes sense, give it longer.
+ * It goes by the time the finger was there, not by now: on a busy phone presses wait in line and then come all at once.
+ */
+export function useTwice(within = 20) {
+  const last = useRef(NaN);
+  return (e?: any) => {
+    const at = e?.nativeEvent?.timestamp ?? e?.timeStamp ?? NaN, twice = Math.abs(at - last.current) < within;
+    last.current = at;
+    return twice;
+  };
+}
+
+/** Keeps what was there for one more moment, so the old one can leave while the new one comes. With `at once` nothing of the old one stays. */
+export function useBefore<T>(now: T, atOnce = false) {
+  const [pair, set] = useState<{ now: T; old: T | null; n: number }>({ now, old: null, n: 0 });
+  if (atOnce ? pair.now !== now || pair.old !== null : pair.now !== now) set(atOnce ? { now, old: null, n: 0 } : { now, old: pair.now, n: pair.n + 1 });
+  return pair;
+}
+const TURN = { duration: 200, reduceMotion: ReduceMotion.Never };
+/** What was there lies on top of what is there now, and fades. With `on` it is what fades in. */
+export function Fading({ children, style, on }: { children?: React.ReactNode; style?: StyleProp<AnimatedStyle<ViewStyle>>; on?: boolean }) {
+  const seen = useSharedValue(on ? 0 : 1);
+  useEffect(() => { seen.value = withTiming(on ? 1 : 0, TURN); }, [seen, on]);
+  const look = useAnimatedStyle(() => ({ opacity: seen.value }));
+  return <Animated.View aria-hidden style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }, style, look]}>{children}</Animated.View>;
+}
+/**
+ * A ground that turns from one colour into the next, and a ring that fades into the other one. Give the box `rest` and
+ * `dye`, and put `rings` into it first. `round` are its corners.
+ */
+export function useDye(face: ViewStyle, round?: StyleProp<AnimatedStyle<ViewStyle>>) {
+  const { boxShadow, backgroundColor, ...rest } = face, say = String(backgroundColor ?? 'transparent'), dawn = useDawn();
+  // Into nothing it fades in its own colour. Transparent alone is a black one, that would be a shadow on the way.
+  const full = useRef('');
+  if (say !== 'transparent') full.current = say;
+  const to = say === 'transparent' ? `${/^#\w{6}/.exec(full.current)?.[0] ?? '#ffffff'}00` : say, ring = useBefore(boxShadow, dawn);
+  const dye = useAnimatedStyle(() => ({ backgroundColor: dawn ? to : withTiming(to, TURN) }), [to, dawn]);
+  const rings = ring.n > 0 && (
+    <>
+      {!!ring.old && <Fading key={-ring.n} style={[round, { boxShadow: ring.old }]} />}
+      {!!ring.now && <Fading key={ring.n} on style={[round, { boxShadow: ring.now }]} />}
+    </>
+  );
+  return { rest: ring.n ? rest : { ...rest, boxShadow }, dye, rings };
+}
+/** How much there is of a colour, from nothing to 1. Nothing as well where it cannot be read. */
+const dose = (color: string) => { const hex = /^#\w{6}(\w\w)?$/.exec(color), rgba = /^rgba\(.*,\s*([\d.]+)\)$/.exec(color); return hex ? (hex[1] ? parseInt(hex[1], 16) / 255 : 1) : rgba ? Number(rgba[1]) : 0; };
+/** The same colour with that much of it. */
+const dosed = (color: string, much: number) => (!dose(color) ? color : color[0] === '#' ? color.slice(0, 7) + Math.round(much * 255).toString(16).padStart(2, '0') : color.replace(/[\d.]+\)$/, `${Number(much.toFixed(3))})`));
+/** More of a see-through colour, twice as much of a quiet one, and which share of that the first one is. */
+function twofold(color: string): [string, number] {
+  const much = dose(color), more = Math.min(1, much * 2, much + 0.08);
+  return much ? [dosed(color, more), much / more] : [color, 1];
+}
+// Only light, so it stays when motion is turned off.
+const COME = { duration: 90, reduceMotion: ReduceMotion.Never }, GO = { duration: 260, reduceMotion: ReduceMotion.Never };
+// A finger that starts to scroll lies on a row as well. A list waits this long before it says that it is a press. A browser has waited for half of it by itself.
+const WAIT = Platform.OS === 'web' ? 50 : 100;
+const Moving = Animated.createAnimatedComponent(Pressable);
+/** A Pressable on such a ground. */
+const Soft = forwardRef<any, PressableProps>(function Soft({ style, children, ...rest }, ref) {
+  const flat = StyleSheet.flatten(style as StyleProp<ViewStyle>) ?? {}, soft = useDye(flat, { borderRadius: flat.borderRadius });
+  return <Moving ref={ref} {...rest} style={[soft.rest, soft.dye]}>{soft.rings}{children as React.ReactNode}</Moving>;
+});
+
+/** Every button in the collection. Gives under a finger and takes on some of the ink, answers a mouse with half as much, shows a ring for keys. */
+export const Press = forwardRef<any, PressProps>(function Press({ style, radius = 0, veil, touch, inset, give = 0, soft, children, disabled, onHoverIn, onHoverOut, onFocus, onBlur, onPressIn, onPressOut, onPress, hitSlop, ...rest }, ref) {
   const t = useTheme();
   const [ring, setRing] = useState(false);
   const over = useSharedValue(0);
   const down = useSharedValue(0);
+  const held = useSharedValue(0), last = useRef({ at: 0, wait: 0, seen: false });
   useEffect(() => {
-    if (disabled) over.value = withTiming(0, { duration: 120 });
-  }, [disabled, over]);
-  const wash = useAnimatedStyle(() => ({ opacity: over.value }));
+    if (!disabled) return;
+    over.value = withTiming(0, { duration: 120 });
+    held.value = withTiming(0, GO);
+  }, [disabled, over, held]);
+  // In the colour of the words, so it can be seen by day and by night.
+  const [ink, share] = touch ? [touch, 0] : twofold(veil ?? `${t.text}09`);
+  const wash = useAnimatedStyle(() => ({ opacity: Math.max(over.value * share, held.value) }), [share]);
+  const lay = (e: any) => {
+    const kind = e?.nativeEvent?.type, wait = kind === 'mousedown' || kind === 'keydown' ? 0 : WAIT;
+    last.current = { at: Date.now(), wait, seen: false };
+    held.value = withDelay(wait, withTiming(1, COME), ReduceMotion.Never);
+  };
+  const lift = () => {
+    const { at, wait, seen } = last.current;
+    if (!seen) held.value = Date.now() - at < wait ? 0 : withTiming(0, GO);
+  };
+  // It was over before there was anything to see. Then it comes now, for a moment.
+  const tap = () => {
+    const { at, wait } = last.current;
+    if (Date.now() - at > wait + COME.duration) return;
+    last.current.seen = true;
+    held.value = withSequence(ReduceMotion.Never, withTiming(1, { ...COME, duration: 60 }), withTiming(0, GO));
+  };
   const body = useAnimatedStyle(() => ({ transform: [{ scale: 1 - down.value * give }] }));
+  // A browser takes the focus off a button that is switched off, and the next Tab starts at the top of the page. So one the keys are on only says it is off, until they go on.
+  const stay = Platform.OS === 'web' && !!disabled && ring;
+  const Body = soft ? Soft : Pressable;
   const face = (
-      <Pressable
+      <Body
         ref={ref}
-        disabled={disabled}
+        disabled={disabled && !stay}
         onHoverIn={(e) => { over.value = withTiming(1, { duration: 120 }); onHoverIn?.(e); }}
         onHoverOut={(e) => { over.value = withTiming(0, { duration: 180 }); onHoverOut?.(e); }}
         onFocus={(e) => { setRing(keys); onFocus?.(e); }}
         onBlur={(e) => { setRing(false); onBlur?.(e); }}
-        onPressIn={(e) => { down.value = withTiming(1, { duration: 90 }); onPressIn?.(e); }}
-        onPressOut={(e) => { down.value = withTiming(0, { duration: 220 }); onPressOut?.(e); }}
+        onPressIn={(e) => { down.value = withTiming(1, { duration: 90 }); lay(e); onPressIn?.(e); }}
+        onPressOut={(e) => { down.value = withTiming(0, { duration: 220 }); lift(); onPressOut?.(e); }}
+        onPress={onPress && !stay ? (e) => { tap(); onPress(e); } : undefined}
         hitSlop={hitSlop}
         {...rest}
+        {...(stay ? { onLongPress: undefined, 'aria-disabled': true } : {})}
         style={[{ borderRadius: radius, outlineStyle: 'solid', outlineColor: t.focus, outlineOffset: inset ? -3 : 2, outlineWidth: ring ? 2 : 0 }, style]}
       >
         {/* On the web a small button would be as small to a thumb as it looks. This makes it reach as far as on a phone. */}
         {Platform.OS === 'web' && !!hitSlop && <View aria-hidden style={reach(hitSlop)} />}
         {children}
-        <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: radius, backgroundColor: veil, pointerEvents: 'none' }, wash]} />
-      </Pressable>
+        <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: radius, backgroundColor: ink, pointerEvents: 'none' }, wash]} />
+      </Body>
   );
   return give ? <Animated.View style={body}>{face}</Animated.View> : face;
 });
@@ -226,18 +441,44 @@ export function mix(color: string, into: string, much: number) {
   return `#${[1, 3, 5].map((i) => Math.round(at(into, i) + (at(color, i) - at(into, i)) * much).toString(16).padStart(2, '0')).join('')}`;
 }
 
+/** What lies over a loud button under a mouse or a finger: light, or some ink on a colour that is nearly white itself. Only `solid` has one, the others take the ink of the page. */
+export const loudVeil = (t: Theme, danger?: boolean) => { const [ground, ink] = danger ? [t.danger, t.onDanger] : [t.accent, t.onAccent]; return t.button !== 'solid' ? undefined : light(ground) > 0.8 ? `${ink}0f` : 'rgba(255,255,255,0.12)'; };
+/** The words on a button. The weight comes from `buttonLook` where there is one. */
+export const buttonType = (t: Theme, small?: boolean, weight: Weight = t.buttonText.weight) => ({ fontSize: t.buttonText.size - (small ? 1 : 0), fontWeight: weight });
+
+type Kind = 'main' | 'quiet' | 'line' | 'plain' | 'danger';
+/**
+ * A button that is switched off has no colour at all. So the moment it can be used, the colour says it.
+ * One with a line around it has no ground that could turn grey: there the line and the words fade, or it would look like one you can press. `left` is how much of the words.
+ */
+export function asleep(t: Theme, kind: Kind = 'main'): { ink: string; face: ViewStyle; left: number } {
+  const line = kind === 'line' || (kind === 'quiet' ? t.look === 'outline' : kind !== 'plain' && t.button === 'line'), own = lineColor(t);
+  return { ink: t.quiet, left: line ? t.faint : 1, face: line ? ground({ ...t, look: 'outline', strict: false, line: dosed(own, dose(own) * t.faint) }) : kind === 'plain' ? { backgroundColor: 'transparent' } : kind === 'quiet' ? ground(t) : { backgroundColor: t.muted } };
+}
+/**
+ * A button that is not loud, in your colour or in the one of danger: the words, a shade of it as the line, a wash of it as the ground.
+ * A colour that is a little too light for words takes on some of the text until it can be read, so red stays red. One that nobody can read, like yellow on white, stays out of them.
+ */
+export function toned(t: Theme, tone: 'accent' | 'danger', kind: Kind): { ink: string; face: ViewStyle } {
+  const color = t[tone], look = kind === 'line' ? 'outline' : kind === 'plain' ? 'plain' : t.look, wash = mix(color, t.surface, 0.12), page = (look === 'outline' && t.paper) || t.surface;
+  const reads = apart(color, page) >= 3;
+  let ink = reads ? color : t.text;
+  if (reads) for (let k = 0.05; k < 1 && apart(ink, look === 'filled' ? wash : page) < 4.5; k += 0.05) ink = mix(t.text, color, k);
+  return { ink, face: look === 'filled' ? { backgroundColor: wash } : ground({ ...t, look, line: t.strict || !reads ? color : `${color}59` }) };
+}
+
 /** The face and the ink of the main button, for the style the theme asks for. */
-export function buttonLook(t: Theme): { ink: string; face: ViewStyle; weight: '500' | '600' } {
-  const weight = '500';
+export function buttonLook(t: Theme): { ink: string; face: ViewStyle; weight: Weight } {
+  const weight = t.buttonText.weight, paper = t.button === 'line' && t.paper ? t.paper : t.surface;
   // The soft face is your colour made lighter, not a grey wash: the stronger the colour, the more of it stays.
   // At night there is nothing lighter to go to, so the surface takes on some of your colour instead.
   const night = light(t.surface) < 0.2;
-  const soft = night ? mix(t.accent, t.surface, 0.22) : lighter(t.accent), under = light(t.button === 'soft' ? soft : t.surface), own = light(t.accent);
+  const soft = night ? mix(t.accent, t.surface, 0.22) : lighter(t.accent), under = t.button === 'soft' ? soft : paper;
   // A pale accent can fill a button, but nobody can read it as text.
-  const ink = (Math.max(under, own) + 0.05) / (Math.min(under, own) + 0.05) >= 4.5 ? t.accent : t.text;
+  const ink = apart(t.accent, under) >= 4.5 ? t.accent : t.text;
   if (t.button === 'soft') return { ink, weight, face: { backgroundColor: soft } };
-  if (t.button === 'line') return { ink, weight, face: { backgroundColor: 'transparent', boxShadow: `inset 0 0 0 1.5px ${ink}` } };
-  if (t.button === 'raised') return { ink, weight, face: { backgroundColor: t.surface, boxShadow: `0 0 0 1px ${t.text}14, 0 2px 5px rgba(0,0,0,0.12), inset 0 -2px 0 ${t.text}08` } };
+  if (t.button === 'line') return { ink, weight, face: { backgroundColor: t.paper ?? 'transparent', ...hem(ink, t.lineWidth) } };
+  if (t.button === 'raised') return { ink, weight, face: { backgroundColor: t.surface, ...halo(`${t.text}14`, 1, `0 2px 5px rgba(0,0,0,0.12), inset 0 -2px 0 ${t.text}08`) } };
   // Light letters on a middling colour look thinner than they are. A little weight gives it back.
-  return { ink: t.onAccent, weight: seen(t.onAccent, t.accent) < 65 ? '600' : weight, face: { backgroundColor: t.accent } };
+  return { ink: t.onAccent, weight: weight === '500' && seen(t.onAccent, t.accent) < 65 ? '600' : weight, face: { backgroundColor: t.accent } };
 }

@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { AIR, insetOf, seat, Shell, useField, useFieldTheme, type FieldProps } from './field';
+import { inline, type Fit } from './fit';
 import { Popup, rimOf, Rows } from './popup';
 import { Sign } from './parts';
 import { Press, tick, webKeys } from './theme';
+import { Text } from './words';
 
 type Option = { id: string; label: string; note?: string; icon?: string; disabled?: boolean; /** A title above it, where a new group starts. */ group?: string };
-type Props = Omit<FieldProps, 'onChange' | 'check'> & { options: Option[]; onChange: (id: string) => void; /** What to say when nothing was picked. */ need?: string };
+type Props = Fit & Omit<FieldProps, 'onChange' | 'check'> & { options: Option[]; onChange: (id: string) => void; /** What to say when nothing was picked. */ need?: string };
 
 /** Pick one from a list. It opens with the chosen one exactly where it already stood, so your eye stays there. */
 export function Select({ options, onChange, need, placeholder = 'Pick one', ...p }: Props) {
@@ -26,14 +28,15 @@ export function Select({ options, onChange, need, placeholder = 'Pick one', ...p
     <View collapsable={false}>
       <Shell {...p} f={{ ...f, focus: f.focus || open }} filled={!!now} start={now?.icon ? <Sign d={now.icon} size={20} color={t.text} /> : undefined} end={<View style={s.sign}><Sign d="M8 10l4-4 4 4M8 14l4 4 4-4" size={20} color={t.quiet} /></View>}>
         <Press
-          veil="transparent"
+          testID={p.testID}
+          veil="transparent" touch={`${t.text}12`}
           disabled={p.disabled}
           accessibilityRole="combobox"
-          accessibilityLabel={`${p.label}${now ? `, ${now.label}` : ''}`}
+          accessibilityLabel={`${p.label}, ${now?.label ?? inline(placeholder)}`}
           accessibilityState={{ expanded: open, disabled: p.disabled }}
           aria-expanded={open}
           aria-haspopup={'listbox' as never}
-          accessibilityHint={f.reason}
+          accessibilityHint={f.reason ?? p.accessibilityHint ?? t.words.list}
           onFocus={() => f.wires.onFocus()}
           onBlur={() => f.wires.onBlur()}
           onPress={show}
@@ -43,8 +46,8 @@ export function Select({ options, onChange, need, placeholder = 'Pick one', ...p
           <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={[s.text, { color: now ? t.text : t.quiet, fontFamily: t.font, opacity: inside && !now ? 0 : 1 }]}>{now?.label ?? placeholder}</Text>
         </Press>
       </Shell>
-      <Popup open={open} onClose={() => setOpen(false)} anchor={anchor} label={p.label} role="none" match over={now ? (mark ?? 22) + 6 : undefined}>
-        <Rows role="listbox" label={p.label} ticks rows={options.map((o) => ({ ...o, on: o.id === p.value }))} start={options.findIndex((o) => o.id === p.value)} onMark={setMark} onPick={(r) => { tick(); setOpen(false); if (r.id !== p.value) onChange(r.id); }} />
+      <Popup testID={p.testID} open={open} onClose={() => setOpen(false)} anchor={anchor} label={p.label} role="none" match over={now ? (mark ?? 22) + 6 : undefined}>
+        <Rows testID={p.testID} role="listbox" label={p.label} ticks rows={options.map((o) => ({ ...o, on: o.id === p.value }))} start={options.findIndex((o) => o.id === p.value)} onMark={setMark} onPick={(r) => { tick(); setOpen(false); if (r.id !== p.value) onChange(r.id); }} />
       </Popup>
     </View>
   );

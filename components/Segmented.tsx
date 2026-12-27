@@ -1,18 +1,20 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
+import { within, type Fit } from './fit';
 import { Sign } from './parts';
 import { ground, light, Press, roomOf, tallOf, tick, useTheme, webKeys, type Look, type Theme } from './theme';
+import { AnimatedText, Text } from './words';
 
-type Props = { items: string[]; value: number; onChange: (index: number) => void; label?: string; /** One sign for each item, a path on a 24 grid. */ icons?: string[]; /** Signs only. The words are still read out. */ bare?: boolean; small?: boolean; /** Its ground. Without it, the one from your theme. */ look?: Look; disabled?: boolean };
+type Props = Fit & { items: string[]; /** For test ids by word: `['day', 'week']` gives `span-day`. Without them, the place in the list. */ ids?: string[]; value: number; onChange: (index: number) => void; label?: string; /** One sign for each item, a path on a 24 grid. */ icons?: string[]; /** Signs only. The words are still read out. */ bare?: boolean; /** The chosen word is heavier as well. The room for it is always there, so nothing moves. */ strong?: boolean; small?: boolean; /** Its ground. Without it, the one from your theme. */ look?: Look; disabled?: boolean };
 const SIDE = 10;
 /** Half the room beside a word. Tight or airy, as your theme says. */
 const sideOf = (t: Theme) => roomOf(t, SIDE);
 
 /** One of a few, all in view. The cells are equal until a word needs more room, then the others give some. */
-export function Segmented({ items, value, onChange, label, icons, bare = false, small = false, look, disabled = false }: Props) {
+export function Segmented({ items, ids, value, onChange, label, icons, bare = false, strong = false, small = false, look, disabled = false, testID }: Props) {
   const t = useTheme(look);
   const [width, setWidth] = useState(0);
   const [words, setWords] = useState<Record<string, number>>({});
@@ -85,10 +87,11 @@ export function Segmented({ items, value, onChange, label, icons, bare = false, 
   return (
     <GestureDetector gesture={pan}>
       <View
+        testID={testID}
         accessibilityRole="radiogroup"
         accessibilityLabel={label}
         onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-        style={[s.track, { minHeight: tallOf(t, small ? 40 : 48), ...ground(t), borderRadius: t.radius }]}
+        style={[s.track, { minHeight: tallOf(t, small ? 40 : 'button'), ...ground(t), borderRadius: t.radius }]}
       >
         <Animated.View style={[s.thumb, t.look === 'filled' && !disabled ? s.lifted : undefined, { backgroundColor: face, borderRadius: inner, opacity: disabled ? 0.6 : 1 }, thumb]} />
         {items.map((item, i) => (
@@ -97,6 +100,7 @@ export function Segmented({ items, value, onChange, label, icons, bare = false, 
               ref={(el) => {
                 faces.current[i] = el as { focus?: () => void } | null;
               }}
+              testID={within(testID, ids?.[i] ?? i)}
               inset
               hitSlop={small ? { top: 6, bottom: 6 } : undefined}
               radius={inner}
@@ -111,13 +115,13 @@ export function Segmented({ items, value, onChange, label, icons, bare = false, 
               {...webKeys({ ' ': () => choose(i), ArrowRight: () => go(value + 1), ArrowDown: () => go(value + 1), ArrowLeft: () => go(value - 1), ArrowUp: () => go(value - 1) }, false)}
               style={s.item}
             >
-              <Label x={x} i={i} text={item} icon={icons?.[i]} bare={only(i)} small={small} tight={tight} asleep={disabled} />
+              <Label x={x} i={i} text={item} icon={icons?.[i]} bare={only(i)} heavy={strong && i === value} room={strong && !tight ? words[item] : undefined} small={small} tight={tight} asleep={disabled} />
             </Press>
           </View>
         ))}
         {/* Every word once more, unseen and on one line. That tells how much room it would like. */}
         <View aria-hidden importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={s.unseen}>
-          {[...new Set(items)].map((item) => <View key={item} style={s.probe}><Text numberOfLines={1} maxFontSizeMultiplier={1.4} onLayout={(e) => { const w = Math.ceil(e.nativeEvent.layout.width); setWords((m) => (m[item] === w ? m : { ...m, [item]: w })); }} style={{ fontSize: type, fontWeight: '500', fontFamily: t.font }}>{item}</Text></View>)}
+          {[...new Set(items)].map((item) => <View key={item} style={s.probe}><Text numberOfLines={1} maxFontSizeMultiplier={1.4} onLayout={(e) => { const w = Math.ceil(e.nativeEvent.layout.width); setWords((m) => (m[item] === w ? m : { ...m, [item]: w })); }} style={{ fontSize: type, fontWeight: strong ? '600' : '500', fontFamily: t.font }}>{item}</Text></View>)}
         </View>
       </View>
     </GestureDetector>
@@ -159,7 +163,7 @@ function where(lefts: number[], px: number) {
   return lefts.length - 1;
 }
 
-function Label({ x, i, text, icon, bare, small, tight, asleep }: { x: SharedValue<number>; i: number; text: string; icon?: string; bare: boolean; small: boolean; tight: boolean; asleep: boolean }) {
+function Label({ x, i, text, icon, bare, heavy, room, small, tight, asleep }: { x: SharedValue<number>; i: number; text: string; icon?: string; bare: boolean; heavy: boolean; /** As wide as the heavy word is, so the sign beside it stays where it is. */ room?: number; small: boolean; tight: boolean; asleep: boolean }) {
   const t = useTheme();
   const on = asleep ? t.quiet : t.text;
   const style = useAnimatedStyle(() => ({
@@ -170,7 +174,7 @@ function Label({ x, i, text, icon, bare, small, tight, asleep }: { x: SharedValu
   return (
     <View style={[s.label, { paddingHorizontal: sideOf(t) - 2 }, asleep && { opacity: 0.78 }]}>
       {icon && <Animated.View style={sign}><Sign d={icon} size={small ? 18 : 20} color={on} /></Animated.View>}
-      {!bare && <Animated.Text maxFontSizeMultiplier={1.4} numberOfLines={tight ? 2 : 1} style={[s.text, { fontFamily: t.font, fontSize: size, lineHeight: tight ? 17 : 20 }, style]}>{text}</Animated.Text>}
+      {!bare && <AnimatedText maxFontSizeMultiplier={1.4} numberOfLines={tight ? 2 : 1} style={[s.text, { fontFamily: t.font, fontSize: size, lineHeight: tight ? 17 : 20 }, heavy && { fontWeight: '600' }, !!room && { minWidth: room }, style]}>{text}</AnimatedText>}
     </View>
   );
 }

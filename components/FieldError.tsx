@@ -1,19 +1,23 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
-import Animated, { Easing, ReduceMotion, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
+import { StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import Animated, { Easing, ReduceMotion, useAnimatedProps, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import Svg, { Path } from 'react-native-svg';
-import { penOf, useTheme } from './theme';
+import { useReducedMotion } from './calm';
+import type { Fit } from './fit';
+import { gain, penOf, useTheme } from './theme';
+import { Text } from './words';
 
 /** A change of light only. It stays when motion is turned off, everything that travels does not. */
 export const fade = (duration: number) => ({ duration, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never });
 
 type One<T> = T & { id: number; on: boolean };
 /** What is there now, and what is still on its way out. Something that comes back while it leaves turns round. */
-function useTurns<T extends { key: string }>(now: T): [One<T>[], (id: number) => void] {
+function useTurns<T extends { key: string }>(now: T, still?: boolean): [One<T>[], (id: number) => void] {
   const [list, set] = useState<One<T>[]>(() => [{ ...now, id: 0, on: true }]);
   const top = list.find((x) => x.on)!, last = useRef(now);
-  if (top.key !== now.key) {
+  if (top.key !== now.key && still) set([{ ...now, id: top.id, on: true }]);
+  else if (top.key !== now.key) {
     // The old one leaves as it was seen last, not as it came.
     const back = list.find((x) => x.key === now.key), was = last.current;
     set([...list.filter((x) => x !== back).map((x) => ({ ...x, ...(x.on && was.key === x.key ? was : {}), on: false })), { ...now, id: back ? back.id : Math.max(...list.map((x) => x.id)) + 1, on: true }]);
@@ -42,28 +46,28 @@ const NUMBER = /(\d+(?:[.,\u2019\u00a0\u202f]\d+)*)/;
 const bones = (x: string) => x.split(NUMBER).map((y, i) => (i % 2 ? '#' : y)).join('');
 const value = (x: string) => Number((x.match(NUMBER)?.[0] ?? '').replace(/\D/g, ''));
 
-type TurnTextProps = { children: string; style?: TextStyle; color?: string; /** It holds on to the right edge. */ right?: boolean; /** It may take more than one line. */ wrap?: boolean; /** Set in from the left, for a sign in front. */ inset?: number };
+type TurnTextProps = { children: string; style?: TextStyle; color?: string; /** It holds on to the right edge. */ right?: boolean; /** It may take more than one line. */ wrap?: boolean; /** Set in from the left, for a sign in front. */ inset?: number; /** The next words are just there, for a number that counts along. */ still?: boolean };
 /**
  * Words that turn into other words in the same place. When only a number in them has changed, the
  * words stay where they are and the digits that are different roll. All of it can be turned round halfway.
  */
-export function TurnText({ children, style, color, right, wrap, inset = 0 }: TurnTextProps) {
+export function TurnText({ children, style, color, right, wrap, still, inset = 0 }: TurnTextProps) {
   const t = useTheme();
-  const [list, gone] = useTurns({ key: `${inset}${bones(children)}`, text: children, color: color ?? t.text, inset });
+  const [list, gone] = useTurns({ key: `${inset}${bones(children)}`, text: children, color: color ?? t.text, inset }, still);
   return (
     <View style={{ flexShrink: 1, minWidth: 0, alignItems: right ? 'flex-end' : 'stretch' }}>
       {list.map((x) => (
         <Turn key={x.id} on={x.on} first={x.id === 0} far={6} late={24} over={right ? s.overRight : wrap ? s.overWide : s.over} gone={() => gone(x.id)}>
-          <Words text={x.text} wrap={wrap} right={right} face={[s.text, { fontFamily: t.font }, style, { color: x.color, marginLeft: x.inset }]} />
+          <Words text={x.text} still={still} wrap={wrap} right={right} face={[s.text, { fontFamily: t.font }, style, { color: x.color, marginLeft: x.inset }]} />
         </Turn>
       ))}
     </View>
   );
 }
 
-function Words({ text, face, wrap, right }: { text: string; face: any; wrap?: boolean; right?: boolean }) {
+function Words({ text, face, wrap, right, still }: { text: string; face: any; wrap?: boolean; right?: boolean; still?: boolean }) {
   const [was, setWas] = useState({ text, up: true, moved: false, from: text });
-  if (was.text !== text) setWas({ text, up: value(text) >= value(was.text), moved: true, from: was.text });
+  if (was.text !== text) setWas({ text, up: value(text) >= value(was.text), moved: !still, from: still ? text : was.text });
   const [tall, setTall] = useState(false);
   const line = (StyleSheet.flatten(face).lineHeight as number) ?? 20;
   const rolls = was.moved && !tall;
@@ -101,7 +105,7 @@ function Slot({ char, on, first, up, face, line, gone }: { char: string; on: boo
   useEffect(() => { room.value = on ? withSpring(1, { ...t.spring, overshootClamping: true }) : withTiming(0, { duration: 160 }, (done) => { if (done) scheduleOnRN(gone); }); /* Only coming and going start a movement. */ /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [on]);
   const style = useAnimatedStyle(() => (room.value >= 1 ? { width: 'auto', opacity: 1 } : { width: wide.value * room.value, opacity: room.value }) as object);
   return (
-    <Animated.View style={[{ height: line, alignItems: 'flex-start' }, style]}>
+    <Animated.View style={[{ height: line + gain(t, line), alignItems: 'flex-start' }, style]}>
       {list.map((x) => (
         <Turn key={x.id} on={x.on} first={x.id === 0} far={(up ? 1 : -1) * line * 0.62} over={s.over} gone={() => away(x.id)}>
           <Text numberOfLines={1} maxFontSizeMultiplier={1.4} onLayout={(e) => { if (x.on) wide.value = e.nativeEvent.layout.width; }} style={face}>{x.key}</Text>
@@ -142,7 +146,7 @@ function Mark({ on, right }: { on: boolean; right: boolean }) {
   );
 }
 
-type Props = {
+type Props = Fit & {
   /** What is wrong and how to fix it. Empty while all is well. */
   children?: string;
   /** Shown while nothing is wrong. */
@@ -162,27 +166,27 @@ type Props = {
  * The line under a field. Hint, reason and the word that it is right are one line that turns from
  * one into the other in its place. The reason is read out once.
  */
-export function FieldError({ children, hint, good, lines = 1, sign = true, gap = 0, nativeID }: Props) {
+export function FieldError({ children, hint, good, lines = 1, sign = true, gap = 0, nativeID, testID }: Props) {
   const t = useTheme();
   const kind = children ? 'bad' : good ? 'good' : 'hint', text = children || good || hint || '';
-  const marked = sign && kind !== 'hint';
+  const marked = sign && kind !== 'hint', { size, weight } = t.hintText, line = size + 6;
   return (
-    <View nativeID={nativeID} accessibilityLiveRegion={children ? 'polite' : 'none'} style={s.box}>
-      <Room style={{ minHeight: lines * 20, paddingTop: text ? gap : 0 }}>
-        <TurnText wrap inset={marked ? 21 : 0} color={kind === 'bad' ? t.danger : kind === 'good' ? t.goodText : t.quiet}>{text}</TurnText>
-        {sign && <View aria-hidden style={[s.sign, { top: gap }]}><Mark on={marked} right={kind === 'good'} /></View>}
+    <View testID={testID} nativeID={nativeID} accessibilityLiveRegion={children ? 'polite' : 'none'} style={s.box}>
+      <Room style={{ minHeight: lines * (line + gain(t, line)), paddingTop: text ? gap : 0 }}>
+        <TurnText wrap style={{ fontSize: size, lineHeight: line, fontWeight: weight }} inset={marked ? 21 : 0} color={kind === 'bad' ? t.danger : kind === 'good' ? t.goodText : t.quiet}>{text}</TurnText>
+        {sign && <View aria-hidden style={[s.sign, { top: gap, height: line + gain(t, line) }]}><Mark on={marked} right={kind === 'good'} /></View>}
       </Room>
     </View>
   );
 }
 
 /** Has the height of what is in it, and gets there smoothly when that changes. What is in it is there at once. */
-export function Room({ children, style, still }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; /** Takes a new height without a movement, as long as nobody is at work in it. */ still?: boolean }) {
-  const calm = useReducedMotion(), h = useSharedValue(-1);
+export function Room({ children, style, clip, still }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; /** Shows only as much as there is room for, so words of two lines never lie on what comes below. */ clip?: boolean; /** Takes a new height without a movement, as long as nobody is at work in it. */ still?: boolean }) {
+  const t = useTheme(), calm = useReducedMotion(), h = useSharedValue(-1);
   const room = useAnimatedStyle(() => (h.value < 0 ? {} : { height: h.value }));
   return (
-    <Animated.View style={room}>
-      <View onLayout={(e) => { const to = e.nativeEvent.layout.height; h.value = h.value < 0 || calm || still ? to : withTiming(to, { duration: 180, easing: Easing.out(Easing.exp) }); }} style={style}>{children}</View>
+    <Animated.View style={[clip && { overflow: 'hidden' }, room]}>
+      <View onLayout={(e) => { const to = e.nativeEvent.layout.height; h.value = h.value < 0 || calm || still ? to : withSpring(to, { ...t.spring, overshootClamping: true }); }} style={style}>{children}</View>
     </Animated.View>
   );
 }
@@ -195,7 +199,7 @@ const s = StyleSheet.create({
   over: { position: 'absolute', left: 0, top: 0 },
   overWide: { position: 'absolute', left: 0, right: 0, top: 0 },
   overRight: { position: 'absolute', right: 0, top: 0 },
-  sign: { position: 'absolute', left: 0, height: 20, justifyContent: 'center', pointerEvents: 'none' },
+  sign: { position: 'absolute', left: 0, justifyContent: 'center', pointerEvents: 'none' },
   fill: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: 7 },
   ink: { position: 'relative' },
   mark: { width: 14, height: 14, marginLeft: 0.5, borderRadius: 7, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },

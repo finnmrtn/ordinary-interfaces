@@ -1,20 +1,23 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
-import Animated, { interpolateColor, ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { interpolateColor, ReduceMotion, useAnimatedStyle, useSharedValue, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import { useReducedMotion } from './calm';
+import { within, type Fit } from './fit';
 import { Sign } from './parts';
 import { floats, keyed, Popup, rimOf, Rows, Trigger, useHold, useOpener, type Hand, type Row } from './popup';
-import { Press, roomy, tick, useTheme } from './theme';
+import { Press, roomy, tick, useTheme, wordOf } from './theme';
+import { AnimatedText } from './words';
 
-export type MenuItem = { label: string; note?: string; icon?: string; /** Instead of a sign, 32 wide, such as a face. */ pic?: React.ReactNode; /** Shown on the right, where there is a keyboard. You listen for them yourself. */ keys?: string; /** On or off, with a tick. The menu stays open. */ on?: boolean; /** One of several, so the tick moves and the menu closes. */ one?: boolean; danger?: boolean; disabled?: boolean; group?: string; /** A thin line above it. */ line?: boolean; /** One level deeper. It opens in the same place. */ items?: MenuItem[]; onPress?: () => void };
-type Props = { items: MenuItem[]; /** What the menu is, and the words on the button. Say the picked one here and its words travel between the list and the button. */ label: string; small?: boolean; /** Your own button. */ children?: (show: () => void, open: boolean) => React.ReactNode; /** No button: the list is always there, where a page has room for it. */ fixed?: boolean; align?: 'start' | 'center' | 'end'; side?: 'bottom' | 'top'; width?: number };
+export type MenuItem = { /** For the test id. Without it, its place: `0`, or `2-1` one level deeper. */ id?: string; label: string; note?: string; icon?: string; /** Instead of a sign, 32 wide, such as a face. */ pic?: React.ReactNode; /** Shown on the right, where there is a keyboard. You listen for them yourself. */ keys?: string; /** On or off, with a tick. The menu stays open. */ on?: boolean; /** One of several, so the tick moves and the menu closes. */ one?: boolean; danger?: boolean; disabled?: boolean; group?: string; /** A thin line above it. */ line?: boolean; /** One level deeper. It opens in the same place. */ items?: MenuItem[]; onPress?: () => void };
+type Props = Fit & { items: MenuItem[]; /** What the menu is, and the words on the button. Say the picked one here and its words travel between the list and the button. */ label: string; small?: boolean; /** Your own button. */ children?: (show: () => void, open: boolean) => React.ReactNode; /** No button: the list is always there, where a page has room for it. */ fixed?: boolean; align?: 'start' | 'center' | 'end'; side?: 'bottom' | 'top'; width?: number };
 type Step = { i: number; /** Where its words stood, so they find the way back. */ y: number };
 type Way = { n: number; path: Step[]; way: -1 | 0 | 1; start: number; old?: Step[] };
 const HEAD = 44, PAD = 6, /** How far from the side a level comes. */ SIDE = 18, nop = () => {};
 const first: Way = { n: 0, path: [], way: 0, start: -1 };
 
 /** A button that becomes a list of actions, and the list becomes the button again. What lies deeper opens in place, so there is no second panel to aim for. */
-export function DropdownMenu({ items, label, small, children, fixed, align = 'start', side, width }: Props) {
+export function DropdownMenu({ items, label, small, children, fixed, align = 'start', side, width, testID, accessibilityHint }: Props) {
   const t = useTheme(), calm = useReducedMotion();
   const s = styles(t);
   const [open, setOpen] = useState(false);
@@ -49,8 +52,9 @@ export function DropdownMenu({ items, label, small, children, fixed, align = 'st
     return (
       <Level key={gone ? `o${at.n}` : at.n} way={at.way} gone={gone} calm={calm}>
         {(v) => <>
-        {!!path.length && <Title gone={gone && at.way < 0 && !calm} fade={gone ? undefined : v} from={at.way > 0 && !gone && !calm ? { y: path[path.length - 1].y + (path.length > 1 ? HEAD : 0) - HEAD / 2, x: (inside(at.old ?? []).list.some((i) => i.icon) ? 13 : -17) - SIDE } : undefined} onPress={() => back(false)}>{title}</Title>}
+        {!!path.length && <Title testID={gone ? undefined : within(testID, 'back')} gone={gone && at.way < 0 && !calm} fade={gone ? undefined : v} from={at.way > 0 && !gone && !calm ? { y: path[path.length - 1].y + (path.length > 1 ? HEAD : 0) - HEAD / 2, x: (inside(at.old ?? []).list.some((i) => i.icon) ? 13 : -17) - SIDE } : undefined} onPress={() => back(false)}>{title}</Title>}
         <Rows
+          testID={gone ? undefined : testID}
           role="menu"
           fade={gone ? undefined : v}
           hand={gone || fixed ? undefined : hand}
@@ -62,7 +66,7 @@ export function DropdownMenu({ items, label, small, children, fixed, align = 'st
           passed={at.way > 0 && !gone && !calm ? path[path.length - 1].y - (path.length > 1 ? 0 : HEAD) : undefined}
           comes={from && { id: String(from.i), from: HEAD / 2 - from.y - (path.length ? HEAD : 0), x: (signs ? -13 : 17) + SIDE }}
           ticks={list.some((i) => i.on !== undefined)}
-          rows={list.map((i, n) => ({ ...i, id: String(n), end: keyed() ? i.keys : undefined, deeper: !!i.items }))}
+          rows={list.map((i, n) => ({ ...i, id: String(n), test: i.id ?? [...path.map((x) => x.i), n].join('-'), end: keyed() ? i.keys : undefined, deeper: !!i.items }))}
           onMark={path.length ? undefined : setMark}
           onPick={pick}
           onDeeper={down}
@@ -79,13 +83,13 @@ export function DropdownMenu({ items, label, small, children, fixed, align = 'st
   const mine = took ? took.label === label : !!now && !at.path.length;
   const land = mine ? { x: PAD + rimOf(t) + (now?.pic || !signs ? 0 : 30), y: PAD + (took ? took.y : mark ?? 22), air: now?.pic ? 8 : undefined } : undefined;
   const away = useAnimatedStyle(() => ({ opacity: 1 - hides.value }));
-  const face = (press: () => void, still: boolean) => (children ? children(press, open) : <Trigger label={label} pic={now?.pic} small={small} arrow still={still} onPress={press} />);
-  if (fixed) return <Fixed width={width}>{levels}</Fixed>;
+  const face = (press: () => void, still: boolean) => (children ? children(press, open) : <Trigger testID={testID} accessibilityHint={accessibilityHint} label={label} pic={now?.pic} small={small} arrow still={still} onPress={press} />);
+  if (fixed) return <Fixed testID={testID} width={width}>{levels}</Fixed>;
   return (
     <View style={s.around}>
       <GestureDetector gesture={gesture} touchAction="pan-y"><View ref={anchor} collapsable={false} style={{ flexShrink: 1 }}>
         <Animated.View style={away}>{face(show, busy)}</Animated.View>
-        <Popup open={open} onClose={() => { if (!held.current) setOpen(false); }} anchor={anchor} label={label} role="none" align={align} side={side} width={width} pad={PAD} cover hides={hides} from={face(nop, true)} land={land} over={now && !side ? PAD + (mark ?? 22) : undefined}>
+        <Popup testID={testID} open={open} onClose={() => { if (!held.current) setOpen(false); }} anchor={anchor} label={label} role="none" align={align} side={side} width={width} pad={PAD} cover hides={hides} from={face(nop, true)} land={land} over={now && !side ? PAD + (mark ?? 22) : undefined}>
           {levels}
         </Popup>
       </View></GestureDetector>
@@ -104,7 +108,7 @@ function Level({ way, gone, calm, children }: { way: number; gone: boolean; calm
 }
 
 /** The row you pressed becomes the title of what lies in it, and the way back. */
-function Title({ from, gone, fade, onPress, children }: { from?: { x: number; y: number }; gone?: boolean; /** The level it comes with, when it has nowhere to come from itself. */ fade?: SharedValue<number>; onPress: () => void; children: string }) {
+function Title({ testID, from, gone, fade, onPress, children }: { testID?: string; from?: { x: number; y: number }; gone?: boolean; /** The level it comes with, when it has nowhere to come from itself. */ fade?: SharedValue<number>; onPress: () => void; children: string }) {
   const t = useTheme();
   const s = styles(t);
   const v = useSharedValue(from ? 0 : 1);
@@ -115,20 +119,20 @@ function Title({ from, gone, fade, onPress, children }: { from?: { x: number; y:
   const alone = !from;
   const all = useAnimatedStyle(() => ({ opacity: alone && fade ? Math.max(0, Math.min(1, fade.value * 2 - 0.6)) : 1 }));
   return (
-    <Animated.View style={all}><Press inset radius={Math.max(4, t.radius - 6)} tabIndex={-1} accessibilityRole="button" accessibilityLabel={`Back from ${children}`} onPress={onPress} style={[s.back, { paddingLeft: rimOf(t) - 7, paddingRight: rimOf(t) }, gone && { opacity: 0 }]}>
+    <Animated.View style={all}><Press testID={testID} inset radius={Math.max(4, t.radius - 6)} tabIndex={-1} accessibilityRole="button" accessibilityLabel={wordOf(t, 'back', String(children))} onPress={onPress} style={[s.back, { paddingLeft: rimOf(t) - 7, paddingRight: rimOf(t) }, gone && { opacity: 0 }]}>
       <Animated.View style={sign}><Sign d="M14.500 6.500L9 12l5.500 5.500" size={20} color={t.quiet} /></Animated.View>
-      <Animated.View style={[{ flexShrink: 1, transformOrigin: '0% 50%' as never }, fly]}><Animated.Text maxFontSizeMultiplier={1.4} style={[{ fontSize: 14, fontWeight: '500', fontFamily: t.font }, ink]}>{children}</Animated.Text></Animated.View>
+      <Animated.View style={[{ flexShrink: 1, transformOrigin: '0% 50%' as never }, fly]}><AnimatedText maxFontSizeMultiplier={1.4} style={[{ fontSize: 14, fontWeight: '500', fontFamily: t.font }, ink]}>{children}</AnimatedText></Animated.View>
     </Press></Animated.View>
   );
 }
 
 /** The list without a button. It takes the height of the next level softly. */
-function Fixed({ width, children }: { width?: number; children: React.ReactNode }) {
+function Fixed({ testID, width, children }: { testID?: string; width?: number; children: React.ReactNode }) {
   const t = useTheme();
   const h = useSharedValue(0);
   const high = useAnimatedStyle(() => ({ height: h.value || undefined }));
   return (
-    <View style={[floats(t), { width, maxWidth: '100%', borderRadius: t.radius }]}>
+    <View testID={testID} style={[floats(t), { width, maxWidth: '100%', borderRadius: t.radius }]}>
       <Animated.View style={[{ overflow: 'hidden', borderRadius: t.radius }, high]}>
         <View onLayout={(e) => { const x = e.nativeEvent.layout.height; h.value = h.value ? withSpring(x, t.spring) : x; }} style={{ padding: PAD }}>{children}</View>
       </Animated.View>

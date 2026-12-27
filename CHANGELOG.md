@@ -32,6 +32,21 @@ set:
   comes back by itself (`useSpeed` in the theme).
 - **Banner keeps a short button in its line.** A long line, or one with a note, still has the button under it.
 - `/ordinary-number` says what holding plus or minus should do.
+- **The components take on the face of your app, and nobody has to edit their files for it.** New values in
+  the theme: `fonts` (one file for each weight), `grow` (how far words follow the text size of the phone),
+  `line`, `lineWidth`, `paper`, `ring`, `faint`, `heights`, `shade`, the type of buttons, labels, hints, rows
+  and dialog titles, and `words`, the few things parts say by themselves. A `ThemeProvider` inside another
+  starts from the one around it.
+- **They fit into tests.** Every part takes `testID` and `accessibilityHint`, pieces inside get an id made from
+  yours, fields hand on `ref` and `input`, and every part can be drawn in Jest with the official mocks.
+- **They pass the type check of an app that knows no browser**, and `expo-haptics` is no longer needed.
+- `tone="accent"` and `tone="danger"` on Button and IconButton, `over` on Drawer for apps with a tab bar, `ids`
+  and `strong` on Segmented, `names` on Stepper, `exact` on ProgressBar, `lines` on RadioGroup and
+  CheckboxGroup, `count` and `hard` on fields. A `Button` whose `onPress` returns a promise is busy by itself.
+- **Every press answers a finger with a soft wash**, day turns into night in one picture, and a button with only
+  a line looks switched off when it is.
+- **The installer finds the folder your components live in**, proposes the nearest name for one it does not know,
+  keeps files you changed and says so.
 - The registry lists 16 parts for charts, trading and tables. They come with Pro.
 
 ## [3.12.0] / 2026-12-26

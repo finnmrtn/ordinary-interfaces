@@ -1,13 +1,17 @@
-import React, { createContext, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { interpolateColor, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import React, { createContext, useContext, useEffect, useId, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
+import { useReducedMotion } from './calm';
 import { fade, FieldError } from './FieldError';
-import { roomOf, tallOf, ThemeProvider, tick, useTheme, type Look, type Theme } from './theme';
+import { within, type Fit } from './fit';
+import { lineColor, mix, roomOf, tallOf, ThemeProvider, tick, useTheme, type Look, type Theme } from './theme';
+import { clearTimeout, document, getComputedStyle, window, type Element, type HTMLElement, type HTMLInputElement } from './web';
+import { Text } from './words';
 
 /** Where the name of a field stands. */
 export type Place = 'above' | 'inside' | 'side' | 'hidden';
-export type FieldProps = {
+export type FieldProps = Fit & {
   label: string;
   value: string;
   onChange: (text: string) => void;
@@ -15,8 +19,10 @@ export type FieldProps = {
   hint?: string;
   /** Said in the same line once someone has put right what was wrong. It leaves with them. */
   good?: string;
-  /** A reason from outside, for instance from your server. */
+  /** A reason from outside, for instance from your server. Empty it while you ask again, so the same words can come back. */
   error?: string;
+  /** For a form that checks on every key: `error` stays for as long as you hand it in. Without it the reason goes with the first key, because what a server said is old by then. */
+  held?: boolean;
   /** Say what is wrong, or nothing. Asked when someone leaves the field, and then on every key until it is right. */
   check?: (text: string) => string | undefined | false;
   placeholder?: string;
@@ -26,22 +32,27 @@ export type FieldProps = {
   small?: boolean;
   /** Adds the word "optional" to the name. Better than a star on all the others. */
   optional?: boolean | string;
-  /** Lines kept free below. 0 takes the line away until there is something to say. */
+  /** Room is kept below for a hint or a reason, one line of it, so nothing jumps. 0 gives it back until there is something to say. */
   lines?: number;
   disabled?: boolean;
 };
 
+/** What a ref on a field can do. */
+export type FieldRef = { focus: () => void; blur: () => void; clear: () => void };
+
 /** How far the words stand from the edge. Round ends eat into the line, so they start where the curve is over. */
 export const insetOf = (t: Theme) => (t.look === 'plain' ? 0 : Math.max(Math.min(12, t.radius), roomOf(t, Math.max(14, Math.min(Math.round(t.radius * 0.72), 20)))));
 /** Where the name above and the line below start: under the words when the box is round, at its edge when it is not. */
-export const edgeOf = (t: Theme) => (t.radius < 8 ? 0 : insetOf(t));
+export const edgeOf = (t: Theme) => (t.radius < 8 || t.labelText.edge ? 0 : insetOf(t));
 /** A line you write in takes the whole height, so a finger always lands on it. With the name inside, the words sit lower. */
 export const seat = (p: { place?: Place; small?: boolean }, t: Theme) => {
   const tall = highOf(t, p), more = (tall - 60) / 2;
   return p.place === 'inside' ? { height: tall - 2, paddingTop: 20 + more, paddingBottom: Math.max(0, 4 + more) } : { height: tall - 2 };
 };
 /** How high a field stands: roomy or tight, as your theme says, and never too low for a finger. */
-export const highOf = (t: Theme, p: { place?: Place; small?: boolean }) => (p.place === 'inside' ? Math.max(54, tallOf(t, 60)) : tallOf(t, p.small ? 44 : 52));
+export const highOf = (t: Theme, p: { place?: Place; small?: boolean }) => (p.place === 'inside' ? Math.max(54, tallOf(t, 60)) : tallOf(t, p.small ? 44 : 'field'));
+/** A thin line under a mouse, one step stronger. */
+export const lineNear = (t: Theme) => (t.line ? (/^#\w{6}$/.test(t.line) ? mix(t.text, t.line, 0.3) : t.line) : t.strict ? '#5f5f66' : `${t.text}57`);
 /** The ground when something is wrong: a breath of red that also shows at night. */
 export const sore = (t: Theme) => `${t.danger}${night(t) ? '2e' : '17'}`;
 export const night = (t: Theme) => parseInt(t.surface.slice(1, 3), 16) < 128;
@@ -80,14 +91,14 @@ function useReach(form: React.RefObject<any>) {
   useEffect(() => {
     if (Platform.OS !== 'web') return;
     const seen = window.visualViewport;
-    let most = { w: innerWidth, h: innerHeight }, wait: ReturnType<typeof setTimeout> | undefined;
+    let most = { w: window.innerWidth, h: window.innerHeight }, wait: ReturnType<typeof setTimeout> | undefined;
     const move = () => {
       const box = form.current as HTMLElement | null, on = document.activeElement as HTMLElement | null;
       if (!box || !on || !box.contains(on) || !on.matches('input, textarea')) return;
-      const top = seen?.offsetTop ?? 0, high = seen?.height ?? innerHeight, line = on.getBoundingClientRect();
+      const top = seen?.offsetTop ?? 0, high = seen?.height ?? window.innerHeight, line = on.getBoundingClientRect();
       // Only a keyboard takes this much. A form that is longer than a window is no reason to move the page.
       if (high > most.h - 120) return;
-      const lid = document.elementsFromPoint(line.left + 1, top + 1).find((e) => /fixed|sticky/.test(getComputedStyle(e).position))?.getBoundingClientRect().bottom ?? top;
+      const lid = document.elementsFromPoint(line.left + 1, top + 1).find((e: Element) => /fixed|sticky/.test(getComputedStyle(e).position))?.getBoundingClientRect().bottom ?? top;
       const need = box.getBoundingClientRect().bottom + 12 - top - high, room = line.top - 32 - lid;
       if (need <= 0 || room <= 0) return;
       let page: Element | null = box.parentElement;
@@ -95,8 +106,8 @@ function useReach(form: React.RefObject<any>) {
       (page ?? document.scrollingElement)?.scrollBy({ top: Math.min(need, room), behavior: calm ? 'auto' : 'smooth' });
     };
     const look = () => {
-      if (innerWidth !== most.w) most = { w: innerWidth, h: innerHeight };
-      most.h = Math.max(most.h, innerHeight);
+      if (window.innerWidth !== most.w) most = { w: window.innerWidth, h: window.innerHeight };
+      most.h = Math.max(most.h, window.innerHeight);
       clearTimeout(wait);
       // The keyboard needs a moment, and the browser first brings the line into view by itself.
       wait = setTimeout(move, 120);
@@ -142,14 +153,14 @@ export function Form({ children, onSubmit, style, scrolls = true, ref }: FormPro
   }, []);
   const box = useRef<any>(null);
   useReach(box);
-  React.useImperativeHandle(ref, () => ({ submit: api.submit }), [api]);
+  useImperativeHandle(ref, () => ({ submit: api.submit }), [api]);
   const inside = <Group.Provider value={api}>{children}</Group.Provider>;
   if (!scrolls || Platform.OS === 'web') return <View ref={box} style={style}>{inside}</View>;
   return <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" contentContainerStyle={style}>{inside}</ScrollView>;
 }
 
 /** Everything a field knows about itself. The shell and the input both read it. */
-export function useField({ value, check, error, disabled }: Pick<FieldProps, 'value' | 'check' | 'error' | 'disabled'>) {
+export function useField({ value, check, error, held, disabled, testID, accessibilityHint }: Pick<FieldProps, 'value' | 'check' | 'error' | 'held' | 'disabled' | keyof Fit>) {
   const id = useId().replace(/:/g, '');
   const input = useRef<any>(null), box = useRef<any>(null);
   const [focus, setFocus] = useState(false);
@@ -159,10 +170,10 @@ export function useField({ value, check, error, disabled }: Pick<FieldProps, 'va
   // It appears when you leave, and goes the moment it is right. After that it waits for you to leave again.
   if (asked && !found && focus) { setAsked(false); setFixed(true); }
   if (fixed && (found || !focus)) setFixed(false);
-  // What the server said holds until the text changes.
+  // What the server said holds until the text changes. What your own form says holds until it is gone.
   const [heard, setHeard] = useState<{ error?: string; value: string | null }>({ error, value });
-  if (heard.error !== error) setHeard({ error, value });
-  const outside = error && heard.value === value ? error : undefined;
+  if (heard.error !== error) { setHeard({ error, value }); if (held && focus && !error) setFixed(true); }
+  const outside = error && (held || heard.value === value) ? error : undefined;
   // Someone corrects it, but it is not right yet: your check goes on where the server stopped.
   if (error && heard.error === error && heard.value !== value && heard.value !== null) { setHeard({ error, value: null }); if (found) setAsked(true); }
   const reason = (asked ? found : undefined) || outside;
@@ -190,15 +201,39 @@ export function useField({ value, check, error, disabled }: Pick<FieldProps, 'va
       submitBehavior: (group && !last ? 'submit' : 'blurAndSubmit') as 'submit' | 'blurAndSubmit',
       returnKeyType: (group && !last ? 'next' : 'done') as 'next' | 'done',
       editable: !disabled,
-      ...(Platform.OS === 'web' ? ({ 'aria-invalid': !!reason, 'aria-describedby': `${id}-n`, 'aria-disabled': disabled } as object) : { accessibilityHint: reason }),
+      testID,
+      accessibilityHint: reason ?? accessibilityHint,
+      ...(Platform.OS === 'web' ? ({ 'aria-invalid': !!reason, 'aria-describedby': `${id}-n`, 'aria-disabled': disabled } as object) : null),
     },
   };
 }
 export type FieldState = ReturnType<typeof useField>;
 
-type ShellProps = Pick<FieldProps, 'label' | 'hint' | 'good' | 'place' | 'look' | 'small' | 'optional' | 'lines' | 'disabled'> & { f: FieldState; filled: boolean; children: React.ReactNode; start?: React.ReactNode; end?: React.ReactNode; /** On the right of the line below. */ foot?: React.ReactNode; tall?: boolean };
+/** What a field gives its input, and what your `input` adds. Both hear of an event, a style comes on top, in everything else yours counts. */
+export function join(ours: TextInputProps, yours: TextInputProps = {}): TextInputProps {
+  const all: any = { ...ours };
+  for (const [k, mine] of Object.entries(yours)) {
+    const was = all[k];
+    if (mine === undefined) continue;
+    // The return key is all yours. A form around it would be sent while you go to the next line.
+    all[k] = k === 'style' ? [was, mine] : was && typeof mine === 'function' && k !== 'onSubmitEditing' ? (...x: unknown[]) => { was(...x); mine(...x); } : mine;
+  }
+  // The older word for the same thing. Ours would win over it.
+  if (yours.blurOnSubmit !== undefined && !yours.submitBehavior) delete all.submitBehavior;
+  return all;
+}
+
+/** Hands out the input itself. Only `clear` is ours: its own one empties the line and leaves your text as it was. */
+export function useHandle(ref: React.Ref<FieldRef> | undefined, input: React.RefObject<any>, empty: () => void) {
+  const now = useRef(empty);
+  now.current = empty;
+  // React Native puts its own `clear` back on every key, so this one can not be written over.
+  useImperativeHandle(ref, () => input.current && Object.defineProperty(input.current, 'clear', { configurable: true, get: () => () => now.current(), set: () => {} }), [input]);
+}
+
+type ShellProps = Pick<FieldProps, 'label' | 'hint' | 'good' | 'place' | 'look' | 'small' | 'optional' | 'lines' | 'disabled' | 'testID'> & { f: FieldState; filled: boolean; children: React.ReactNode; start?: React.ReactNode; end?: React.ReactNode; /** On the right of the line below. */ foot?: React.ReactNode; tall?: boolean };
 /** One shell for every field: name, ground, ring, and a line below that is always there. */
-export function Shell({ f, filled, label, hint, good, place = 'above', look, small, optional, lines = 1, disabled, children, start, end, foot, tall }: ShellProps) {
+export function Shell({ f, filled, label, hint, good, place = 'above', look, small, optional, lines = 1, disabled, testID, children, start, end, foot, tall }: ShellProps) {
   const t = useFieldTheme(look, disabled);
   const on = useSharedValue(0), over = useSharedValue(0), bad = useSharedValue(f.reason ? 1 : 0);
   const up = useSharedValue(f.focus || filled ? 1 : 0);
@@ -210,14 +245,14 @@ export function Shell({ f, filled, label, hint, good, place = 'above', look, sma
   // Something is wrong: the ground takes a breath of red, and the reason below says the rest.
   const filledIn = t.look === 'filled';
   const { text: ink, danger: red, surface, muted } = t;
-  const rest = filledIn ? `${ink}00` : t.strict ? '#85858d' : `${ink}2e`, near = filledIn ? rest : t.strict ? '#5f5f66' : `${ink}57`, redRest = filledIn ? `${red}00` : red;
+  const rest = filledIn ? `${ink}00` : lineColor(t, '2e'), near = filledIn ? rest : lineNear(t), own = t.ring ?? ink, redRest = filledIn ? `${red}00` : red;
   const ring = useAnimatedStyle(() => {
     const calm = interpolateColor(bad.value, [0, 1], [interpolateColor(over.value, [0, 1], [rest, near]), redRest]);
-    return { borderColor: interpolateColor(on.value, [0, 1], [calm, interpolateColor(bad.value, [0, 1], [ink, red])]) };
+    return { borderColor: interpolateColor(on.value, [0, 1], [calm, interpolateColor(bad.value, [0, 1], [own, red])]) };
   });
   const name = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - up.value) * 12 }, { scale: 1 + (1 - up.value) * (16 / NAME.fontSize - 1) }] }));
   const plain = t.look === 'plain', pad = insetOf(t), edge = edgeOf(t);
-  const low = filledIn ? muted : `${surface}00`, pink = filledIn ? sore(t) : low, high = filledIn ? surface : low;
+  const low = filledIn ? muted : (!plain && t.paper) || `${surface}00`, pink = filledIn ? sore(t) : low, high = filledIn ? surface : low;
   const floor = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(on.value, [0, 1], [interpolateColor(bad.value, [0, 1], [low, pink]), high]) }));
   const wash = useAnimatedStyle(() => ({ opacity: over.value * (1 - on.value) }));
   const inside = place === 'inside';
@@ -228,7 +263,7 @@ export function Shell({ f, filled, label, hint, good, place = 'above', look, sma
   const kept = !!lines || !!hint || !!foot;
   const title = place !== 'inside' && place !== 'hidden' && (
     <Pressable accessible={false} tabIndex={-1} aria-hidden disabled={disabled} onPress={() => f.input.current?.focus()} style={place === 'side' ? [s.side, { minHeight: height, paddingLeft: edge, flexBasis: 88 + edge }] : [s.above, { paddingLeft: edge, paddingBottom: roomOf(t, 8) }]}>
-      <Text maxFontSizeMultiplier={1.4} style={[s.label, text]}>{label}{!!word && <Text style={{ color: t.quiet, fontWeight: '400' }}>{`  ${word}`}</Text>}</Text>
+      <Text maxFontSizeMultiplier={1.4} style={[s.label, t.labelText.size !== NAME.fontSize && { fontSize: t.labelText.size, lineHeight: Math.round(t.labelText.size * 1.28) }, { fontWeight: t.labelText.weight }, text]}>{label}{!!word && <Text style={{ color: t.quiet, fontWeight: '400' }}>{`  ${word}`}</Text>}</Text>
     </Pressable>
   );
   const box = (
@@ -242,10 +277,10 @@ export function Shell({ f, filled, label, hint, good, place = 'above', look, sma
           {children}
         </View>
         {!!end && <View style={s.end}>{end}</View>}
-        <Animated.View aria-hidden style={[s.ring, plain ? { borderWidth: 0, borderBottomWidth: 1.5 } : { borderRadius: t.radius, borderWidth: 1.5 }, ring]} />
+        <Animated.View aria-hidden style={[s.ring, plain ? { borderWidth: 0, borderBottomWidth: t.lineWidth } : { borderRadius: t.radius, borderWidth: t.lineWidth }, ring]} />
       </Pressable>
       <View style={[s.foot, { paddingHorizontal: edge, paddingTop: kept ? roomOf(t, 6) : 0 }]}>
-        <View style={s.say}><FieldError nativeID={`${f.id}-n`} lines={lines} gap={kept ? 0 : 6} hint={hint} good={f.fixed ? good : undefined}>{f.reason}</FieldError></View>
+        <View style={s.say}><FieldError testID={f.reason ? within(testID, 'error') : undefined} nativeID={`${f.id}-n`} lines={lines} gap={kept ? 0 : 6} hint={hint} good={f.fixed ? good : undefined}>{f.reason}</FieldError></View>
         {foot}
       </View>
     </View>
@@ -258,7 +293,7 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12 },
   above: { alignSelf: 'flex-start' },
   side: { flexGrow: 0, alignSelf: 'flex-start', justifyContent: 'center' },
-  label: { ...NAME, fontWeight: '500' },
+  label: { ...NAME },
   box: { flexDirection: 'row', alignItems: 'center' },
   hold: { flex: 1, minWidth: 0, justifyContent: 'center' },
   end: { flexDirection: 'row', alignItems: 'center', gap: 10 },
@@ -281,7 +316,7 @@ export function useCaret(input: React.RefObject<any>) {
   React.useLayoutEffect(() => {
     if (next.current === null || Platform.OS !== 'web') return;
     const el = input.current as HTMLInputElement | null;
-    if (el && document.activeElement === el) el.setSelectionRange(next.current, next.current);
+    if (el && document.activeElement === el && el.selectionStart !== null) el.setSelectionRange(next.current, next.current);
     next.current = null;
   });
   return {

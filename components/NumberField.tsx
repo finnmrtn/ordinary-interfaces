@@ -1,12 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, View, type TextInputProps } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import { seat, type FieldProps } from './field';
+import { useReducedMotion } from './calm';
+import { join, seat, useHandle, type FieldProps, type FieldRef } from './field';
+import { within } from './fit';
 import { Sign } from './parts';
 import { TextField } from './TextField';
 import { tick, useTheme } from './theme';
+import { clearTimeout } from './web';
+import { AnimatedText, Text } from './words';
 
 /** The signs a language uses in numbers. */
 export function marks(locale?: string) {
@@ -48,6 +52,9 @@ type Props = Omit<FieldProps, 'value' | 'onChange' | 'check'> & {
   drag?: boolean;
   /** Said when a number was moved back into its limits. */
   limits?: (value: number) => string;
+  /** For everything the input itself can do, such as the return key. */
+  input?: TextInputProps;
+  ref?: React.Ref<FieldRef>;
 };
 
 const GRIP = 'M3.500 12h17M7 8.500L3.500 12 7 15.500M17 8.500l3.500 3.500-3.500 3.500';
@@ -94,7 +101,7 @@ function Stand({ on, was, wide, children }: { on: boolean; was: boolean; wide: n
   const t = useTheme(), v = useSharedValue(was ? 1 : 0);
   useEffect(() => { v.value = withSpring(on ? 1 : 0, t.spring); }, [on, v, t.spring]);
   const look = useAnimatedStyle(() => ({ width: Math.max(0, v.value * wide), opacity: Math.min(1, v.value * v.value) }));
-  return <Animated.View style={[{ height: LINE }, look]}>{children}</Animated.View>;
+  return <Animated.View style={[{ height: LINE * t.grown }, look]}>{children}</Animated.View>;
 }
 type Face = { fontSize: number; lineHeight: number; color: string; fontFamily?: string };
 function Wheel({ to, from, figures, face, wide }: { to: number; from: number; figures: string[]; face: Face; wide: number }) {
@@ -103,22 +110,23 @@ function Wheel({ to, from, figures, face, wide }: { to: number; from: number; fi
   return <>{figures.map((x, d) => <Figure key={d} {...{ d, p, face, wide }}>{x}</Figure>)}</>;
 }
 function Figure({ d, p, face, wide, children }: { d: number; p: SharedValue<number>; face: Face; wide: number; children: string }) {
+  const line = LINE * useTheme().grown;
   const look = useAnimatedStyle(() => {
     let off = (d - p.value) % 10;
     if (off > 5) off -= 10;
     if (off < -5) off += 10;
-    return { opacity: Math.max(0, 1 - Math.abs(off) * 1.1), transform: [{ translateY: off * LINE * 0.7 }] };
+    return { opacity: Math.max(0, 1 - Math.abs(off) * 1.1), transform: [{ translateY: off * line * 0.7 }] };
   });
-  return <Animated.Text maxFontSizeMultiplier={1.4} style={[face, { position: 'absolute', left: 0, top: 0, width: wide + 1 }, look]}>{children}</Animated.Text>;
+  return <AnimatedText maxFontSizeMultiplier={1.4} style={[face, { position: 'absolute', left: 0, top: 0, width: wide + 1 }, look]}>{children}</AnimatedText>;
 }
 
 /** A number to type or to drag. The limits wait until you leave, so you can write 12 even if 1 is too little. */
-export function NumberField({ value, onChange, min = -Infinity, max = Infinity, step = 1, decimals = 0, locale, drag = true, limits = (v) => (v === max ? `${v} is the most` : `${v} is the least`), hint, ...p }: Props) {
+export function NumberField({ value, onChange, min = -Infinity, max = Infinity, step = 1, decimals = 0, locale, drag = true, limits = (v) => (v === max ? `${v} is the most` : `${v} is the least`), hint, input, ref, ...p }: Props) {
   const t = useTheme(p.look);
   const show = (n: number | null) => (n === null ? '' : new Intl.NumberFormat(locale, { maximumFractionDigits: decimals }).format(n));
   // While someone writes, the text is theirs. Outside of that it follows the value.
   const [draft, setDraft] = useState<string | null>(null);
-  const [note, setNote] = useState(''), [left, setLeft] = useState(0);
+  const [note, setNote] = useState(''), [left, setLeft] = useState(0), field = useRef<any>(null);
   const round = (n: number) => Number(n.toFixed(decimals));
   const fit = (n: number) => Math.min(max, Math.max(min, round(n)));
   const now = useRef({ value, move: (_n: number, _from?: number) => {}, from: 0, zero: 0, edge: null as number | null });
@@ -135,6 +143,7 @@ export function NumberField({ value, onChange, min = -Infinity, max = Infinity, 
     if (!calm && signs.every((x) => wide[x]) && from !== undefined && next !== from) { setRoll((o) => o ?? from); still(); }
     if (next !== now.current.value) { tick(); now.current.value = next; onChange(next); }
   };
+  useHandle(ref, field, () => { setDraft(null); setNote(''); setRoll(null); onChange(null); });
   const start = (min > 0 ? min : 0);
   const by = (k: number) => now.current.move((now.current.value ?? start) + k * step);
 
@@ -167,6 +176,7 @@ export function NumberField({ value, onChange, min = -Infinity, max = Infinity, 
   return (
     <TextField
       {...p}
+      ref={field}
       kind={decimals ? 'amount' : 'number'}
       value={draft ?? show(value)}
       hint={note || hint}
@@ -185,7 +195,7 @@ export function NumberField({ value, onChange, min = -Infinity, max = Infinity, 
         if (n === null) onChange(null);
         else if (n >= min && n <= max) onChange(round(n));
       }}
-      input={{
+      input={join({
         ...(min < 0 && Platform.OS === 'ios' ? { inputMode: 'text' as const } : {}),
         style: [PLAIN, roll !== null && draft === null && ({ color: 'transparent', caretColor: t.text } as object)],
         onLayout: (e: any) => setLeft(e.nativeEvent.layout.x),
@@ -195,7 +205,7 @@ export function NumberField({ value, onChange, min = -Infinity, max = Infinity, 
           e.preventDefault?.();
           by(way * (e.nativeEvent.shiftKey ? 10 : 1));
         },
-      }}
+      }, input)}
       onLeave={() => {
         if (draft === null) return;
         const n = readNumber(draft, locale);
@@ -204,7 +214,7 @@ export function NumberField({ value, onChange, min = -Infinity, max = Infinity, 
       }}
       end={drag ? (
         <GestureDetector gesture={pan}>
-          <View collapsable={false} aria-hidden style={s.grip} {...(Platform.OS === 'web' ? { onPointerEnter: () => { over(1); setMet(true); }, onPointerLeave: () => over(0) } : {})}>
+          <View testID={within(input?.testID ?? p.testID, 'handle')} collapsable={false} aria-hidden style={s.grip} {...(Platform.OS === 'web' ? { onPointerEnter: () => { over(1); setMet(true); }, onPointerLeave: () => over(0) } : {})}>
             <Animated.View style={arrows}><Sign d={GRIP} size={20} color={t.text} /></Animated.View>
           </View>
         </GestureDetector>

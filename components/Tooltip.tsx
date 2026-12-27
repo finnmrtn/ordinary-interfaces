@@ -1,21 +1,24 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Platform, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import type { Fit } from './fit';
 import { light, roomy, useTheme } from './theme';
+import { clearTimeout, document, window, type KeyboardEvent } from './web';
+import { Text } from './words';
 
-type Props = { /** A few words. The thing itself still needs its own label. */ text: string; /** Keys that do the same. */ keys?: string; side?: 'top' | 'bottom'; /** Milliseconds before the first one. */ wait?: number; children: React.ReactNode };
+type Props = Fit & { /** A few words. The thing itself still needs its own label. */ text: string; /** Keys that do the same. */ keys?: string; side?: 'top' | 'bottom'; /** Milliseconds before the first one. */ wait?: number; children: React.ReactNode };
 const web = Platform.OS === 'web';
 // Once one was open, the next ones answer at once. Shared by all of them.
 let left = 0;
 let hide: (() => void) | null = null;
 let byKey = false;
 if (web && typeof document !== 'undefined') {
-  document.addEventListener('keydown', (e) => { byKey = true; if (e.key === 'Escape') hide?.(); }, true);
+  document.addEventListener('keydown', (e: KeyboardEvent) => { byKey = true; if (e.key === 'Escape') hide?.(); }, true);
   document.addEventListener('pointerdown', () => { byKey = false; }, true);
 }
 
 /** A name for a sign. It waits for the first one, then answers at once for its neighbours. With a finger, hold. */
-export function Tooltip({ text, keys, side = 'top', wait = 500, children }: Props) {
+export function Tooltip({ text, keys, side = 'top', wait = 500, children, testID, accessibilityHint }: Props) {
   const t = useTheme();
   const s = styles(t);
   const win = useWindowDimensions();
@@ -85,6 +88,8 @@ export function Tooltip({ text, keys, side = 'top', wait = 500, children }: Prop
       {at && (
         <Animated.View
           ref={tip}
+          testID={testID}
+          accessibilityHint={accessibilityHint}
           role="tooltip"
           onLayout={(e) => { const { width: w, height: h } = e.nativeEvent.layout; setSize((o) => (o.w === w && o.h === h ? o : { w, h })); }}
           style={[s.tip, { backgroundColor: ground, borderRadius: Math.min(11, t.radius) }, web ? ({ position: 'fixed', inset: 'auto', left: x, top: y, width: 'max-content', maxWidth: 260 } as object) : { left: x - at.x, top: y - at.y, width: size.w || 260 }, !size.w && { opacity: 0 }, look]}

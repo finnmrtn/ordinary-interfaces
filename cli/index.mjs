@@ -220,10 +220,10 @@ extension OrdinaryStyle {
   else if (font) for (const f of [`${font[0]}.ttf`, 'Allo-OFL.txt']) put(`fonts/${f}`, readFileSync(join(HOME, 'fonts', f)));
   return {
     font,
-    text: `import type { Theme } from './theme';
+    text: `import type { ThemeValues } from './theme';
 
 /** Your style. Change it here and every component follows. */
-export const style: Partial<Theme> = {
+export const style: ThemeValues = {
   accent: '#${hex.toLowerCase()}',
   onAccent: '${white ? '#ffffff' : '#1b1b1d'}',
   radius: ${+radius},

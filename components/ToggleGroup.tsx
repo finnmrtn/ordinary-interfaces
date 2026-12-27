@@ -1,21 +1,23 @@
 import React, { useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { within, type Fit } from './fit';
 import { Sign, useRove } from './parts';
 import { ground, Press, roomy, tallOf, tick, useTheme, webKeys, type Look } from './theme';
+import { Text } from './words';
 
 type Item = { id: string; label: string; /** Without it the word is shown. */ icon?: string; disabled?: boolean };
-type Props = { label: string; items: Item[]; value: string[]; onChange: (ids: string[]) => void; /** The words next to the signs. */ words?: boolean; small?: boolean; /** Its ground. Without it, the one from your theme. */ look?: Look };
+type Props = Fit & { label: string; items: Item[]; value: string[]; onChange: (ids: string[]) => void; /** The words next to the signs. */ words?: boolean; small?: boolean; /** Its ground. Without it, the one from your theme. */ look?: Look };
 const GAP = 4;
 
 /** Several can be on. Neighbours that are both on grow together into one shape. */
-export function ToggleGroup({ label, items, value, onChange, words, small, look }: Props) {
+export function ToggleGroup({ label, items, value, onChange, words, small, look, testID }: Props) {
   const t = useTheme(look);
   const s = styles(t);
   const rove = useRove(items.length);
   const on = (i: number) => i >= 0 && i < items.length && value.includes(items[i].id);
   return (
-    <View accessibilityRole="toolbar" accessibilityLabel={label} style={[s.bar, ground(t), { borderRadius: t.radius }]}>
+    <View testID={testID} accessibilityRole="toolbar" accessibilityLabel={label} style={[s.bar, ground(t), { borderRadius: t.radius }]}>
       {items.map((it, i) => {
         const flip = () => {
           if (it.disabled) return;
@@ -27,6 +29,7 @@ export function ToggleGroup({ label, items, value, onChange, words, small, look 
             <Patch on={on(i)} left={on(i - 1)} right={on(i + 1)} look={look} asleep={it.disabled} />
             <Press
               ref={rove.hold(i)}
+              testID={within(testID, it.id)}
               inset
               hitSlop={{ top: small ? 6 : 4, bottom: small ? 6 : 4, left: GAP / 2, right: GAP / 2 }}
               radius={Math.max(4, t.radius - 4)}
@@ -95,7 +98,7 @@ function Lit({ d, word, small, look, on, asleep }: { d?: string; word?: string; 
 const styles = roomy((r, h) => ({
   bar: { alignSelf: 'flex-start', flexDirection: 'row', gap: GAP, padding: 4, maxWidth: '100%' },
   cell: { flexShrink: 1 },
-  press: { maxWidth: '100%', minWidth: 40, height: h(48) - GAP * 2, gap: 0, alignItems: 'center', justifyContent: 'center' },
+  press: { maxWidth: '100%', minWidth: 40, height: h('button') - GAP * 2, gap: 0, alignItems: 'center', justifyContent: 'center' },
   wide: { paddingHorizontal: r(14) },
   tight: { paddingHorizontal: r(9) },
   both: { flexDirection: 'row', alignItems: 'center', gap: r(7) },

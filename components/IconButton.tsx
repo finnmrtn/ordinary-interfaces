@@ -1,15 +1,17 @@
 import React, { useEffect } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import { within, type Fit } from './fit';
 import { SwapSign } from './parts';
-import { buttonLook, ground, Press, tallOf, useTheme } from './theme';
+import { asleep, buttonLook, ground, loudVeil, missOf, Press, tallOf, toned, useTheme } from './theme';
+import { Text } from './words';
 
-type Props = { icon: string; /** Nobody sees it, everybody who listens hears it. */ label: string; onPress: () => void; kind?: 'plain' | 'quiet' | 'line' | 'main'; count?: number; small?: boolean; disabled?: boolean };
+type Props = Fit & { icon: string; /** Nobody sees it, everybody who listens hears it. */ label: string; onPress: () => void; kind?: 'plain' | 'quiet' | 'line' | 'main'; /** Your colour or the one of danger for the sign, with a wash or a line of it. Not for `main`. */ tone?: 'accent' | 'danger'; count?: number; /** What the number counts, read out behind it: 3 active. */ says?: string; /** The number in your colour, when it is no alarm: filters that are on. */ countTone?: 'accent' | 'danger'; small?: boolean; disabled?: boolean };
 
-export function IconButton({ icon, label, onPress, kind = 'quiet', count = 0, small, disabled }: Props) {
+export function IconButton({ icon, label, onPress, kind = 'quiet', tone, count = 0, says = 'new', countTone = 'danger', small, disabled, testID, accessibilityHint }: Props) {
   const t = useTheme();
   const main = buttonLook(t);
-  const size = tallOf(t, small ? 36 : 48);
+  const size = tallOf(t, small ? 'small' : 'button');
   const pop = useSharedValue(1);
   const seen = useSharedValue(count > 0 ? 1 : 0);
   const last = React.useRef(count);
@@ -25,26 +27,28 @@ export function IconButton({ icon, label, onPress, kind = 'quiet', count = 0, sm
   // With nothing behind the sign the number sits on the sign itself, otherwise on the corner of its ground.
   const bare = kind === 'plain' || (kind === 'quiet' && t.look === 'plain');
   const spot = bare ? { left: size / 2 + (small ? 1 : 3), top: size / 2 - (small ? 19 : 22) } : { left: size - 16, top: small ? -7 : -4 };
-  const ink = disabled ? t.quiet : kind === 'main' ? main.ink : t.text;
-  const face = kind === 'plain' ? undefined : kind !== 'main' ? ground(kind === 'line' ? { ...t, look: 'outline' } : t) : !disabled ? main.face : t.button === 'line' ? ground({ ...t, look: 'outline' }) : { backgroundColor: t.muted };
+  const off = disabled ? asleep(t, kind) : undefined, shade = tone && kind !== 'main' ? toned(t, tone, kind) : undefined;
+  const { ink, face } = off ?? shade ?? { ink: kind === 'main' ? main.ink : t.text, face: kind === 'main' ? main.face : kind === 'plain' ? undefined : ground(kind === 'line' ? { ...t, look: 'outline' } : t) };
   return (
     <Press
+      testID={testID}
+      accessibilityHint={accessibilityHint}
       give={0.06}
       // The corners of the small Button, so the two match next to each other.
       radius={Math.min(size / 2, small && t.radius > 10 ? t.radius * 0.78 : t.radius)}
-      hitSlop={small ? 4 : undefined}
-      veil={kind === 'main' && t.button === 'solid' && !disabled ? 'rgba(255,255,255,0.12)' : undefined}
+      hitSlop={missOf(t, small)}
+      veil={disabled ? undefined : shade ? `${ink}12` : kind === 'main' ? loudVeil(t) : undefined}
       accessibilityRole="button"
-      accessibilityLabel={count > 0 ? `${label}, ${count} new` : label}
+      accessibilityLabel={count > 0 ? `${label}, ${count} ${says}` : label}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
       style={[{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }, face]}
     >
-      <Animated.View style={{ opacity: disabled ? 0.8 : 1 }}><SwapSign d={icon} size={small ? 20 : 24} color={ink} /></Animated.View>
+      <Animated.View style={{ opacity: off ? Math.min(0.8, off.left) : 1 }}><SwapSign d={icon} size={small ? 20 : 24} color={ink} /></Animated.View>
       {/* It grows to the right, so a long number never covers the sign. */}
-      <Animated.View aria-hidden style={[s.badge, spot, { backgroundColor: t.danger }, (bare || kind === 'main') && { boxShadow: `0 0 0 1.5px ${t.surface}` }, badge]}>
-        <Text maxFontSizeMultiplier={1.2} style={[s.count, { color: t.onDanger, fontFamily: t.font }]}>{shown.current > 99 ? '99+' : shown.current || ''}</Text>
+      <Animated.View aria-hidden style={[s.badge, spot, { backgroundColor: t[countTone] }, (bare || kind === 'main') && { boxShadow: `0 0 0 1.5px ${t.surface}` }, badge]}>
+        <Text testID={count > 0 ? within(testID, 'count') : undefined} held maxFontSizeMultiplier={1.2} style={[s.count, { color: countTone === 'accent' ? t.onAccent : t.onDanger, fontFamily: t.font }]}>{shown.current > 99 ? '99+' : shown.current || ''}</Text>
       </Animated.View>
     </Press>
   );

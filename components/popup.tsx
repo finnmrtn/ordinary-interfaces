@@ -1,14 +1,19 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Modal, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Gesture } from 'react-native-gesture-handler';
-import Animated, { Easing, interpolateColor, ReduceMotion, useAnimatedReaction, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { Easing, interpolateColor, ReduceMotion, useAnimatedReaction, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import { Drawn, Sign, SIGNS, SwapText } from './parts';
-import { ground, light, Press, roomOf, roomy, tick, useTheme, type Theme } from './theme';
+import { useReducedMotion } from './calm';
+import { unnamed, within, type Fit } from './fit';
+import { Pulls } from './over';
+import { Drawn, Scroll, Sign, SIGNS, SwapText } from './parts';
+import { buttonType, ground, halo, light, missOf, Press, roomOf, roomy, tick, useTheme, type Theme, type Weight } from './theme';
+import { NO_FRAME, document, getComputedStyle, matchMedia, window, type HTMLElement, type TouchEvent } from './web';
+import { AnimatedText, Text } from './words';
 
 const web = Platform.OS === 'web';
 /** What floats stands out by a thin ring and hardly any shadow. In the dark the ring is light. */
-export const floats = (t: Theme) => ({ backgroundColor: t.surface, boxShadow: light(t.surface) < 0.2 ? '0 0 0 1px rgba(255,255,255,0.12), 0 8px 24px rgba(0,0,0,0.3)' : '0 0 0 1px rgba(0,0,0,0.07), 0 6px 20px rgba(0,0,0,0.07)' });
+export const floats = (t: Theme) => ({ backgroundColor: t.surface, ...(light(t.surface) < 0.2 ? halo('rgba(255,255,255,0.12)', 1, '0 8px 24px rgba(0,0,0,0.3)') : halo('rgba(0,0,0,0.07)', 1, '0 6px 20px rgba(0,0,0,0.07)')) });
 
 /** The corner of a panel around things that have the corners of your theme: theirs, and the gap between them. */
 export const corner = (t: Theme, gap: number) => Math.min(t.radius, 24) + Math.min(gap, t.radius);
@@ -19,6 +24,13 @@ export const rimOf = (t: Theme) => roomOf(t, Math.max(12, Math.min(20, Math.roun
 /** What a marked row stands on. Red words do not go on the grey, so theirs is a breath of their own colour. */
 export const marked = (t: Theme, danger?: boolean) => (danger ? `${t.danger}12` : t.muted);
 
+/** The buttons whose lists stand there right now, also while a list is on its way out. */
+export const homes: HTMLElement[] = [];
+/**
+ * Whether nobody has the focus, so it can go back to `to`. When that stands in a Modal, the Modal has caught the focus on
+ * the way and put it on the first thing in it. Nobody went there, so that is nobody too.
+ */
+export const lost = (to?: HTMLElement | null) => { const on = document.activeElement; return !on || on === document.body || (!!to && on !== to && !!on.closest('[aria-modal="true"]')?.contains(to)); };
 /** How long a panel takes to go back into its button. */
 const HOME = 200;
 /** Keeps a layer until it has left. It can be called back halfway. With `home` it has somewhere to go back to, so it takes a moment longer. */
@@ -32,7 +44,14 @@ export function useLeave(open: boolean, ready = true, home = false) {
   // Whoever had the focus gets it back, unless it already went somewhere else.
   useEffect(() => {
     if (!web || !there) return;
-    return () => { const to = was.current; was.current = null; if (document.activeElement === document.body) to?.focus?.({ preventScroll: true }); };
+    const mine = was.current as HTMLElement | null;
+    if (mine) homes.push(mine);
+    return () => {
+      const to = was.current;
+      was.current = null;
+      if (mine) homes.splice(homes.indexOf(mine), 1);
+      if (lost(to)) to?.focus?.({ preventScroll: true });
+    };
   }, [there]);
   useEffect(() => {
     // Without movement a panel still fades, so nobody has to look for what changed.
@@ -48,9 +67,12 @@ export function useLeave(open: boolean, ready = true, home = false) {
 }
 
 /** Everything around a layer. In a browser it is no stop for the Tab key. */
-export const Around = ({ onPress }: { onPress?: () => void }) => web
-  ? <View aria-hidden style={StyleSheet.absoluteFill} {...({ onClick: onPress } as object)} />
-  : <Pressable style={StyleSheet.absoluteFill} accessible={!!onPress} accessibilityRole="button" accessibilityLabel="Close" onPress={onPress} />;
+export function Around({ onPress, testID }: { onPress?: (e?: unknown) => void; testID?: string }) {
+  const { words } = useTheme();
+  return web
+    ? <View testID={testID} aria-hidden style={StyleSheet.absoluteFill} {...({ onClick: onPress } as object)} />
+    : <Pressable testID={testID} style={StyleSheet.absoluteFill} accessible={!!onPress} accessibilityRole="button" accessibilityLabel={words.close} onPress={onPress} />;
+}
 
 type Spot = { x: number; y: number; w: number; h: number };
 /** The button as it stands there: where, how round, and on what. */
@@ -88,8 +110,10 @@ type PopupProps = {
   land?: Land;
   /** There at once, for places where people type. */
   quick?: boolean;
+  /** The id of what it belongs to. The panel is `panel` behind it, the room around it `close`. */
+  testID?: string;
 };
-const EDGE = 10, GAP = 6;
+const EDGE = 12, GAP = 6;
 const upTo = (v: number, end: number) => { 'worklet'; return Math.max(0, Math.min(1, v / end)); };
 /** The corner of a button of this height, and the room before its words. The same sums as in `Button`. */
 export const roundOf = (t: Theme, small: boolean) => (small && t.radius > 10 ? Math.min(18, t.radius * 0.78) : t.radius);
@@ -107,7 +131,7 @@ function shapeOf(ref: React.RefObject<any>, t: Theme, h: number) {
  * when the page scrolls, closes on Escape and outside, and gives the focus back. When its content
  * changes size it grows, and stays where it is attached.
  */
-export function Popup({ open, onClose, anchor, label, children, role = 'dialog', side = 'bottom', align = 'start', width, match, over, pad = 6, still, behind, front, from, cover, hides, land, quick }: PopupProps) {
+export function Popup({ open, onClose, anchor, label, children, role = 'dialog', side = 'bottom', align = 'start', width, match, over, pad = 6, still, behind, front, from, cover, hides, land, quick, testID }: PopupProps) {
   const t = useTheme(), calm = useReducedMotion();
   const s = styles(t);
   const win = useWindowDimensions();
@@ -165,6 +189,9 @@ export function Popup({ open, onClose, anchor, label, children, role = 'dialog',
   if (open || !place.current.tall) place.current = { left: Math.max(EDGE, Math.min(wish, win.width - EDGE - w)), top, bottom: a.y + reach, tall, up, skip: lies ? Math.max(0, Math.min(top + over - mid, full - tall)) : 0 };
   if (!there) place.current.tall = 0;
   const R = place.current;
+  // A step that leaves needs its room for a moment longer than the panel does.
+  const [room, setRoom] = useState(0);
+  useEffect(() => { const id = setTimeout(() => setRoom(R.tall), R.tall < room ? 180 : 0); return () => clearTimeout(id); }, [R.tall]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!R.tall || !w) return;
     const soft = !!h.value && !!wd.value, wider = Math.abs(wd.value - w) > 0.5;
@@ -244,11 +271,12 @@ export function Popup({ open, onClose, anchor, label, children, role = 'dialog',
   const atop = useAnimatedStyle(() => ({ opacity: p.value > 0 && p.value < 0.996 ? 1 : 0 }));
   if (!there) return null;
   return (
-    <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={onClose}>
+    <Modal visible transparent animationType="none" statusBarTranslucent onRequestClose={onClose}><Pulls>
       {behind?.(p)}
-      <Around onPress={onClose} />
+      <Around testID={within(testID, 'close')} onPress={onClose} />
       <Animated.View
         ref={panel}
+        testID={within(testID, 'panel')}
         role={role === 'none' ? undefined : role}
         aria-label={role === 'none' ? undefined : label}
         accessibilityViewIsModal
@@ -260,32 +288,32 @@ export function Popup({ open, onClose, anchor, label, children, role = 'dialog',
           {tinted && grows && <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: S.tint, pointerEvents: 'none' }, tint]} />}
           {/* It keeps its own width the whole way, so no line breaks anew while the panel grows. */}
           <Animated.View style={[s.wide, { width: win.width }, inner]}>
-            <View onLayout={(e) => { const x = e.nativeEvent.layout.width; setFlat((o) => (Math.abs(o - x) < 0.5 ? o : x)); }} style={{ width, minWidth: match ? a.w : 180, maxWidth: Math.min(win.width - 2 * EDGE, 380), height: ready ? R.tall : undefined, maxHeight: win.height }}>
-              <ScrollView ref={scroll} bounces={false} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0 }} scrollEnabled={full > R.tall + 1} contentContainerStyle={{ padding: pad }} onContentSizeChange={(cw, ch) => setSize({ w: cw, h: ch })}>
+            <View onLayout={(e) => { const x = e.nativeEvent.layout.width; setFlat((o) => (Math.abs(o - x) < 0.5 ? o : x)); }} style={{ width, minWidth: match ? a.w : 180, maxWidth: Math.min(win.width - 2 * EDGE, 380), height: ready ? Math.max(R.tall, room) : undefined, maxHeight: win.height }}>
+              <Scroll ref={scroll} style={{ flexGrow: 1 }} ground={t.surface} bounces={false} keyboardShouldPersistTaps="handled" scrollEnabled={full > R.tall + 1} contentContainerStyle={{ padding: pad }} onContentSizeChange={(cw, ch) => setSize({ w: cw, h: ch })}>
                 {children || last.current}
-              </ScrollView>
+              </Scroll>
             </View>
           </Animated.View>
-          {ghostly && fixed && grows && seen > 0 && <Animated.View aria-hidden importantForAccessibility="no-hide-descendants" {...(web ? ({ inert: true } as object) : {})} style={[s.ghost, { width: sw, height: sh }, ghost]}>{from}</Animated.View>}
+          {ghostly && fixed && grows && seen > 0 && <Animated.View ref={unnamed} aria-hidden importantForAccessibility="no-hide-descendants" {...(web ? ({ inert: true } as object) : {})} style={[s.ghost, { width: sw, height: sh }, ghost]}>{from}</Animated.View>}
         </Animated.View>
       </Animated.View>
-      {ghostly && !fixed && grows && seen > 0 && <Animated.View aria-hidden importantForAccessibility="no-hide-descendants" {...(web ? ({ inert: true } as object) : {})} style={[s.ghost, { left: sx, top: sy, width: sw, height: sh }, atop]}>{from}</Animated.View>}
+      {ghostly && !fixed && grows && seen > 0 && <Animated.View ref={unnamed} aria-hidden importantForAccessibility="no-hide-descendants" {...(web ? ({ inert: true } as object) : {})} style={[s.ghost, { left: sx, top: sy, width: sw, height: sh }, atop]}>{from}</Animated.View>}
       {front?.(p)}
-    </Modal>
+    </Pulls></Modal>
   );
 }
 
-type TriggerProps = { label: string; /** What it shows, when that is not its name. */ pic?: React.ReactNode; small?: boolean; arrow?: boolean; open?: boolean; /** Changes at once, while something lies over it. */ still?: boolean; onPress?: () => void };
+type TriggerProps = Fit & { label: string; /** What it shows, when that is not its name. */ pic?: React.ReactNode; small?: boolean; arrow?: boolean; open?: boolean; /** Changes at once, while something lies over it. */ still?: boolean; onPress?: () => void };
 /**
  * The button a panel comes out of. When its value changes, only the part that is different rolls,
  * and it takes its new width softly.
  */
-export function Trigger({ label, pic, small = false, arrow, open, still, onPress }: TriggerProps) {
+export function Trigger({ label, pic, small = false, arrow, open, still, onPress, testID, accessibilityHint }: TriggerProps) {
   const t = useTheme();
   const s = styles(t);
   const w = useSharedValue(0), turn = useSharedValue(0), last = useRef(0), said = useRef(label);
   // A long one may need two lines, so it is left alone.
-  const free = label.length > 26, size = small ? 18 : 20, air = airOf(t, small), text = { fontSize: small ? 15 : 16, fontWeight: '500' as const };
+  const free = label.length > 26, size = small ? 18 : 20, air = airOf(t, small), text = buttonType(t, small);
   useEffect(() => { turn.value = withSpring(open ? 1 : 0, t.spring); }, [open, turn, t.spring]);
   const wide = useAnimatedStyle(() => ({ width: still || free || !w.value ? 'auto' as const : w.value }), [still, free]);
   const flip = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.value * 180}deg` }] }));
@@ -296,11 +324,11 @@ export function Trigger({ label, pic, small = false, arrow, open, still, onPress
     said.current = label;
   };
   return (
-    <Press give={small ? 0.04 : 0.02} radius={roundOf(t, small)} hitSlop={small ? 4 : undefined} accessibilityRole="button" accessibilityLabel={label} onPress={onPress}>
-      <Animated.View style={[s.trigger, ground(t), { minHeight: small ? 36 : 48, borderRadius: roundOf(t, small) }, wide]}>
+    <Press testID={testID} accessibilityHint={accessibilityHint} give={small ? 0.04 : 0.02} radius={roundOf(t, small)} hitSlop={missOf(t, small)} accessibilityRole="button" accessibilityLabel={label} onPress={onPress}>
+      <Animated.View style={[s.trigger, ground(t), { minHeight: small ? t.heights.small : t.heights.button, borderRadius: roundOf(t, small) }, wide]}>
         <View onLayout={(e) => lay(e.nativeEvent.layout.width)} style={[s.said, !free && { flexShrink: 0 }, { gap: roomOf(t, pic ? 10 : 8), paddingVertical: roomOf(t, 6), paddingLeft: pic ? 8 : air, paddingRight: arrow ? air - 4 : air }]}>
           {pic}
-          {free ? <Text maxFontSizeMultiplier={1.4} style={[{ flexShrink: 1, lineHeight: 21, color: t.text, fontFamily: t.font }, text]}>{label}</Text> : <Said still={!!still} style={text}>{label}</Said>}
+          {free ? <Text maxFontSizeMultiplier={1.4} style={[{ flexShrink: 1, lineHeight: t.buttonText.size + 5, color: t.text, fontFamily: t.font }, text]}>{label}</Text> : <Said still={!!still} style={text}>{label}</Said>}
           {arrow && <Animated.View style={flip}><Sign d={SIGNS.down} size={size} color={t.text} /></Animated.View>}
         </View>
       </Animated.View>
@@ -309,7 +337,7 @@ export function Trigger({ label, pic, small = false, arrow, open, still, onPress
 }
 
 /** Two values of the same kind differ in a figure or an ending. The rest of the words stays where it is. */
-function Said({ children, still, style }: { children: string; still: boolean; style: { fontSize: number; fontWeight: '500' } }) {
+function Said({ children, still, style }: { children: string; still: boolean; style: { fontSize: number; fontWeight: Weight } }) {
   const t = useTheme();
   const was = useRef(children);
   const parts = (x: string) => x.split(/(\d+)/).filter(Boolean);
@@ -367,10 +395,12 @@ export function useOpener(open: boolean, kind: 'menu' | 'dialog' | 'listbox') {
   return ref;
 }
 
-export type Row = { id: string; label: string; note?: string; icon?: string; /** Instead of a sign, such as a face. */ pic?: React.ReactNode; /** On the right, such as keys. */ end?: string; /** Goes one step deeper. */ deeper?: boolean; on?: boolean; /** One of several. */ one?: boolean; danger?: boolean; disabled?: boolean; /** A title above it, where a new group starts. */ group?: string; /** A thin line above it. */ line?: boolean };
+export type Row = { id: string; /** Its name in a test id, when that is not `id`. */ test?: string; label: string; note?: string; icon?: string; /** Instead of a sign, such as a face. */ pic?: React.ReactNode; /** On the right, such as keys. */ end?: string; /** Goes one step deeper. */ deeper?: boolean; on?: boolean; /** One of several. */ one?: boolean; danger?: boolean; disabled?: boolean; /** A title above it, where a new group starts. */ group?: string; /** A thin line above it. */ line?: boolean };
 /** For a finger that slides over the rows without having pressed one. */
 export type Hand = { over: (x: number, y: number) => void; /** Takes the row under it. False when there is none. */ drop: () => boolean };
 type RowsProps = {
+  /** The id of what the list belongs to. The list is `list` behind it, a row its own id. */
+  testID?: string;
   hand?: React.RefObject<Hand | null>;
   /** The rows come one after another, fast. */
   stagger?: boolean;
@@ -402,7 +432,7 @@ type RowsProps = {
 };
 
 /** The list in every popup. Arrows, Home, End, and typing the first letters of what you want. */
-export function Rows({ rows, label, role, start = -1, onPick, onDeeper, onBack, ticks, onMark, hand, stagger, taken, comes, passed, left, rest, fade }: RowsProps) {
+export function Rows({ rows, label, role, start = -1, onPick, onDeeper, onBack, ticks, onMark, hand, stagger, taken, comes, passed, left, rest, fade, testID }: RowsProps) {
   const t = useTheme();
   const s = styles(t);
   const id = useId().replace(/:/g, '');
@@ -464,7 +494,7 @@ export function Rows({ rows, label, role, start = -1, onPick, onDeeper, onBack, 
   const words = { fontFamily: t.font, fontSize: 16 };
   const signs = rows.some((r) => r.icon), pics = rows.some((r) => r.pic), rim = rimOf(t);
   return (
-    <View ref={box} role={role as never} aria-label={label} style={{ outlineWidth: 0 }} {...(web ? ({ tabIndex: 0, onKeyDown: key, 'aria-activedescendant': at >= 0 ? `${id}-${at}` : undefined } as object) : {})}>
+    <View ref={box} testID={within(testID, 'list')} role={role as never} aria-label={label} style={{ ...NO_FRAME }} {...(web ? ({ tabIndex: 0, onKeyDown: key, 'aria-activedescendant': at >= 0 ? `${id}-${at}` : undefined } as object) : {})}>
       {rows.map((r, i) => (
         <Come key={r.id} wait={stagger ? i * 22 : -1}>
         <View role="presentation" onPointerMove={() => { if (at !== i) setAt(i); }} onLayout={(e) => { mids.current[i] = e.nativeEvent.layout.y + e.nativeEvent.layout.height - (r.note ? 37 : pics ? 24 : 22); if (r.on) onMark?.(mids.current[i]); if (flight) lines.value = Object.assign([...lines.value], { [i]: mids.current[i] }); }}>
@@ -474,10 +504,11 @@ export function Rows({ rows, label, role, start = -1, onPick, onDeeper, onBack, 
           <Press
             ref={(el: any) => { cells.current[i] = el; }}
             nativeID={`${id}-${i}`}
+            testID={within(testID, r.test ?? r.id)}
             inset
             tabIndex={-1}
             radius={Math.max(4, t.radius - 6)}
-            veil="transparent"
+            veil="transparent" touch={`${t.text}12`}
             disabled={r.disabled}
             accessibilityRole={(role === 'listbox' ? 'option' : r.on === undefined ? 'menuitem' : r.one ? 'menuitemradio' : 'menuitemcheckbox') as never}
             accessibilityLabel={`${r.label}${r.note ? `, ${r.note}` : ''}`}
@@ -517,7 +548,7 @@ function Lands({ v, style, children }: { v: SharedValue<number>; style: object; 
   const t = useTheme();
   const fly = useAnimatedStyle(() => ({ transform: [{ scale: 0.875 + Math.min(1.02, v.value) * 0.125 }] }));
   const ink = useAnimatedStyle(() => ({ color: interpolateColor(Math.min(1, v.value), [0, 1], [t.quiet, t.text]) }));
-  return <Animated.View style={[{ transformOrigin: '0% 50%' as never }, fly]}><Animated.Text maxFontSizeMultiplier={1.4} style={[style, ink]}>{children}</Animated.Text></Animated.View>;
+  return <Animated.View style={[{ transformOrigin: '0% 50%' as never }, fly]}><AnimatedText maxFontSizeMultiplier={1.4} style={[style, ink]}>{children}</AnimatedText></Animated.View>;
 }
 function Away({ on, left, from, i, lines, flight, fade, children }: { on: boolean; left: boolean; /** How far a new level has come. What flies in is there from the start, the rest follows. */ fade?: SharedValue<number>; from?: { from: number; x: number }; i: number; lines: SharedValue<number[]>; /** What flies past: up to the title from `a`, or down to the row `mine`. */ flight?: { mine: number; a: number; by: number }; children: React.ReactNode }) {
   const t = useTheme();

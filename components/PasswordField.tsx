@@ -1,12 +1,16 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
-import Animated, { Easing, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import React, { useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { Platform, StyleSheet, View, type TextInputProps } from 'react-native';
+import Animated, { Easing, useAnimatedProps, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import Svg, { Path } from 'react-native-svg';
-import { insetOf, seat, useFieldTheme, type FieldProps } from './field';
+import { useReducedMotion } from './calm';
+import { insetOf, join, seat, useFieldTheme, type FieldProps, type FieldRef } from './field';
 import { fade, TurnText } from './FieldError';
+import { inline, within } from './fit';
 import { TextField } from './TextField';
-import { penOf, Press, roomOf, roomy, tick, useTheme } from './theme';
+import { faceOf, penOf, Press, roomOf, roomy, tick, useTheme } from './theme';
+import { document, getComputedStyle, navigator, type HTMLElement, type HTMLInputElement } from './web';
+import { Text } from './words';
 
 type Props = FieldProps & {
   /** A new one, or the one people already have. Password managers need to know. */
@@ -14,15 +18,35 @@ type Props = FieldProps & {
   /** A word or an eye on the right. */
   toggle?: 'word' | 'eye';
   words?: [show: string, hide: string];
+  /** What the button is called for the ear. Without it, the word and the label: Show password. */
+  says?: [show: string, hide: string];
   /** Your rules for passwords that a phone makes up, in Apple's format. */
   rules?: string;
   icon?: string;
+  /** For everything the input itself can do, such as the return key. */
+  input?: TextInputProps;
+  ref?: React.Ref<FieldRef>;
 };
 
-// The dots of many fonts are specks. On the web they come from the system, and always with the same step,
-// so nobody can read from the row how wide the letters are.
-const DOT = { fontFamily: 'system-ui, sans-serif', fontSize: 20 }, STEP = 10, OUT = 3;
+// The dots of many fonts are specks. On the web a line around each brings them all to one size, in the font you chose,
+// and they always keep the same step, so nobody can read from the row how wide the letters are.
+const SIZE = 16, BIG = 6.4, STEP = 10, OUT = 3;
 const web = Platform.OS === 'web' && typeof document !== 'undefined';
+// Firefox hides letters behind a larger sign, except on a Mac.
+const MASK = web && /firefox/i.test(navigator.userAgent) && !/mac/i.test(navigator.userAgent) ? '\u25cf' : '\u2022';
+type Dot = { /** How wide the sign stands. */ w: number; /** What it needs around it. */ line: number; /** From its left end to where the dot begins. */ lead: number };
+const dots = new Map<string, Dot>();
+/** The dot of a font. It is only kept once the font has arrived. */
+function dotOf(font: string): Dot {
+  const had = dots.get(font), c = had ? null : document.createElement('canvas').getContext('2d');
+  if (had || !c) return had ?? { w: 5.6, line: 2.4, lead: -0.4 };
+  // Drawn ten times larger, because a browser rounds to whole pixels.
+  c.font = `400 ${SIZE * 10}px ${font}`;
+  const m = c.measureText(MASK), ink = (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) / 10, got = { w: m.width / 10, line: Math.max(0, BIG - ink), lead: (m.width / 10 - Math.max(BIG, ink)) / 2 };
+  if (!document.fonts || document.fonts.check(c.font, MASK)) dots.set(font, got);
+  return got;
+}
+const drawn = (d: Dot, font: string) => ({ fontFamily: font, fontSize: SIZE, WebkitTextStrokeWidth: d.line }) as object;
 /** Where each letter of a text begins and how wide it is, drawn with this face. */
 function places(text: string, face: { fontFamily?: string; fontSize: number }, near: HTMLElement) {
   const el = document.createElement('span');
@@ -42,15 +66,22 @@ function places(text: string, face: { fontFamily?: string; fontSize: number }, n
 }
 
 /** Shows and hides what you typed. Every dot turns into its letter, the cursor stays where it was. */
-export function PasswordField({ fresh, toggle = 'word', words = ['Show', 'Hide'], rules, ...p }: Props) {
+export function PasswordField({ fresh, toggle = 'word', words = ['Show', 'Hide'], says, rules, input, ref, ...p }: Props) {
   const t = useFieldTheme(p.look, p.disabled), calm = useReducedMotion();
   const s = styles(t);
   const [open, setOpen] = useState(false);
   const [here, setHere] = useState(false);
   const field = useRef<any>(null);
+  useImperativeHandle(ref, () => field.current, []);
   const at = useRef({ start: 0, end: 0 });
-  const dot = useRef(0);
-  if (web && !dot.current) dot.current = places('\u2022', DOT, document.body)[0].w;
+  const font = faceOf(t).fontFamily ?? 'system-ui, sans-serif', [, again] = useState(0);
+  const dot = web ? dotOf(font) : { w: 0, line: 0, lead: 0 };
+  useEffect(() => {
+    if (!web || dots.has(font) || !document.fonts) return;
+    let on = true;
+    document.fonts.load(`${SIZE}px ${font}`, MASK).then(() => { if (on) again((n) => n + 1); }, () => {});
+    return () => { on = false; };
+  }, [font]);
   const seen = useSharedValue(0);
   const [row, setRow] = useState<ReturnType<typeof places> | null>(null);
   const done = () => setRow(null);
@@ -62,7 +93,7 @@ export function PasswordField({ fresh, toggle = 'word', words = ['Show', 'Hide']
     const had = el && document.activeElement === el;
     if (el) at.current = { start: el.selectionStart ?? p.value.length, end: el.selectionEnd ?? p.value.length };
     if (el && p.value) {
-      const all = places(p.value, { fontFamily: t.font, fontSize: 16 }, el.parentElement!), last = all[all.length - 1];
+      const all = places(p.value, { fontFamily: faceOf(t).fontFamily, fontSize: 16 }, el.parentElement!), last = all[all.length - 1];
       // A row that is longer than its field scrolls. There it simply changes.
       const fits = Math.max(last.x + last.w, all.length * STEP) < el.clientWidth;
       setRow(fits ? all : null);
@@ -79,7 +110,7 @@ export function PasswordField({ fresh, toggle = 'word', words = ['Show', 'Hide']
     if (row) { seen.value = open ? 1 : 0; setRow(null); }
     p.onChange(lost ? p.value + x : x);
   };
-  const label = `${words[open ? 1 : 0]} ${p.label}`;
+  const label = says?.[open ? 1 : 0] ?? `${words[open ? 1 : 0]} ${inline(p.label)}`;
   return (
     <TextField
       {...p}
@@ -92,25 +123,24 @@ export function PasswordField({ fresh, toggle = 'word', words = ['Show', 'Hide']
           <View style={s.row}>
             {/* An empty letter gives the line its height, so both texts stand on the same ground. */}
             <Text maxFontSizeMultiplier={1.4} style={[s.letter, { fontFamily: t.font }]}>{'\u200b'}</Text>
-            {row.map((x, i) => <Letter key={i} {...x} i={i} of={row.length} seen={seen} calm={calm} dot={dot.current} />)}
+            {row.map((x, i) => <Letter key={i} {...x} i={i} of={row.length} seen={seen} calm={calm} dot={dot} />)}
           </View>
         </View>
       ) : undefined}
-      input={{
+      input={{ ...join({
         // A long row fades out instead of ending in half a dot.
-        ...(web && !open && p.value ? { style: { ...DOT, letterSpacing: STEP - dot.current, marginLeft: -OUT, textOverflow: 'clip', maskImage: `linear-gradient(to left, transparent, #000 14px${here && p.value.length * STEP > (field.current?.clientWidth ?? 1e4) ? ', #000 calc(100% - 18px), transparent' : ''})`, ...(row ? { color: 'transparent', caretColor: t.text } : {}) } as object } : row ? { style: { color: 'transparent', caretColor: t.text } as object } : {}),
-        secureTextEntry: !open,
+        ...(web && !open && p.value ? { style: { ...drawn(dot, font), letterSpacing: STEP - dot.w, marginLeft: -OUT, textIndent: OUT - dot.lead, textOverflow: 'clip', maskImage: `linear-gradient(to left, transparent, #000 14px${here && p.value.length * STEP > (field.current?.clientWidth ?? 1e4) ? ', #000 calc(100% - 18px), transparent' : ''})`, ...(row ? { color: 'transparent', caretColor: t.text } : {}) } as object } : row ? { style: { color: 'transparent', caretColor: t.text } as object } : {}),
         autoComplete: fresh ? 'new-password' : 'current-password',
         textContentType: fresh ? 'newPassword' : 'password',
         passwordRules: rules,
         autoCapitalize: 'none',
         autoCorrect: false,
         spellCheck: false,
-      }}
+      }, input), secureTextEntry: !open }}
       end={
         // Pressing it with a mouse must not take the cursor out of the field.
         <View {...(Platform.OS === 'web' ? ({ onMouseDown: (e: any) => e.preventDefault() } as object) : {})}>
-          <Press inset veil="transparent" give={0.06} radius={Math.max(4, Math.min(t.radius - 4, 22))} accessibilityRole="button" accessibilityLabel={label} disabled={p.disabled} onPress={flip} style={[s.press, toggle === 'eye' ? s.eye : s.words, toggle === 'eye' && insetOf(t) > 14 && { marginRight: -roomOf(t, 18) }]}>
+          <Press testID={within(input?.testID ?? p.testID, 'eye')} inset veil="transparent" touch={`${t.text}12`} give={0.06} radius={Math.max(4, Math.min(t.radius - 4, 22))} accessibilityRole="button" accessibilityLabel={label} disabled={p.disabled} onPress={flip} style={[s.press, toggle === 'eye' ? s.eye : s.words, toggle === 'eye' && insetOf(t) > 14 && { marginRight: -roomOf(t, 18) }]}>
             {toggle === 'eye' ? <Eye open={open} /> : (
               <View aria-hidden>
                 {/* Both words give the room, so the button keeps its width. */}
@@ -126,17 +156,17 @@ export function PasswordField({ fresh, toggle = 'word', words = ['Show', 'Hide']
 }
 
 /** A dot goes to the place of its letter and becomes it. The letter itself never moves. */
-function Letter({ char, x, w, i, of, seen, calm, dot }: { char: string; x: number; w: number; i: number; of: number; seen: SharedValue<number>; calm: boolean; dot: number }) {
+function Letter({ char, x, w, i, of, seen, calm, dot }: { char: string; x: number; w: number; i: number; of: number; seen: SharedValue<number>; calm: boolean; dot: Dot }) {
   const t = useTheme();
   const s = styles(t);
   const wave = of > 1 ? Math.min(0.45, of * 0.035) : 0, late = of > 1 ? (i / (of - 1)) * wave : 0;
-  const from = i * STEP - OUT, to = x + w / 2 - dot / 2;
+  const from = i * STEP - dot.lead, to = x + w / 2 - dot.w / 2;
   const mine = (all: number) => { 'worklet'; return Math.max(0, Math.min(1, (all - late) / (1 - wave))); };
   const spot = useAnimatedStyle(() => { const k = calm ? seen.value : mine(seen.value), e = 1 - (1 - k) ** 3; return { opacity: Math.min(1, 2 - k * 2.6), transform: [{ translateX: calm ? from : from + (to - from) * e }, { scale: calm ? 1 : 1 - e * 0.55 }] }; });
   const real = useAnimatedStyle(() => { const k = calm ? seen.value : mine(seen.value); return { opacity: Math.max(0, Math.min(1, k * 2.2 - 0.8)) }; });
   return (
     <>
-      <Animated.View style={[s.spot, spot]}><Text style={[DOT, { color: t.text }]}>{'\u2022'}</Text></Animated.View>
+      <Animated.View style={[s.spot, spot]}><Text style={[drawn(dot, faceOf(t).fontFamily ?? 'system-ui, sans-serif'), { color: t.text }]}>{MASK}</Text></Animated.View>
       <Animated.View style={[s.spot, { left: x }, real]}><Text maxFontSizeMultiplier={1.4} style={[s.letter, { color: t.text, fontFamily: t.font }]}>{char}</Text></Animated.View>
     </>
   );

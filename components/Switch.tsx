@@ -1,12 +1,14 @@
 import React, { useEffect, useRef } from 'react';
-import { Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
+import type { Fit } from './fit';
 import { Drawn, SIGNS, Spin } from './parts';
-import { light, Press, roomy, tick, useTheme, webKeys, type Look } from './theme';
+import { hem, light, markColor, Press, roomy, rowType, tick, useTheme, webKeys, type Look } from './theme';
+import { Text } from './words';
 
-type Props = { value: boolean; onValueChange: (value: boolean) => void; label: string; /** Writes the label in front of it. The whole line is the target then. */ row?: boolean; /** A second line under the label, in a row. */ note?: string; /** While your server thinks about it. It has moved already, and a ring turns in the knob. */ busy?: boolean; /** A tick in the knob while it is on, for those who cannot tell by the colour. */ mark?: boolean; /** Filled, only an outline until it is on, or a thin rail. Without it, the one from your theme. */ look?: Look; disabled?: boolean };
+type Props = Fit & { value: boolean; onValueChange: (value: boolean) => void; label: string; /** Writes the label in front of it. The whole line is the target then. */ row?: boolean; /** A second line under the label, in a row. */ note?: string; /** While your server thinks about it. It has moved already, and a ring turns in the knob. */ busy?: boolean; /** A tick in the knob while it is on, for those who cannot tell by the colour. */ mark?: boolean; /** Filled, only an outline until it is on, or a thin rail. Without it, the one from your theme. */ look?: Look; disabled?: boolean };
 
 const WIDTH = 46;
 const KNOB = 22;
@@ -15,15 +17,16 @@ const WAY = WIDTH - 6 - KNOB;
 const GREY = '#85858d';
 
 /** On or off, at once. Tap it anywhere, or slide the knob. */
-export function Switch({ value, onValueChange, label, row, note, busy, mark, look, disabled }: Props) {
+export function Switch({ value, onValueChange, label, row, note, busy, mark, look, disabled, testID, accessibilityHint }: Props) {
   const t = useTheme(look);
   const s = styles(t);
   const slim = t.look === 'plain', open = t.look === 'outline';
   // A large grey shape weighs more than a thin line, so off is lighter than the ring of a checkbox. Strict holds it at three to one.
   // Out of reach it keeps a little of its colour, or nobody could tell on from off. A knob on a pale accent is dark.
   const lit = `${t.accent}${disabled ? '80' : ''}`, bright = light(t.accent) > 0.75, white = bright ? t.onAccent : '#ffffff';
-  const paper = [open ? `${t.accent}00` : slim ? `${t.text}33` : t.strict ? GREY : `${t.text}4d`, slim ? `${t.accent}73` : lit];
-  const edge = [t.strict ? GREY : `${t.text}80`, lit], face = [slim || open ? GREY : '#ffffff', slim ? t.accent : white];
+  // With only an outline, off is a pale track in a line and a white knob in the same line. Empty with a dark dot in it, it was a frame and no switch.
+  const paper = [open ? `${t.text}1f` : slim ? `${t.text}33` : t.strict ? GREY : `${t.text}4d`, slim ? `${t.accent}73` : lit];
+  const edge = [t.line ? markColor(t) : t.strict ? GREY : `${t.text}80`, lit], face = [slim ? GREY : '#ffffff', slim ? t.accent : white];
   const on = useSharedValue(value ? 1 : 0);
   const from = useSharedValue(0);
   const press = useSharedValue(0);
@@ -41,6 +44,10 @@ export function Switch({ value, onValueChange, label, row, note, busy, mark, loo
     const width = KNOB + press.value * 6;
     return { width, backgroundColor: interpolateColor(on.value, [0, 1], face), transform: [{ translateX: Math.min(1.04, Math.max(-0.04, on.value)) * (WIDTH - 6 - width) }] };
   });
+
+  // On your colour the knob needs no line, and at night white shows by itself.
+  const dark = light(t.surface) < 0.2;
+  const brim = useAnimatedStyle(() => ({ opacity: 1 - Math.min(1, Math.max(0, on.value * 2)) }));
 
   // A slide ends on top of the switch. That must not count as pressing it.
   const slid = useRef(false);
@@ -84,13 +91,15 @@ export function Switch({ value, onValueChange, label, row, note, busy, mark, loo
   const body = (
     <GestureDetector gesture={pan}>
       <View collapsable={false} style={[s.track, disabled && { opacity: 0.7 }]}>
-        <Animated.View style={[s.ground, slim ? s.rail : undefined, open && { borderWidth: 1.5 }, track]} />
-        <Animated.View style={[s.knob, t.look === 'filled' && !disabled && s.lifted, knob]}>{busy ? <Spin color={value ? (slim || bright ? (slim ? t.onAccent : t.accent) : '#232322') : open || slim ? '#ffffff' : '#232322'} size={14} /> : mark ? <Drawn d={SIGNS.check} on={value} size={16} color={slim ? t.onAccent : bright ? t.accent : '#232322'} /> : null}</Animated.View>
+        <Animated.View style={[s.ground, slim ? s.rail : undefined, open && { borderWidth: t.lineWidth }, track]} />
+        <Animated.View style={[s.knob, t.look === 'filled' && !disabled && s.lifted, knob]}>{open && !dark && <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: 11, ...hem(edge[0], t.lineWidth) }, brim]} />}{busy ? <Spin color={value ? (slim || bright ? (slim ? t.onAccent : t.accent) : '#232322') : slim ? '#ffffff' : '#232322'} size={14} /> : mark ? <Drawn d={SIGNS.check} on={value} size={16} color={slim ? t.onAccent : bright ? t.accent : '#232322'} /> : null}</Animated.View>
       </View>
     </GestureDetector>
   );
   return (
     <Press
+      testID={testID}
+      accessibilityHint={accessibilityHint}
       radius={row ? Math.min(12, t.radius) : 14}
       accessibilityRole="switch"
       accessibilityLabel={row && note ? `${label}. ${note}` : label}
@@ -112,7 +121,7 @@ export function Switch({ value, onValueChange, label, row, note, busy, mark, loo
     >
       {row && (
         <View style={{ flex: 1, opacity: disabled ? 0.78 : 1 }}>
-          <Text maxFontSizeMultiplier={1.4} style={[s.label, { color: disabled ? t.quiet : t.text, fontFamily: t.font }]}>{label}</Text>
+          <Text maxFontSizeMultiplier={1.4} style={[rowType(t, 22), { color: disabled ? t.quiet : t.text, fontFamily: t.font }]}>{label}</Text>
           {!!note && <Text maxFontSizeMultiplier={1.4} style={[s.note, { color: t.quiet, fontFamily: t.font }]}>{note}</Text>}
         </View>
       )}
@@ -122,7 +131,6 @@ export function Switch({ value, onValueChange, label, row, note, busy, mark, loo
 }
 const styles = roomy((r, h) => ({
   row: { minHeight: h(48), paddingVertical: r(10), paddingHorizontal: r(8), marginHorizontal: -r(8), flexDirection: 'row', alignItems: 'center', gap: r(16) },
-  label: { fontSize: 16, lineHeight: 22, fontWeight: '500' },
   note: { fontSize: 14, lineHeight: 20 },
   track: { width: WIDTH, height: KNOB + 6, padding: 3 },
   ground: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: 14 },

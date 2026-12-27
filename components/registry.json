@@ -2,16 +2,51 @@
  "version": "0.9.0",
  "items": [
   {
+   "id": "web",
+   "name": "web",
+   "file": "web.ts",
+   "needs": [],
+   "packages": [],
+   "exports": [
+    "IntersectionObserver",
+    "NO_FRAME"
+   ],
+   "shared": true
+  },
+  {
+   "id": "calm",
+   "name": "calm",
+   "file": "calm.ts",
+   "needs": [],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [],
+   "shared": true
+  },
+  {
    "id": "haptics",
    "name": "haptics",
    "file": "haptics.ts",
-   "needs": [],
-   "packages": [
-    "expo-haptics"
+   "needs": [
+    "web"
    ],
+   "packages": [],
    "exports": [
     "FEELS"
    ],
+   "shared": true
+  },
+  {
+   "id": "fit",
+   "name": "fit",
+   "file": "fit.ts",
+   "needs": [
+    "web"
+   ],
+   "packages": [],
+   "exports": [],
    "shared": true
   },
   {
@@ -19,15 +54,35 @@
    "name": "theme",
    "file": "theme.tsx",
    "needs": [
-    "haptics"
+    "haptics",
+    "web"
    ],
    "packages": [
     "react-native-reanimated",
     "react-native-worklets"
    ],
    "exports": [
+    "Fading",
     "Press",
     "ThemeProvider"
+   ],
+   "shared": true
+  },
+  {
+   "id": "words",
+   "name": "words",
+   "file": "words.tsx",
+   "needs": [
+    "theme"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "AnimatedText",
+    "Text",
+    "TextInput"
    ],
    "shared": true
   },
@@ -36,7 +91,10 @@
    "name": "parts",
    "file": "parts.tsx",
    "needs": [
-    "theme"
+    "calm",
+    "theme",
+    "web",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -45,12 +103,17 @@
    ],
    "exports": [
     "Drawn",
+    "Inked",
+    "InkedSign",
+    "Melt",
     "SIGNS",
+    "Scroll",
     "Shimmer",
     "Sign",
     "Spin",
     "SwapSign",
-    "SwapText"
+    "SwapText",
+    "Working"
    ],
    "shared": true
   },
@@ -59,8 +122,12 @@
    "name": "field",
    "file": "field.tsx",
    "needs": [
+    "calm",
     "fielderror",
-    "theme"
+    "fit",
+    "theme",
+    "web",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -96,8 +163,13 @@
    "name": "popup",
    "file": "popup.tsx",
    "needs": [
+    "calm",
+    "fit",
+    "over",
     "parts",
-    "theme"
+    "theme",
+    "web",
+    "words"
    ],
    "packages": [
     "react-native-gesture-handler",
@@ -126,9 +198,13 @@
    "name": "seek",
    "file": "seek.tsx",
    "needs": [
+    "fit",
+    "over",
     "parts",
     "popup",
-    "theme"
+    "theme",
+    "web",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -144,12 +220,37 @@
    "pro": true
   },
   {
+   "id": "over",
+   "name": "over",
+   "file": "over.tsx",
+   "needs": [
+    "web"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "Pulls",
+    "Window"
+   ],
+   "also": [
+    "over.web.tsx"
+   ],
+   "shared": true
+  },
+  {
    "id": "layer",
    "name": "layer",
    "file": "layer.tsx",
    "needs": [
+    "calm",
+    "fit",
+    "over",
+    "parts",
     "popup",
-    "theme"
+    "theme",
+    "web"
    ],
    "packages": [
     "react-native-reanimated",
@@ -158,8 +259,11 @@
    "exports": [
     "FADE",
     "LEAVE",
+    "Light",
+    "Over",
     "Shell",
-    "Turn"
+    "Turn",
+    "Typing"
    ],
    "shared": true
   },
@@ -188,9 +292,11 @@
    "name": "ChartTip",
    "file": "ChartTip.tsx",
    "needs": [
+    "calm",
     "chart",
     "parts",
-    "theme"
+    "theme",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -207,11 +313,16 @@
    "name": "trail",
    "file": "trail.tsx",
    "needs": [
+    "button",
+    "calm",
     "chart",
     "charttip",
+    "fit",
     "parts",
     "slider",
-    "theme"
+    "theme",
+    "web",
+    "words"
    ],
    "packages": [
     "react-native-gesture-handler",
@@ -254,7 +365,9 @@
     "chart",
     "parts",
     "tabledata",
-    "theme"
+    "theme",
+    "web",
+    "words"
    ],
    "packages": [
     "react-native-svg"
@@ -291,7 +404,8 @@
    "file": "figures.tsx",
    "needs": [
     "parts",
-    "theme"
+    "theme",
+    "words"
    ],
    "packages": [],
    "exports": [
@@ -306,11 +420,15 @@
    "name": "Columns",
    "file": "Columns.tsx",
    "needs": [
+    "fit",
+    "layer",
     "parts",
     "popup",
     "tablecells",
     "tabledata",
-    "theme"
+    "theme",
+    "web",
+    "words"
    ],
    "packages": [
     "react-native-gesture-handler",
@@ -320,12 +438,13 @@
    "exports": [
     "Columns",
     "Few",
-    "Fresh",
     "Pick",
     "SCALES",
     "SIGN",
     "Setup",
-    "Top"
+    "Soft",
+    "Top",
+    "Turns"
    ],
    "shared": true,
    "pro": true
@@ -334,11 +453,11 @@
    "id": "glance",
    "name": "glance",
    "file": "glance.ts",
-   "needs": [],
-   "packages": [
-    "react-native-reanimated",
-    "react-native-worklets"
+   "needs": [
+    "calm",
+    "web"
    ],
+   "packages": [],
    "exports": [],
    "shared": true
   },
@@ -346,7 +465,9 @@
    "id": "stay",
    "name": "stay",
    "file": "stay.ts",
-   "needs": [],
+   "needs": [
+    "calm"
+   ],
    "packages": [
     "react-native-reanimated",
     "react-native-worklets"
@@ -359,11 +480,10 @@
    "id": "tally",
    "name": "tally",
    "file": "tally.ts",
-   "needs": [],
-   "packages": [
-    "react-native-reanimated",
-    "react-native-worklets"
+   "needs": [
+    "calm"
    ],
+   "packages": [],
    "exports": [],
    "shared": true,
    "pro": true
@@ -373,12 +493,10 @@
    "name": "Tray",
    "file": "Tray.tsx",
    "needs": [
+    "fit",
     "sheet"
    ],
-   "packages": [
-    "react-native-gesture-handler",
-    "react-native-worklets"
-   ],
+   "packages": [],
    "exports": [
     "Tray"
    ],
@@ -391,10 +509,12 @@
    "file": "Combobox.tsx",
    "needs": [
     "field",
+    "fit",
     "parts",
     "popup",
     "seek",
-    "theme"
+    "theme",
+    "words"
    ],
    "packages": [],
    "exports": [
@@ -407,10 +527,13 @@
    "name": "CommandMenu",
    "file": "CommandMenu.tsx",
    "needs": [
+    "fit",
     "parts",
     "popup",
     "seek",
-    "theme"
+    "theme",
+    "web",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -426,8 +549,11 @@
    "name": "ContextMenu",
    "file": "ContextMenu.tsx",
    "needs": [
+    "calm",
+    "fit",
     "popup",
-    "theme"
+    "theme",
+    "web"
    ],
    "packages": [
     "react-native-gesture-handler",
@@ -443,9 +569,13 @@
    "name": "Drawer",
    "file": "Drawer.tsx",
    "needs": [
+    "calm",
+    "fit",
     "layer",
+    "over",
     "popup",
-    "theme"
+    "theme",
+    "web"
    ],
    "packages": [
     "react-native-gesture-handler",
@@ -464,9 +594,14 @@
    "file": "Dialog.tsx",
    "needs": [
     "button",
+    "calm",
+    "fit",
     "layer",
+    "over",
     "popup",
-    "theme"
+    "theme",
+    "web",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -483,8 +618,10 @@
    "needs": [
     "dialog",
     "fielderror",
+    "fit",
     "textfield",
-    "theme"
+    "theme",
+    "words"
    ],
    "packages": [],
    "exports": [
@@ -497,9 +634,11 @@
    "file": "Select.tsx",
    "needs": [
     "field",
+    "fit",
     "parts",
     "popup",
-    "theme"
+    "theme",
+    "words"
    ],
    "packages": [],
    "exports": [
@@ -511,8 +650,10 @@
    "name": "Popover",
    "file": "Popover.tsx",
    "needs": [
+    "fit",
     "popup",
-    "theme"
+    "theme",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -527,9 +668,12 @@
    "name": "DropdownMenu",
    "file": "DropdownMenu.tsx",
    "needs": [
+    "calm",
+    "fit",
     "parts",
     "popup",
-    "theme"
+    "theme",
+    "words"
    ],
    "packages": [
     "react-native-gesture-handler",
@@ -545,7 +689,10 @@
    "name": "Tooltip",
    "file": "Tooltip.tsx",
    "needs": [
-    "theme"
+    "fit",
+    "theme",
+    "web",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -560,8 +707,10 @@
    "name": "Badge",
    "file": "Badge.tsx",
    "needs": [
+    "fit",
     "route",
-    "theme"
+    "theme",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -576,7 +725,9 @@
    "name": "Avatar",
    "file": "Avatar.tsx",
    "needs": [
-    "theme"
+    "fit",
+    "theme",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -591,6 +742,7 @@
    "name": "Spinner",
    "file": "Spinner.tsx",
    "needs": [
+    "fit",
     "glance",
     "parts",
     "theme",
@@ -609,9 +761,13 @@
    "name": "ProgressBar",
    "file": "ProgressBar.tsx",
    "needs": [
+    "calm",
+    "fielderror",
+    "fit",
     "glance",
     "parts",
-    "theme"
+    "theme",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -626,8 +782,12 @@
    "name": "Banner",
    "file": "Banner.tsx",
    "needs": [
+    "calm",
+    "fit",
     "parts",
-    "theme"
+    "theme",
+    "web",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -644,11 +804,15 @@
    "file": "DataTable.tsx",
    "needs": [
     "button",
+    "calm",
+    "fit",
     "menu",
     "parts",
     "skeleton",
     "stay",
-    "theme"
+    "theme",
+    "web",
+    "words"
    ],
    "packages": [
     "react-native-gesture-handler",
@@ -665,6 +829,7 @@
    "name": "CardStack",
    "file": "CardStack.tsx",
    "needs": [
+    "fit",
     "glance",
     "theme"
    ],
@@ -683,8 +848,11 @@
    "name": "CoverCard",
    "file": "CoverCard.tsx",
    "needs": [
+    "calm",
+    "fit",
     "glance",
-    "theme"
+    "theme",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -701,12 +869,15 @@
    "name": "SearchField",
    "file": "SearchField.tsx",
    "needs": [
+    "calm",
     "field",
     "fielderror",
+    "fit",
     "glance",
     "parts",
     "textfield",
-    "theme"
+    "theme",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -722,10 +893,14 @@
    "name": "NumberField",
    "file": "NumberField.tsx",
    "needs": [
+    "calm",
     "field",
+    "fit",
     "parts",
     "textfield",
-    "theme"
+    "theme",
+    "web",
+    "words"
    ],
    "packages": [
     "react-native-gesture-handler",
@@ -756,9 +931,13 @@
    "name": "CardField",
    "file": "CardField.tsx",
    "needs": [
+    "calm",
     "field",
     "fielderror",
-    "theme"
+    "fit",
+    "theme",
+    "web",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -775,10 +954,13 @@
    "name": "TagField",
    "file": "TagField.tsx",
    "needs": [
+    "calm",
     "field",
     "fielderror",
+    "fit",
     "parts",
-    "theme"
+    "theme",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -796,8 +978,10 @@
    "needs": [
     "count",
     "field",
+    "fit",
     "parts",
-    "theme"
+    "theme",
+    "words"
    ],
    "packages": [],
    "exports": [
@@ -812,7 +996,11 @@
     "count",
     "field",
     "fielderror",
-    "theme"
+    "fit",
+    "parts",
+    "theme",
+    "web",
+    "words"
    ],
    "packages": [],
    "exports": [
@@ -824,7 +1012,10 @@
    "name": "FieldError",
    "file": "FieldError.tsx",
    "needs": [
-    "theme"
+    "calm",
+    "fit",
+    "theme",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -842,8 +1033,12 @@
    "name": "CharacterCount",
    "file": "CharacterCount.tsx",
    "needs": [
+    "calm",
     "fielderror",
-    "theme"
+    "fit",
+    "theme",
+    "web",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -859,10 +1054,14 @@
    "name": "PasswordField",
    "file": "PasswordField.tsx",
    "needs": [
+    "calm",
     "field",
     "fielderror",
+    "fit",
     "textfield",
-    "theme"
+    "theme",
+    "web",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -878,9 +1077,12 @@
    "name": "StrengthMeter",
    "file": "StrengthMeter.tsx",
    "needs": [
+    "calm",
     "field",
     "fielderror",
-    "theme"
+    "fit",
+    "theme",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -897,9 +1099,12 @@
    "name": "TabBar",
    "file": "TabBar.tsx",
    "needs": [
+    "badge",
+    "fit",
     "parts",
     "route",
-    "theme"
+    "theme",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -914,16 +1119,19 @@
    "name": "Button",
    "file": "Button.tsx",
    "needs": [
+    "fit",
     "glance",
     "parts",
-    "theme"
+    "theme",
+    "web"
    ],
    "packages": [
     "react-native-reanimated",
     "react-native-worklets"
    ],
    "exports": [
-    "Button"
+    "Button",
+    "Words"
    ]
   },
   {
@@ -931,8 +1139,10 @@
    "name": "IconButton",
    "file": "IconButton.tsx",
    "needs": [
+    "fit",
     "parts",
-    "theme"
+    "theme",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -947,8 +1157,10 @@
    "name": "ButtonGroup",
    "file": "ButtonGroup.tsx",
    "needs": [
+    "fit",
     "parts",
-    "theme"
+    "theme",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -963,9 +1175,11 @@
    "name": "SplitButton",
    "file": "SplitButton.tsx",
    "needs": [
+    "fit",
     "parts",
     "popup",
-    "theme"
+    "theme",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -981,9 +1195,11 @@
    "name": "FloatingButton",
    "file": "FloatingButton.tsx",
    "needs": [
+    "fit",
     "parts",
     "popup",
-    "theme"
+    "theme",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -999,8 +1215,10 @@
    "name": "Checkbox",
    "file": "Checkbox.tsx",
    "needs": [
+    "fit",
     "parts",
-    "theme"
+    "theme",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -1016,6 +1234,7 @@
    "file": "CheckboxGroup.tsx",
    "needs": [
     "checkbox",
+    "fit",
     "theme"
    ],
    "packages": [],
@@ -1028,8 +1247,10 @@
    "name": "RadioGroup",
    "file": "RadioGroup.tsx",
    "needs": [
+    "fit",
     "parts",
-    "theme"
+    "theme",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -1044,8 +1265,10 @@
    "name": "RadioCards",
    "file": "RadioCards.tsx",
    "needs": [
+    "fit",
     "parts",
-    "theme"
+    "theme",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -1061,8 +1284,10 @@
    "name": "Toggle",
    "file": "Toggle.tsx",
    "needs": [
+    "fit",
     "parts",
-    "theme"
+    "theme",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -1077,8 +1302,10 @@
    "name": "ToggleGroup",
    "file": "ToggleGroup.tsx",
    "needs": [
+    "fit",
     "parts",
-    "theme"
+    "theme",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -1093,8 +1320,12 @@
    "name": "Chip",
    "file": "Chip.tsx",
    "needs": [
+    "calm",
+    "fit",
     "parts",
-    "theme"
+    "theme",
+    "web",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -1110,7 +1341,10 @@
    "file": "ChipGroup.tsx",
    "needs": [
     "chip",
-    "theme"
+    "fit",
+    "parts",
+    "theme",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -1127,7 +1361,9 @@
    "name": "RangeSlider",
    "file": "RangeSlider.tsx",
    "needs": [
-    "theme"
+    "fit",
+    "theme",
+    "words"
    ],
    "packages": [
     "react-native-gesture-handler",
@@ -1144,7 +1380,9 @@
    "name": "Dial",
    "file": "Dial.tsx",
    "needs": [
-    "theme"
+    "fit",
+    "theme",
+    "words"
    ],
    "packages": [
     "react-native-gesture-handler",
@@ -1162,6 +1400,7 @@
    "name": "Rating",
    "file": "Rating.tsx",
    "needs": [
+    "fit",
     "parts",
     "theme"
    ],
@@ -1180,6 +1419,7 @@
    "name": "LikeButton",
    "file": "LikeButton.tsx",
    "needs": [
+    "fit",
     "parts",
     "theme"
    ],
@@ -1197,8 +1437,11 @@
    "name": "CopyButton",
    "file": "CopyButton.tsx",
    "needs": [
+    "fit",
     "parts",
-    "theme"
+    "theme",
+    "web",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -1216,8 +1459,10 @@
    "file": "ShareButton.tsx",
    "needs": [
     "copy",
+    "fit",
     "parts",
-    "theme"
+    "theme",
+    "web"
    ],
    "packages": [
     "react-native-reanimated",
@@ -1233,8 +1478,12 @@
    "name": "SwipeToConfirm",
    "file": "SwipeToConfirm.tsx",
    "needs": [
+    "calm",
+    "fit",
     "parts",
-    "theme"
+    "theme",
+    "web",
+    "words"
    ],
    "packages": [
     "react-native-gesture-handler",
@@ -1251,8 +1500,10 @@
    "name": "Segmented",
    "file": "Segmented.tsx",
    "needs": [
+    "fit",
     "parts",
-    "theme"
+    "theme",
+    "words"
    ],
    "packages": [
     "react-native-gesture-handler",
@@ -1268,8 +1519,10 @@
    "name": "Switch",
    "file": "Switch.tsx",
    "needs": [
+    "fit",
     "parts",
-    "theme"
+    "theme",
+    "words"
    ],
    "packages": [
     "react-native-gesture-handler",
@@ -1285,8 +1538,11 @@
    "name": "Accordion",
    "file": "Accordion.tsx",
    "needs": [
+    "calm",
+    "fit",
     "parts",
-    "theme"
+    "theme",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -1301,8 +1557,11 @@
    "name": "Stepper",
    "file": "Stepper.tsx",
    "needs": [
+    "fit",
     "parts",
-    "theme"
+    "theme",
+    "web",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -1317,7 +1576,9 @@
    "name": "Slider",
    "file": "Slider.tsx",
    "needs": [
-    "theme"
+    "fit",
+    "theme",
+    "words"
    ],
    "packages": [
     "react-native-gesture-handler",
@@ -1333,6 +1594,7 @@
    "name": "ReorderList",
    "file": "ReorderList.tsx",
    "needs": [
+    "fit",
     "glance",
     "parts",
     "theme"
@@ -1352,9 +1614,12 @@
    "name": "Sheet",
    "file": "Sheet.tsx",
    "needs": [
+    "calm",
+    "fit",
     "layer",
     "popup",
-    "theme"
+    "theme",
+    "web"
    ],
    "packages": [
     "react-native-gesture-handler",
@@ -1371,9 +1636,12 @@
    "name": "SwipeRow",
    "file": "SwipeRow.tsx",
    "needs": [
+    "fit",
     "glance",
     "parts",
-    "theme"
+    "theme",
+    "web",
+    "words"
    ],
    "packages": [
     "react-native-gesture-handler",
@@ -1391,8 +1659,11 @@
    "name": "HoldButton",
    "file": "HoldButton.tsx",
    "needs": [
+    "fit",
     "parts",
-    "theme"
+    "theme",
+    "web",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -1410,8 +1681,10 @@
    "needs": [
     "field",
     "fielderror",
+    "fit",
     "glance",
-    "theme"
+    "theme",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -1427,8 +1700,12 @@
    "name": "SaveButton",
    "file": "SaveButton.tsx",
    "needs": [
+    "button",
+    "calm",
+    "fit",
     "parts",
-    "theme"
+    "theme",
+    "web"
    ],
    "packages": [
     "react-native-reanimated",
@@ -1444,8 +1721,13 @@
    "name": "Toasts",
    "file": "Toasts.tsx",
    "needs": [
+    "calm",
+    "fit",
     "layer",
-    "theme"
+    "parts",
+    "theme",
+    "web",
+    "words"
    ],
    "packages": [
     "react-native-gesture-handler",
@@ -1462,8 +1744,11 @@
    "name": "PinList",
    "file": "PinList.tsx",
    "needs": [
+    "calm",
+    "fit",
     "glance",
-    "theme"
+    "theme",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -1480,9 +1765,12 @@
    "name": "StatusPill",
    "file": "StatusPill.tsx",
    "needs": [
+    "calm",
+    "fit",
     "glance",
     "parts",
-    "theme"
+    "theme",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -1499,12 +1787,17 @@
    "name": "Steps",
    "file": "Steps.tsx",
    "needs": [
+    "fielderror",
+    "fit",
     "glance",
     "parts",
-    "theme"
+    "theme",
+    "web",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
+    "react-native-svg",
     "react-native-worklets"
    ],
    "exports": [
@@ -1517,9 +1810,12 @@
    "name": "NudgeButton",
    "file": "NudgeButton.tsx",
    "needs": [
+    "calm",
+    "fit",
     "glance",
     "parts",
-    "theme"
+    "theme",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -1535,7 +1831,9 @@
    "name": "LiveText",
    "file": "LiveText.tsx",
    "needs": [
-    "theme"
+    "fit",
+    "theme",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -1551,6 +1849,8 @@
    "name": "Skeleton",
    "file": "Skeleton.tsx",
    "needs": [
+    "calm",
+    "fit",
     "glance",
     "theme"
    ],
@@ -1568,11 +1868,15 @@
    "name": "LiveChart",
    "file": "LiveChart.tsx",
    "needs": [
+    "calm",
     "chart",
     "charttip",
+    "fit",
     "glance",
     "parts",
-    "theme"
+    "theme",
+    "web",
+    "words"
    ],
    "packages": [
     "react-native-gesture-handler",
@@ -1609,10 +1913,14 @@
    "name": "TradeLines",
    "file": "TradeLines.tsx",
    "needs": [
+    "calm",
     "chart",
+    "fit",
     "livechart",
     "parts",
-    "theme"
+    "theme",
+    "web",
+    "words"
    ],
    "packages": [
     "react-native-gesture-handler",
@@ -1630,11 +1938,14 @@
    "file": "TradeCrowd.tsx",
    "needs": [
     "avatar",
+    "calm",
     "chart",
+    "fit",
     "livechart",
     "parts",
     "theme",
-    "tradelines"
+    "tradelines",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -1653,11 +1964,15 @@
    "name": "MarginMeter",
    "file": "MarginMeter.tsx",
    "needs": [
+    "calm",
     "chart",
+    "fit",
     "orderticket",
     "parts",
     "theme",
-    "tradelines"
+    "tradelines",
+    "web",
+    "words"
    ],
    "packages": [
     "react-native-gesture-handler",
@@ -1675,15 +1990,19 @@
    "name": "OrderTicket",
    "file": "OrderTicket.tsx",
    "needs": [
+    "calm",
     "chart",
     "confirm",
     "field",
+    "fit",
     "livechart",
     "numberfield",
     "parts",
     "segmented",
     "theme",
-    "tradelines"
+    "tradelines",
+    "web",
+    "words"
    ],
    "packages": [
     "react-native-gesture-handler",
@@ -1705,10 +2024,14 @@
    "name": "OrderBook",
    "file": "OrderBook.tsx",
    "needs": [
+    "calm",
     "chart",
+    "fit",
     "glance",
     "parts",
-    "theme"
+    "theme",
+    "web",
+    "words"
    ],
    "packages": [
     "react-native-gesture-handler",
@@ -1725,10 +2048,14 @@
    "name": "DepthChart",
    "file": "DepthChart.tsx",
    "needs": [
+    "calm",
     "chart",
+    "fit",
     "glance",
     "orderbook",
-    "theme"
+    "theme",
+    "web",
+    "words"
    ],
    "packages": [
     "react-native-gesture-handler",
@@ -1746,12 +2073,17 @@
    "name": "PositionList",
    "file": "PositionList.tsx",
    "needs": [
+    "calm",
     "chart",
     "charttip",
+    "fit",
+    "layer",
     "parts",
     "segmented",
     "theme",
-    "trail"
+    "trail",
+    "web",
+    "words"
    ],
    "packages": [
     "react-native-gesture-handler",
@@ -1769,11 +2101,15 @@
    "file": "TradeFeed.tsx",
    "needs": [
     "avatar",
+    "calm",
     "chart",
     "charttip",
+    "fit",
     "parts",
     "theme",
-    "trail"
+    "trail",
+    "web",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -1790,14 +2126,18 @@
    "file": "OptionChain.tsx",
    "needs": [
     "button",
+    "calm",
     "chips",
     "figures",
+    "fit",
     "iconbutton",
     "options",
     "parts",
     "payoff",
     "segmented",
-    "theme"
+    "theme",
+    "web",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -1815,12 +2155,16 @@
    "file": "PayoffChart.tsx",
    "needs": [
     "button",
+    "calm",
     "chart",
     "figures",
+    "fit",
     "options",
     "parts",
     "slider",
-    "theme"
+    "theme",
+    "web",
+    "words"
    ],
    "packages": [
     "react-native-gesture-handler",
@@ -1844,11 +2188,15 @@
    "file": "MarketMap.tsx",
    "needs": [
     "button",
+    "calm",
     "figures",
+    "fit",
     "parts",
     "payoff",
     "segmented",
-    "theme"
+    "theme",
+    "web",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -1866,7 +2214,9 @@
    "file": "SmartTable.tsx",
    "needs": [
     "columns",
+    "fit",
     "glance",
+    "layer",
     "parts",
     "popup",
     "stay",
@@ -1874,7 +2224,9 @@
     "tabledata",
     "theme",
     "tray",
-    "wait"
+    "wait",
+    "web",
+    "words"
    ],
    "packages": [
     "react-native-gesture-handler",
@@ -1891,9 +2243,12 @@
    "name": "FilterBuilder",
    "file": "FilterBuilder.tsx",
    "needs": [
+    "calm",
     "chart",
     "charttip",
     "columns",
+    "fit",
+    "layer",
     "parts",
     "popup",
     "seek",
@@ -1901,7 +2256,8 @@
     "tabledata",
     "tally",
     "theme",
-    "tray"
+    "web",
+    "words"
    ],
    "packages": [
     "react-native-gesture-handler",
@@ -1920,12 +2276,16 @@
    "name": "ViewBar",
    "file": "ViewBar.tsx",
    "needs": [
+    "fit",
+    "layer",
     "parts",
     "popup",
     "seek",
     "tabledata",
     "tally",
-    "theme"
+    "theme",
+    "web",
+    "words"
    ],
    "packages": [
     "react-native-gesture-handler",
@@ -1942,8 +2302,13 @@
    "name": "Allocation",
    "file": "Allocation.tsx",
    "needs": [
+    "button",
+    "calm",
+    "fit",
     "parts",
-    "theme"
+    "theme",
+    "web",
+    "words"
    ],
    "packages": [
     "react-native-gesture-handler",

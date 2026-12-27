@@ -1,14 +1,18 @@
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { Platform, Text, View } from 'react-native';
-import Animated, { ReduceMotion, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import { Platform, View } from 'react-native';
+import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
+import { useReducedMotion } from './calm';
+import { unnamed, within, type Fit } from './fit';
 import { Sign, SIGNS } from './parts';
 import { ground, onColor, Press, roomOf, roomy, useTheme, type Look, type Theme } from './theme';
+import { document } from './web';
+import { Text } from './words';
 
 type Tone = 'info' | 'good' | 'wait' | 'bad';
 /** What a `BannerSign` tells the banner it belongs to: where it is, and how much of it shows. */
 export type BannerSpot = { measure: (say: (x: number, y: number) => void) => void; seen: SharedValue<number>; focus: () => void; holds: () => boolean };
-type Props = { open?: boolean; /** One line that says what is going on. */ title: string; note?: string; tone?: Tone; action?: { label: string; onPress: () => void }; /** Gives it a cross. Remember that it was closed, and it stays closed. */ onClose?: () => void; look?: Look; /** Air below it. It comes and goes with it. */ gap?: number; /** A `BannerSign` somewhere in the page. Closing moves the sign there, opening brings it back. */ into?: React.RefObject<BannerSpot | null> };
+type Props = Fit & { open?: boolean; /** One line that says what is going on. */ title: string; note?: string; tone?: Tone; action?: { label: string; onPress: () => void }; /** Gives it a cross. Remember that it was closed, and it stays closed. */ onClose?: () => void; look?: Look; /** Air below it. It comes and goes with it. */ gap?: number; /** A `BannerSign` somewhere in the page. Closing moves the sign there, opening brings it back. */ into?: React.RefObject<BannerSpot | null> };
 const BANG = 'M12 6v7M12 17.500v.1';
 // Flat ends draw nothing on a dot this short, so there it gets a length of its own.
 const FLAT = 'M12 4.800v8.200M12 15.600v3.600';
@@ -43,7 +47,7 @@ function Go({ children, onGone }: { children: React.ReactNode; onGone: () => voi
   const p = useSharedValue(1);
   useEffect(() => { p.value = withTiming(0, { duration: 110, reduceMotion: NEVER }, (ok) => { if (ok) scheduleOnRN(onGone); }); }, [p, onGone]);
   const style = useAnimatedStyle(() => ({ opacity: p.value }));
-  return <Animated.View aria-hidden {...(web ? { inert: true } : {})} style={[s.over, { left: 0, right: 0, pointerEvents: 'none' }, style]}>{children}</Animated.View>;
+  return <Animated.View ref={unnamed} aria-hidden {...(web ? { inert: true } : {})} style={[s.over, { left: 0, right: 0, pointerEvents: 'none' }, style]}>{children}</Animated.View>;
 }
 /** Comes in where something else has been. */
 function Come({ children, first, grow }: { children: React.ReactNode; first: boolean; grow?: boolean }) {
@@ -54,7 +58,7 @@ function Come({ children, first, grow }: { children: React.ReactNode; first: boo
 }
 
 /** What stays of a banner in the page: its sign, on the thing it is about. Press it and the banner is back. */
-export const BannerSign = forwardRef<BannerSpot, { tone?: Tone; /** It stands there now. */ on?: boolean; label: string; onPress?: () => void }>(function BannerSign({ tone = 'info', on = true, label, onPress }, ref) {
+export const BannerSign = forwardRef<BannerSpot, Fit & { tone?: Tone; /** It stands there now. */ on?: boolean; label: string; onPress?: () => void }>(function BannerSign({ tone = 'info', on = true, label, onPress, testID, accessibilityHint }, ref) {
   const s = styles(useTheme());
   const box = useRef<any>(null), seen = useSharedValue(on ? 1 : 0), told = useRef(!!ref);
   told.current = !!ref;
@@ -65,14 +69,14 @@ export const BannerSign = forwardRef<BannerSpot, { tone?: Tone; /** It stands th
   return (
     <View ref={box} collapsable={false} style={s.dot}>
       <Animated.View style={[style, { pointerEvents: on ? 'auto' : 'none' }]} aria-hidden={!on} {...(web ? { inert: !on } : {})}>
-        <Press radius={DOT / 2} hitSlop={11} give={0.08} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} disabled={!onPress}><Dot tone={tone} /></Press>
+        <Press testID={testID} accessibilityHint={accessibilityHint} radius={DOT / 2} hitSlop={11} give={0.08} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} disabled={!onPress}><Dot tone={tone} /></Press>
       </Animated.View>
     </View>
   );
 });
 
 /** One important line above the rest. It makes room for itself and gives it back, so the page never jumps. */
-export function Banner({ open = true, title, note, tone = 'info', action, onClose, look, gap = 0, into }: Props) {
+export function Banner({ open = true, title, note, tone = 'info', action, onClose, look, gap = 0, into, testID, accessibilityHint }: Props) {
   const t = useTheme(look);
   const s = styles(t);
   const still = useReducedMotion();
@@ -149,16 +153,16 @@ export function Banner({ open = true, title, note, tone = 'info', action, onClos
       {there && (
         <>
           <Animated.View style={[tall ? s.fill : null, s.clip, { borderRadius: r }, ground(t), back]}>
-            <View onLayout={(e) => { const v = e.nativeEvent.layout.height, w = e.nativeEvent.layout.width; if (w && Math.abs(w - wide) > 1) setWide(w); if (v && Math.abs(v - tall) > 0.5) grew(v); }} role={(tone === 'bad' ? 'alert' : 'status') as never} style={[s.box, tall ? s.free : null, { paddingHorizontal: pad, paddingVertical: top }]}>
+            <View testID={testID} accessibilityHint={accessibilityHint} onLayout={(e) => { const v = e.nativeEvent.layout.height, w = e.nativeEvent.layout.width; if (w && Math.abs(w - wide) > 1) setWide(w); if (v && Math.abs(v - tall) > 0.5) grew(v); }} role={(tone === 'bad' ? 'alert' : 'status') as never} style={[s.box, tall ? s.free : null, { paddingHorizontal: pad, paddingVertical: top }]}>
               <Animated.View style={own}><Dot tone={tone} /></Animated.View>
               <Animated.View style={[s.words, words]}>
                 <Swap k={says}><View style={beside && s.beside}>
                   <Text maxFontSizeMultiplier={1.4} style={[type, { fontWeight: '500' }, beside && { flexShrink: 1 }]}>{title}</Text>
                   {!!note && <Text maxFontSizeMultiplier={1.4} style={[type, { fontSize: 14, lineHeight: 20, marginTop: 1, color: t.look === 'filled' ? t.text : t.quiet }]}>{note}</Text>}
-                  {!!action && <View style={beside ? s.next : s.row}><Press give={0.03} radius={Math.min(t.radius, 14)} hitSlop={4} accessibilityRole="button" accessibilityLabel={action.label} onPress={action.onPress} style={[s.act, { backgroundColor: t.look === 'filled' ? t.surface : t.muted }]}><Text maxFontSizeMultiplier={1.4} style={[type, { fontSize: 15, fontWeight: '500' }]}>{action.label}</Text></Press></View>}
+                  {!!action && <View style={beside ? s.next : s.row}><Press testID={within(testID, 'action')} give={0.03} radius={Math.min(t.radius, 14)} hitSlop={4} accessibilityRole="button" accessibilityLabel={action.label} onPress={action.onPress} style={[s.act, { backgroundColor: t.look === 'filled' ? t.surface : t.muted }]}><Text maxFontSizeMultiplier={1.4} style={[type, { fontSize: 15, fontWeight: '500' }]}>{action.label}</Text></Press></View>}
                 </View></Swap>
               </Animated.View>
-              {!!onClose && <Animated.View style={[words, { zIndex: 1 }]}><Press ref={cross} radius={Math.min(t.radius, 14)} hitSlop={{ top: 7, bottom: 7, left: bare ? 28 : 20, right: 6 }} accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={s.close}><Sign d={SIGNS.cross} size={20} color={t.text} /></Press></Animated.View>}
+              {!!onClose && <Animated.View style={[words, { zIndex: 1 }]}><Press ref={cross} testID={within(testID, 'close')} radius={Math.min(t.radius, 14)} hitSlop={{ top: 7, bottom: 7, left: bare ? 28 : 20, right: 6 }} accessibilityRole="button" accessibilityLabel={t.words.close} onPress={onClose} style={s.close}><Sign d={SIGNS.cross} size={20} color={t.text} /></Press></Animated.View>}
             </View>
           </Animated.View>
           {!!into && <Animated.View style={[s.fly, flight]}><Dot tone={tone} /></Animated.View>}

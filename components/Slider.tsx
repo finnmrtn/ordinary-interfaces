@@ -1,17 +1,19 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useAnimatedReaction, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
+import type { Fit } from './fit';
 import { ground, roomOf, roomy, tallOf, tick, useTheme, webKeys, type Look } from './theme';
+import { Text } from './words';
 
-type Props = { label: string; value: number; onChange: (value: number) => void; min?: number; max?: number; step?: number; format?: (value: number) => string; /** A small dot for every step. Only drawn while there is room for them. */ marks?: boolean; small?: boolean; disabled?: boolean; /** Its ground. Without it, the one from your theme. */ look?: Look; };
+type Props = Fit & { label: string; value: number; onChange: (value: number) => void; min?: number; max?: number; step?: number; format?: (value: number) => string; /** A small dot for every step. Only drawn while there is room for them. */ marks?: boolean; small?: boolean; disabled?: boolean; /** Its ground. Without it, the one from your theme. */ look?: Look; };
 
 const HOP = { duration: 240, dampingRatio: 0.9 };
 const KNOB = 20;
 
 /** The whole bar is the handle. The words step over its edge, so it never cuts through one. */
-export function Slider({ label, value, onChange, min = 0, max = 100, step = 1, format = String, marks = false, small = false, disabled = false, look }: Props) {
+export function Slider({ label, value, onChange, min = 0, max = 100, step = 1, format = String, marks = false, small = false, disabled = false, look, testID, accessibilityHint }: Props) {
   const t = useTheme(look);
   const s = styles(t);
   const high = tallOf(t, small ? 44 : 52);
@@ -155,6 +157,8 @@ export function Slider({ label, value, onChange, min = 0, max = 100, step = 1, f
   return (
     <GestureDetector gesture={drag} touchAction="pan-y">
       <Animated.View
+        testID={testID}
+        accessibilityHint={accessibilityHint}
         accessible
         accessibilityRole="adjustable"
         role="slider"

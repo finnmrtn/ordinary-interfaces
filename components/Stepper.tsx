@@ -1,14 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
+import { inline, within, type Fit } from './fit';
 import { Sign, SIGNS } from './parts';
-import { ground, Press, tallOf, tick, useTheme, webKeys, type Look } from './theme';
+import { ground, Press, tallOf, tick, useTheme, webKeys, wordOf, type Look } from './theme';
+import { clearTimeout } from './web';
+import { AnimatedText, Text } from './words';
 
-type Props = { value: number; onChange: (value: number) => void; min?: number; max?: number; /** How far one press goes. */ step?: number; small?: boolean; /** Its ground. Without it, the one from your theme. */ look?: Look; label: string };
+type Props = Fit & { value: number; onChange: (value: number) => void; min?: number; max?: number; /** How far one press goes. */ step?: number; small?: boolean; /** Its ground. Without it, the one from your theme. */ look?: Look; label: string; /** What its two buttons are called. Without it they are Fewer and More of the label. */ names?: [less: string, more: string]; /** What the number says for the ear. Without it the label comes first: Reminder, 2 days. */ says?: string; /** What is counted, behind the number and read out with it: one word, one and many, or your own. */ unit?: string | [one: string, many: string] | ((value: number) => string); /** Someone wants to go on where it ends, so you can say why it does. */ onLimit?: (end: 'min' | 'max') => void };
 
-const MINUS = 'M5.500 12h13';
+const MINUS = 'M5.500 12h13', /** Between the number and its unit. */ GAP = 6;
 
-export function Stepper({ value, onChange, min = 0, max = 99, step = 1, small = false, look, label }: Props) {
+export function Stepper({ value, onChange, min = 0, max = 99, step = 1, small = false, look, label, names, says, unit, onLimit, testID, accessibilityHint }: Props) {
   const t = useTheme(look);
   const now = useRef(value);
   now.current = value;
@@ -24,17 +27,19 @@ export function Stepper({ value, onChange, min = 0, max = 99, step = 1, small = 
       tick('limit');
       // At the limit the number leans against it instead of doing nothing.
       push.value = withSequence(withTiming(by * 5, { duration: 70 }), withSpring(0, t.bounce));
-      return;
+      onLimit?.(by < 0 ? 'min' : 'max');
+      return false;
     }
     now.current = next;
     tick('step');
     onChange(next);
+    return true;
   };
   // Holding a button repeats, and speeds up.
   const start = (by: number) => {
     let wait = 220;
     const run = () => {
-      move(by);
+      if (!move(by)) return;
       wait = Math.max(60, wait * 0.88);
       timer.current = setTimeout(run, wait);
     };
@@ -44,29 +49,44 @@ export function Stepper({ value, onChange, min = 0, max = 99, step = 1, small = 
   useEffect(() => stop, []);
 
   // As wide as a figure of your own font, so 1 and 8 stand as close as in a word.
-  const size = small ? 20 : 26, line = Math.round(size * 1.5);
+  const size = (small ? 20 : 26) * t.grown, line = Math.round(size * 1.5);
   const [cell, setCell] = useState(Math.round(size * 0.62));
   const face = { fontSize: size, lineHeight: line, color: t.text, fontFamily: t.font };
   const columns = String(Math.max(Math.abs(min), Math.abs(max))).length;
-  const high = tallOf(t, small ? 44 : 52);
+  const high = tallOf(t, small ? 44 : 'field');
+  // The unit has room for its longest word, so the number stays where it is between 1 day and 2 days.
+  const unitOf = (n: number) => (typeof unit === 'function' ? unit(n) : typeof unit === 'string' ? unit : unit?.[Math.abs(n) === 1 ? 0 : 1]) ?? '';
+  const word = unitOf(value), some = Array.from({ length: Math.min(25, Math.floor((max - min) / step) + 1) }, (_, i) => min + i * step);
+  const forms = unit ? [...new Set([...some, max, value].map(unitOf))] : [];
+  // One sentence: "Reminder, 2 days". A label that says the unit itself goes on from there: "2 days before". With no unit the label is one: "3 guests".
+  const has = forms.find((x) => x && (label.toLowerCase() + ' ').startsWith(x.toLowerCase() + ' '));
+  const spoken = says ?? (!word ? `${value} ${inline(label)}` : has ? `${value} ${word}${label.slice(has.length)}` : `${label}, ${value} ${word}`);
+  const type = (small ? 15 : 16) * t.grown, [wide, setWide] = useState(Math.max(0, ...forms.map((x) => x.length)) * type * 0.55);
   return (
     <View style={[s.wrap, { height: high, ...ground(t), borderRadius: t.radius }]}>
-      <Button by={-1} off={value <= min} name={`Fewer ${label}`} {...{ move, start, stop, high, look }} />
-      <Animated.View accessible accessibilityLabel={`${value} ${label}`} accessibilityLiveRegion="polite" style={[s.digits, { minWidth: cell * (Math.max(2, columns) + (min < 0 ? 1 : 0)) + 18 }, lean]}>
+      <Button testID={within(testID, 'minus')} by={-1} off={value <= min} name={names?.[0] ?? wordOf(t, 'minus', inline(label))} {...{ move, start, stop, high, look }} />
+      <Animated.View testID={testID} accessibilityHint={accessibilityHint} accessible accessibilityLabel={spoken} accessibilityLiveRegion="polite" style={[s.digits, { minWidth: cell * (Math.max(2, columns) + (min < 0 ? 1 : 0)) + 18 + (unit ? wide + GAP : 0) }, lean]}>
         <Text aria-hidden maxFontSizeMultiplier={1} onLayout={(e) => setCell(e.nativeEvent.layout.width)} style={[s.face, face, s.ruler]}>0</Text>
         {min < 0 && <Minus on={value < 0} cell={cell} face={face} />}
         {Array.from({ length: columns }, (_, i) => columns - 1 - i).map((place) => (
           <Digit key={place} value={Math.abs(value)} {...{ place, cell, line, face }} />
         ))}
+        {!!unit && (
+          // The two sizes stand on the same line.
+          <View onLayout={(e) => setWide(e.nativeEvent.layout.width)} style={{ marginLeft: GAP, top: (size - type) * 0.35 }}>
+            {forms.map((x) => <View key={x} aria-hidden style={s.room}><Unit type={type} line={line}>{x}</Unit></View>)}
+            <Unit type={type} line={line}>{word}</Unit>
+          </View>
+        )}
       </Animated.View>
-      <Button by={1} off={value >= max} name={`More ${label}`} {...{ move, start, stop, high, look }} />
+      <Button testID={within(testID, 'plus')} by={1} off={value >= max} name={names?.[1] ?? wordOf(t, 'plus', inline(label))} {...{ move, start, stop, high, look }} />
     </View>
   );
 }
 
-type ButtonProps = { by: number; off: boolean; name: string; move: (n: number) => void; start: (n: number) => void; stop: () => void; high: number; look?: Look };
-function Button({ by, off, name, move, start, stop, high, look }: ButtonProps) {
-  const t = useTheme(look), size = high - 8, radius = Math.max(3, t.radius - 4);
+type ButtonProps = { testID?: string; by: number; off: boolean; name: string; move: (n: number) => boolean; start: (n: number) => void; stop: () => void; high: number; look?: Look };
+function Button({ testID, by, off, name, move, start, stop, high, look }: ButtonProps) {
+  const t = useTheme(look), size = high - 8, wide = Math.round(high / (1 + (t.grown - 1) / 2)) - 8, radius = Math.max(3, t.radius - 4);
   const on = useSharedValue(off ? 0 : 1);
   useEffect(() => {
     on.value = withTiming(off ? 0 : 1, { duration: off ? 160 : 100 });
@@ -76,6 +96,7 @@ function Button({ by, off, name, move, start, stop, high, look }: ButtonProps) {
   const sign = useAnimatedStyle(() => ({ opacity: 0.4 + on.value * 0.6 }));
   return (
     <Press
+      testID={testID}
       give={0.06}
       radius={radius}
       veil={off ? 'transparent' : undefined}
@@ -89,13 +110,15 @@ function Button({ by, off, name, move, start, stop, high, look }: ButtonProps) {
       onLongPress={() => start(by)}
       delayLongPress={350}
       onPressOut={stop}
-      style={[s.button, { width: size, height: size }]}
+      style={[s.button, { width: wide, height: size }]}
     >
       {t.look === 'filled' && <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: radius, backgroundColor: t.surface }, key]} />}
       <Animated.View style={sign}><Sign d={by > 0 ? SIGNS.plus : MINUS} size={20} /></Animated.View>
     </Press>
   );
 }
+
+const Unit = ({ type, line, children }: { type: number; line: number; children: string }) => { const t = useTheme(); return <Text numberOfLines={1} maxFontSizeMultiplier={1} style={{ fontSize: type, lineHeight: line, color: t.quiet, fontFamily: t.font }}>{children}</Text>; };
 
 type Face = { fontSize: number; lineHeight: number; color: string; fontFamily?: string };
 function Minus({ on, cell, face }: { on: boolean; cell: number; face: Face }) {
@@ -140,7 +163,7 @@ function Wheel({ d, p, cell, line, face }: { d: number; p: SharedValue<number>; 
     if (off < -5) off += 10;
     return { opacity: Math.max(0, 1 - Math.abs(off) * 1.1), transform: [{ translateY: off * line * 0.8 }] };
   });
-  return <Animated.Text maxFontSizeMultiplier={1} style={[s.face, face, { position: 'absolute', left: 0, width: cell, textAlign: 'center' }, style]}>{d}</Animated.Text>;
+  return <AnimatedText maxFontSizeMultiplier={1} style={[s.face, face, { position: 'absolute', left: 0, width: cell, textAlign: 'center' }, style]}>{d}</AnimatedText>;
 }
 
 const s = StyleSheet.create({
@@ -149,5 +172,6 @@ const s = StyleSheet.create({
   digits: { flexDirection: 'row', flexGrow: 1, justifyContent: 'center', pointerEvents: 'none' },
   button: { alignItems: 'center', justifyContent: 'center' },
   face: { fontWeight: '500', fontVariant: ['tabular-nums'] },
+  room: { height: 0, overflow: 'hidden', opacity: 0 },
   ruler: { position: 'absolute', opacity: 0, pointerEvents: 'none' },
 });

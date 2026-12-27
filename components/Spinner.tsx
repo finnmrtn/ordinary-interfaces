@@ -1,15 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import type { Fit } from './fit';
 import { useSeen } from './glance';
 import { Spin, SwapText } from './parts';
 import { useTheme } from './theme';
 import { useWait } from './wait';
 
-type Props = { on?: boolean; /** What it is waiting for. Read out, and shown with `words`. */ label: string; words?: boolean; /** What it says when it takes long. */ long?: string; /** Milliseconds until then. */ after?: number; size?: number; /** Milliseconds before it shows at all. */ wait?: number; color?: string };
+type Props = Fit & { on?: boolean; /** What it is waiting for. Read out, and shown with `words`. */ label: string; words?: boolean; /** What it says when it takes long. */ long?: string; /** Milliseconds until then. */ after?: number; size?: number; /** Milliseconds before it shows at all. */ wait?: number; color?: string };
 
 /** Something is happening. Fast answers never show it, slow ones get an honest word. It keeps its place, so nothing jumps. */
-export function Spinner({ on = true, label, words, long = 'Still working on it', after = 6000, size = 22, wait = 400, color }: Props) {
+export function Spinner({ on = true, label, words, long = 'Still working on it', after = 6000, size = 22, wait = 400, color, testID, accessibilityHint }: Props) {
   const t = useTheme();
   const show = useWait(on, wait);
   const [slow, setSlow] = useState(false);
@@ -23,7 +24,8 @@ export function Spinner({ on = true, label, words, long = 'Still working on it',
   const look = useAnimatedStyle(() => ({ opacity: p.value, transform: [{ scale: 0.8 + p.value * 0.2 }] }));
   const said = slow ? long : label, [box, seen] = useSeen();
   return (
-    <View ref={box} accessible={show} role={'status' as never} accessibilityLabel={show ? said : undefined} accessibilityLiveRegion="polite" aria-busy={show} style={{ minHeight: size, justifyContent: 'center' }}>
+    // There for a test from the first moment, also before it shows. Gone once nothing is waiting.
+    <View ref={box} testID={on || show ? testID : undefined} accessibilityHint={accessibilityHint} accessible={show} role={'status' as never} accessibilityLabel={show ? said : undefined} accessibilityLiveRegion="polite" aria-busy={show} style={{ minHeight: size, justifyContent: 'center' }}>
       <Animated.View aria-hidden style={[{ flexDirection: 'row', alignItems: 'center', gap: size > 24 ? 10 : 8 }, look]}>
         {(show || on) && seen ? <Spin size={size} color={color ?? t.text} /> : <View style={{ width: size, height: size }} />}
         {words && <SwapText left style={{ fontWeight: '400', ...(size < 20 ? { fontSize: 14, lineHeight: 20, color: t.quiet } : null) }}>{said}</SwapText>}

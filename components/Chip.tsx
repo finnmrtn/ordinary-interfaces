@@ -1,15 +1,22 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { interpolateColor, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { useReducedMotion } from './calm';
+import { within, type Fit } from './fit';
 import { Drawn, Sign, SIGNS } from './parts';
-import { ground, Press, resting, roomOf, tick, useTheme, webKeys, type Look } from './theme';
+import { gain, ground, Press, resting, roomOf, tick, useTheme, webKeys, wordOf, type Look } from './theme';
+import { clearTimeout } from './web';
+import { AnimatedText } from './words';
 
-type Props = { label: string; selected?: boolean; onPress?: () => void; /** Adds a small cross. Called once the chip is gone. */ onRemove?: () => void; icon?: string; /** Show a tick while chosen. The chip gets wider for it. */ mark?: boolean; /** How many there are behind it. */ count?: number; small?: boolean; /** Its ground. Without it, the one from your theme. */ look?: Look; role?: 'button' | 'radio' | 'checkbox'; disabled?: boolean };
+type Props = Fit & { label: string; selected?: boolean; onPress?: () => void; /** Adds a small cross. Called once the chip is gone. */ onRemove?: () => void; icon?: string; /** Show a tick while chosen. The chip gets wider for it. */ mark?: boolean; /** How many there are behind it. */ count?: number; small?: boolean; /** Its ground. Without it, the one from your theme. */ look?: Look; role?: 'button' | 'radio' | 'checkbox'; disabled?: boolean; /** Only for groups. */ way?: Way };
 /** The room between two chips. One that goes takes it along. */
 const GAP = 8;
 
+/** For a group in which the arrow keys go from one chip to the next. */
+export type Way = { hold: (el: unknown) => void; stop: boolean; keys: Record<string, () => void> };
+
 /** A small word you can choose, or take away. */
-export function Chip({ label, selected = false, onPress, onRemove, icon, mark = !icon, role = 'button', count, small, look, disabled }: Props) {
+export function Chip({ label, selected = false, onPress, onRemove, icon, mark = !icon, role = 'button', count, small, look, disabled, way, testID, accessibilityHint }: Props) {
   const t = useTheme(look);
   const on = useSharedValue(selected ? 1 : 0);
   const room = useSharedValue(selected && mark ? 1 : 0);
@@ -46,7 +53,8 @@ export function Chip({ label, selected = false, onPress, onRemove, icon, mark = 
     timer.current = setTimeout(() => onRemove?.(), 190);
   };
   const press = () => {
-    if (disabled) return;
+    // The chosen one of several stays chosen.
+    if (disabled || (role === 'radio' && selected)) return;
     tick();
     onPress?.();
   };
@@ -60,23 +68,23 @@ export function Chip({ label, selected = false, onPress, onRemove, icon, mark = 
         </View>
       )}
       {!icon && mark && <Animated.View style={[s.slot, slot]}><Drawn d={SIGNS.check} on={selected} size={20} color={ink} /></Animated.View>}
-      <Animated.Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={[s.word, { fontFamily: t.font }, word]}>{label}</Animated.Text>
-      {count !== undefined && <Animated.Text maxFontSizeMultiplier={1.4} style={[s.count, { fontFamily: t.font }, more]}>{count}</Animated.Text>}
+      <AnimatedText numberOfLines={1} maxFontSizeMultiplier={1.4} style={[s.word, { fontFamily: t.font }, word]}>{label}</AnimatedText>
+      {count !== undefined && <AnimatedText testID={within(testID, 'count')} maxFontSizeMultiplier={1.4} style={[s.count, { fontFamily: t.font }, more]}>{count}</AnimatedText>}
     </>
   );
-  const high = roomOf(t, small ? 32 : 38), radius = Math.min(t.radius, 20), reach = (44 - high) / 2;
+  const high = roomOf(t, small ? 32 : 38) + gain(t, 14), radius = Math.min(t.radius, 20), reach = Math.max(0, (44 - high) / 2);
   const side = roomOf(t, plain || small ? 12 : 15);
   const inside = [s.inside, { height: high, paddingLeft: icon && !plain ? side - 3 : plain && !onPress ? 0 : side, paddingRight: onRemove ? 0 : side }];
   return (
-    <Animated.View onLayout={(e) => !leaving && setWide(e.nativeEvent.layout.width)} style={[s.chip, { height: high, borderRadius: radius, opacity: disabled ? (plain ? 0.66 : 0.8) : 1 }, !selected && ground(t), leaving && { overflow: 'hidden' }, face, fold]}>
+    <Animated.View onLayout={(e) => !leaving && setWide(e.nativeEvent.layout.width)} style={[s.chip, { height: high, borderRadius: radius, opacity: disabled ? (plain ? 0.66 : t.look === 'outline' && !selected ? t.faint : 0.8) : 1 }, !selected && ground(t), leaving && { overflow: 'hidden' }, face, fold]}>
       {onPress ? (
-        <Press hitSlop={{ top: reach, bottom: reach }} radius={radius} accessibilityRole={role} accessibilityLabel={count === undefined ? label : `${label}, ${count}`} {...state} disabled={disabled} onPress={press} {...webKeys({ ' ': press, ...(onRemove ? { Delete: remove, Backspace: remove } : {}) }, false)} style={inside}>{words}</Press>
+        <Press ref={way?.hold} {...(way ? { tabIndex: way.stop ? 0 : -1 } : null)} testID={testID} accessibilityHint={accessibilityHint} hitSlop={{ top: reach, bottom: reach }} radius={radius} accessibilityRole={role} accessibilityLabel={count === undefined ? label : `${label}, ${count}`} {...state} disabled={disabled} onPress={press} {...webKeys({ ' ': press, ...way?.keys, ...(onRemove ? { Delete: remove, Backspace: remove } : {}) }, false)} style={inside}>{words}</Press>
       ) : (
-        <View style={inside}>{words}</View>
+        <View testID={testID} style={inside}>{words}</View>
       )}
       {onRemove && (
         // Nothing to press beside it: then the cross reaches a little into the word.
-        <Press hitSlop={{ top: reach, bottom: reach, right: GAP / 2, left: onPress ? 0 : 8 }} inset radius={radius} accessibilityRole="button" accessibilityLabel={`Remove ${label}`} disabled={disabled} onPress={remove} style={[s.x, { height: high }, !!onPress && { width: 40 }]}>
+        <Press testID={within(testID, 'remove')} hitSlop={{ top: reach, bottom: reach, right: GAP / 2, left: onPress ? 0 : 8 }} inset radius={radius} accessibilityRole="button" accessibilityLabel={wordOf(t, 'remove', label)} disabled={disabled} onPress={remove} style={[s.x, { height: high }, !!onPress && { width: 40 }]}>
           <Sign d={SIGNS.cross} size={18} color={selected || disabled ? ink : t.quiet} />
         </Press>
       )}

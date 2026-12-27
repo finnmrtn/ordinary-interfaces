@@ -1,32 +1,45 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
-import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
+import { View } from 'react-native';
+import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withRepeat, withSpring, withTiming } from 'react-native-reanimated';
+import { useReducedMotion } from './calm';
+import type { Fit } from './fit';
 import { useSeen } from './glance';
-import { Drawn, SIGNS, SwapText } from './parts';
+import { TurnText } from './FieldError';
+import { Drawn, SIGNS } from './parts';
 import { roomOf, roomy, useTheme } from './theme';
+import { Text } from './words';
 
-type Props = { label: string; /** 0 to 1. Leave it out as long as nobody knows. */ value?: number; /** Your words instead of the percent: 12 of 40 photos. */ says?: string; /** What it says at the end. */ done?: string; /** No words, only the bar. The label is still read out. */ bare?: boolean; tall?: number; color?: string };
+type Props = Fit & { label: string; /** 0 to 1. Leave it out as long as nobody knows. It may fall as well, for the next upload in the same bar. */ value?: number; /** Your words instead of the percent: 12 of 40 photos. */ says?: string; /** What it says at the end. Without it Done, and with `bare` or `exact` nothing of its own: full is not always finished. */ done?: string; /** For what is measured and not loaded: storage, days that are left. It follows at once, back as well. */ exact?: boolean; /** No words, only the bar. The label is still read out, and how far it is. */ bare?: boolean; tall?: number; color?: string };
 
-/** How far it is. It never runs backwards, and glides over jumps. When nobody knows yet, it says that too. */
-export function ProgressBar({ label, value, says, done = 'Done', bare, tall = 8, color }: Props) {
+/** How far it is. Counted again it does not run backwards, and it glides over jumps. When nobody knows yet, it says that too. */
+export function ProgressBar({ label, value, says, done, exact, bare, tall = 8, color, testID, accessibilityHint }: Props) {
   const t = useTheme();
   const s = styles(t);
   const still = useReducedMotion();
   const known = value !== undefined;
-  // A worker that counts again must not take away what people already saw. Back to 0 is a new start.
-  const most = useRef(0);
-  const now = Math.max(0, Math.min(1, value ?? 0));
-  most.current = now === 0 || !known ? 0 : Math.max(most.current, now);
-  const at = most.current, full = known && at >= 1;
+  // A worker that counts again must not take away what people already saw, so a small step back waits. After the end, or below half, it is a new start.
+  const most = useRef(0), [, again] = useState(0);
+  const now = Math.max(0, Math.min(1, value ?? 0)), back = !exact && known && most.current < 1 && now < most.current && now >= most.current / 2;
+  if (!back) most.current = known ? now : 0;
+  // What is still smaller after a second is simply true.
+  useEffect(() => {
+    if (!back) return;
+    const id = setTimeout(() => { most.current = 0; again((n) => n + 1); }, 1000);
+    return () => clearTimeout(id);
+  }, [back]);
+  // The word for the end, where there is one. Only then a full bar is an end.
+  const at = most.current, end = done ?? (bare || exact ? undefined : 'Done'), full = known && at >= 1 && end !== undefined;
   const p = useSharedValue(at), run = useSharedValue(0), lost = useSharedValue(known ? 0 : 1);
   const [wide, setWide] = useState(0), [box, seen] = useSeen();
-  const was = useRef(known);
+  const was = useRef(known), last = useRef(at);
   useEffect(() => {
     // The piece that was looking becomes the bar, so the bar is not on a way of its own as well.
     if (known && !was.current) p.value = at;
-    else p.value = at === 0 ? withTiming(0, { duration: 160 }) : withSpring(at, { ...t.spring, duration: 700, dampingRatio: 1 });
+    else if (exact) p.value = withSpring(at, { ...t.spring, dampingRatio: 1 });
+    else p.value = at < last.current ? withTiming(at, { duration: 160 }) : withSpring(at, { ...t.spring, duration: 700, dampingRatio: 1 });
     was.current = known;
-  }, [at, known, p, t.spring]);
+    last.current = at;
+  }, [at, known, exact, p, t.spring]);
   useEffect(() => { lost.value = known ? withSpring(0, { ...t.spring, dampingRatio: 1 }) : withTiming(1, { duration: 220 }); }, [known, lost, t.spring]);
   useEffect(() => {
     // It stops where it is and turns into the bar from there.
@@ -41,15 +54,25 @@ export function ProgressBar({ label, value, says, done = 'Done', bare, tall = 8,
     const a = Math.max(0, from) * k, b = Math.min(1, from + 0.4) * k + p.value * (1 - k);
     return { left: a * wide, width: b - a > 0.001 ? Math.max(Math.min(1, (b - a) * 40) * tall, (b - a) * wide) : 0 };
   });
-  const words = full ? done : says ?? (known ? `${Math.floor(at * 100)}%` : '');
+  const words = full ? end : says ?? (known ? `${Math.floor(at * 100)}%` : '');
+  // A number that counts along stays plain. One that changes now and then rolls, and the last word always does.
+  const count = useRef({ words, at: 0, still: false }), said = count.current;
+  if (said.words !== words) count.current = { words, at: Date.now(), still: !full && Date.now() - said.at < 250 };
+  // The tick is drawn once the bar has arrived.
+  const [there, arrive] = useState(full);
+  useEffect(() => {
+    const id = setTimeout(() => arrive(full), full ? 300 : 0);
+    return () => clearTimeout(id);
+  }, [full]);
   const paint = color ?? t.accent;
   return (
-    <View ref={box} accessible accessibilityRole="progressbar" accessibilityLabel={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={known ? Math.round(at * 100) : undefined} aria-valuetext={words || 'Not known yet'} accessibilityValue={known ? { min: 0, max: 100, now: Math.round(at * 100), text: words } : { text: 'Not known yet' }} style={{ gap: roomOf(t, 10) }}>
+    <View ref={box} testID={testID} accessibilityHint={accessibilityHint} accessible accessibilityRole="progressbar" accessibilityLabel={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={known ? Math.round(at * 100) : undefined} aria-valuetext={words || t.words.unknown} accessibilityValue={known ? { min: 0, max: 100, now: Math.round(at * 100), text: words } : { text: t.words.unknown }} style={{ gap: roomOf(t, 10) }}>
       {!bare && (
         <View aria-hidden style={s.top}>
           <Text maxFontSizeMultiplier={1.4} style={{ flex: 1, marginRight: roomOf(t, 8), fontSize: 16, lineHeight: 22, fontWeight: '500', color: t.text, fontFamily: t.font }}>{label}</Text>
-          {full && <Drawn d={SIGNS.check} on size={18} color={t.text} />}
-          {full ? <SwapText style={s.says}>{done}</SwapText> : <Text maxFontSizeMultiplier={1.4} style={[s.says, { color: t.quiet, fontFamily: t.font }]}>{words}</Text>}
+          {/* Its place is always there, so the label never breaks anew at the very end. */}
+          <Drawn d={SIGNS.check} on={there} size={18} color={t.text} />
+          <TurnText right still={count.current.still} style={s.says} color={full ? t.text : t.quiet}>{words}</TurnText>
         </View>
       )}
       <View aria-hidden onLayout={(e) => setWide(e.nativeEvent.layout.width)} style={{ height: tall, borderRadius: tall / 2, overflow: 'hidden', backgroundColor: t.muted }}>
