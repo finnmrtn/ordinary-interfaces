@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Platform, View } from 'react-native';
+import { Platform, View, type TextInputProps } from 'react-native';
 import Animated, { useAnimatedProps, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 import { useReducedMotion } from './calm';
-import { fade, TurnText } from './FieldError';
+import { fade, redOf, TurnText } from './FieldError';
 import type { Fit } from './fit';
 import { penOf, roomy, tick, useTheme, wordOf } from './theme';
 import { type HTMLInputElement } from './web';
@@ -41,8 +41,18 @@ export function cut(now: string, before: string, max: number, caret?: number): [
   return [text + tail, text.length];
 }
 
+/**
+ * There is one way to count, the one people count in: an emoji is one, and so is a letter with an accent. As soon as a field counts, `maxLength` is
+ * counted like that as well and ends the typing here, because the input itself counts the family emoji as eleven. A `maxLength` alone is left to the input.
+ */
+export function endOf({ max, count, hard, input }: { max?: number; count?: 'always' | 'of'; hard?: boolean; input?: TextInputProps }) {
+  const most = input?.maxLength, ours = max !== undefined || !!count || !!hard;
+  if (most === undefined || !ours) return { shown: max, stop: hard ? max : undefined, input };
+  return { shown: max ?? (count && most), stop: hard ? Math.min(max ?? most, most) : most, input: { ...input, maxLength: undefined } };
+}
+
 type Caret = { where: (now: string, before: string) => number; put: (at: number) => void };
-/** For a field where the typing ends at `max`. It counts like the count beside it, so the two never disagree, and `maxLength` is not needed. */
+/** For a field where the typing ends at `max`. It counts like the count beside it, so the two never disagree. */
 export function useEnd({ max, value, onChange, input, caret }: { /** Without it nothing ends. */ max?: number; value: string; onChange: (text: string) => void; input: React.RefObject<any>; caret: Caret }) {
   const [, again] = useState(0), word = useRef<string | null>(null);
   const take = (text: string, before: string) => {
@@ -89,7 +99,7 @@ export function CharacterCount({ value, max, from, show = 'left', say: said, tes
   const look = useAnimatedStyle(() => ({ opacity: seen.value }));
   return (
     <View testID={testID} style={[s.box, ring && s.line]}>
-      <Animated.View aria-hidden style={look}><TurnText right style={s.text} color={left < 0 ? t.danger : left === 0 ? t.text : t.quiet}>{show === 'of' ? `${used} / ${max}` : ring ? `${left}` : say(left)}</TurnText></Animated.View>
+      <Animated.View aria-hidden style={look}><TurnText right style={s.text} color={left < 0 ? redOf(t) : left === 0 ? t.text : t.quiet}>{show === 'of' ? `${used} / ${max}` : ring ? `${left}` : say(left)}</TurnText></Animated.View>
       {ring && <Ring part={used / max} />}
       <View accessibilityLiveRegion="polite" style={s.said}><Text style={{ fontFamily: t.font }}>{on && loud ? say(left) : ''}</Text></View>
     </View>
@@ -117,7 +127,7 @@ function Ring({ part }: { part: number }) {
 }
 
 const styles = roomy((r) => ({
-  box: { minHeight: 20, marginLeft: 'auto' },
+  box: { minHeight: 20, marginStart: 'auto' },
   line: { flexDirection: 'row', alignItems: 'center', gap: r(6) },
   text: { fontSize: 14, lineHeight: 20, fontWeight: '500', fontVariant: ['tabular-nums'] },
   said: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0.01 },

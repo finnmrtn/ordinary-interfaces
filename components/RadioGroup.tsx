@@ -3,25 +3,26 @@ import { View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { within, type Fit } from './fit';
 import { useRove } from './parts';
-import { gain, ground, hem, lineColor, markColor, Press, roomOf, roomy, rowType, tick, useTheme, webKeys, type Look } from './theme';
+import { gain, ground, hem, lineColor, markColor, MIDDLE, Press, roomOf, roomy, rowType, tick, useTheme, webKeys, type Look } from './theme';
+import { useWay } from './way';
 import { Text } from './words';
 
 type Item = { id: string; label: string; note?: string; disabled?: boolean };
-type Props = Fit & { /** Read out, not drawn. Write your own heading above when people should see one. */ label: string; items: Item[]; value: string | null; onChange: (id: string) => void; /** The dots after the words. */ end?: boolean; /** A thin line between the rows. */ lines?: boolean; /** One ground under all of them. They stand free without it. */ look?: Look };
+type Props = Fit & { /** Read out, not drawn. Write your own heading above when people should see one. */ label: string; items: Item[]; value: string | null; onChange: (id: string) => void; /** The dots after the words. */ end?: boolean; /** The dots in the middle of their rows, also where there is a note. Without it they stand beside the first line. */ middle?: boolean; /** A thin line between the rows. */ lines?: boolean; /** One ground under all of them. They stand free without it. */ look?: Look };
 const DOT = 22;
 const CORE = 8;
 
 /** There is only one dot. It travels to what you choose. */
-export function RadioGroup({ label, items, value, onChange, end, lines, look = 'plain', testID }: Props) {
-  const t = useTheme();
+export function RadioGroup({ label, items, value, onChange, end, middle, lines, look = 'plain', testID }: Props) {
+  const t = useTheme(), way = useWay();
   const s = styles(t);
   const at = items.findIndex((i) => i.id === value);
-  const [tops, setTops] = useState<number[]>([]);
+  const [rows, setRows] = useState<{ y: number; h: number }[]>([]);
   const rove = useRove(items.length);
   const front = useSharedValue(-1);
   const back = useSharedValue(-1);
   const seen = useSharedValue(at >= 0 ? 1 : 0);
-  const y = at >= 0 ? tops[at] : undefined;
+  const row = at >= 0 ? rows[at] : undefined, y = row && row.y + (middle ? (row.h - DOT) / 2 : 11 + gain(t, 12) + (t.rowText.size - 16) / 2);
   useEffect(() => {
     if (y === undefined) {
       if (at < 0) seen.value = withTiming(0, { duration: 140 });
@@ -57,12 +58,12 @@ export function RadioGroup({ label, items, value, onChange, end, lines, look = '
   };
   const stop = at >= 0 ? at : items.findIndex((i) => !i.disabled);
   const block = look !== 'plain', asleep = at >= 0 && !!items[at].disabled;
-  const across = (inset: number) => (end ? { right: inset } : { left: inset });
+  const across = (inset: number) => (end ? { end: inset } : { start: inset });
   return (
     <View testID={testID} accessibilityRole="radiogroup" accessibilityLabel={label} style={block && [ground({ ...t, look }), { borderRadius: t.radius, paddingVertical: roomOf(t, 6), paddingHorizontal: roomOf(t, Math.max(16, Math.min(Math.round(t.radius * 0.72), 22))) }]}>
       <View>
         {items.map((it, i) => (
-          <View key={it.id} style={lines && i < items.length - 1 ? { borderBottomWidth: 1, borderBottomColor: t.line ?? `${t.text}14` } : undefined} onLayout={(e) => { const top = e.nativeEvent.layout.y + 11 + gain(t, 12) + (t.rowText.size - 16) / 2; setTops((l) => { if (l[i] === top) return l; const n = [...l]; n[i] = top; return n; }); }}>
+          <View key={it.id} style={lines && i < items.length - 1 ? { borderBottomWidth: 1, borderBottomColor: t.line ?? `${t.text}14` } : undefined} onLayout={(e) => { const { y: top, height } = e.nativeEvent.layout, h = height - (lines && i < items.length - 1 ? 1 : 0); setRows((l) => { if (l[i]?.y === top && l[i].h === h) return l; const n = [...l]; n[i] = { y: top, h }; return n; }); }}>
             <Press
               ref={rove.hold(i)}
               testID={within(testID, it.id)}
@@ -74,10 +75,10 @@ export function RadioGroup({ label, items, value, onChange, end, lines, look = '
               aria-checked={i === at}
               disabled={it.disabled}
               onPress={() => choose(i)}
-              {...webKeys({ ' ': () => choose(i), ArrowDown: () => go(i, 1), ArrowRight: () => go(i, 1), ArrowUp: () => go(i, -1), ArrowLeft: () => go(i, -1) }, false)}
+              {...webKeys({ ' ': () => choose(i), ArrowDown: () => go(i, 1), ArrowRight: () => go(i, 1), ArrowUp: () => go(i, -1), ArrowLeft: () => go(i, -1) }, false, way)}
               style={[s.row, end && { flexDirection: 'row-reverse' }]}
             >
-              <View style={[s.ring, t.rowText.size !== 16 && { top: (t.rowText.size - 16) / 2 }, { backgroundColor: it.disabled ? 'transparent' : t.paper ?? t.surface, ...hem(it.disabled ? lineColor(t, '40') : markColor(t), t.lineWidth) }]} />
+              <View style={[s.ring, middle ? MIDDLE : t.rowText.size !== 16 && { top: (t.rowText.size - 16) / 2 }, { backgroundColor: it.disabled ? 'transparent' : t.paper ?? t.surface, ...hem(it.disabled ? lineColor(t, '40') : markColor(t), t.lineWidth) }]} />
               <View style={{ flex: 1, opacity: it.disabled ? 0.78 : 1 }}>
                 <Text maxFontSizeMultiplier={1.4} style={[rowType(t, 24), { color: it.disabled ? t.quiet : t.text, fontFamily: t.font }]}>{it.label}</Text>
                 {!!it.note && <Text maxFontSizeMultiplier={1.4} style={[s.note, { color: t.quiet, fontFamily: t.font }]}>{it.note}</Text>}

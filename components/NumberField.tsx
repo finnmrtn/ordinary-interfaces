@@ -8,7 +8,8 @@ import { join, seat, useHandle, type FieldProps, type FieldRef } from './field';
 import { within } from './fit';
 import { Sign } from './parts';
 import { TextField } from './TextField';
-import { tick, useTheme } from './theme';
+import { tick, useTheme, wordOf } from './theme';
+import { MEASURED, runs, useWay } from './way';
 import { clearTimeout } from './web';
 import { AnimatedText, Text } from './words';
 
@@ -48,9 +49,9 @@ type Props = Omit<FieldProps, 'value' | 'onChange' | 'check'> & {
   before?: string;
   after?: string;
   locale?: string;
-  /** Shows a handle on the right. Pull it sideways to change the number. */
+  /** Shows a handle at the end. Pull it sideways to change the number. */
   drag?: boolean;
-  /** Said when a number was moved back into its limits. */
+  /** Said when a number was moved back into its limits. Without it, `most` and `least` from the `words` of your theme. */
   limits?: (value: number) => string;
   /** For everything the input itself can do, such as the return key. */
   input?: TextInputProps;
@@ -85,7 +86,7 @@ function Reel({ value, from, decimals, locale, wide, keep, color, font }: Wheels
   const there = (n: number, x: string, at: number) => (at > decimals ? n >= 10 ** at : at === decimals && !x ? true : keep || n % 10 ** (x ? decimals : at + 1) !== 0);
   const face = { ...PLAIN, lineHeight: LINE, color, fontFamily: font };
   return (
-    <View style={s.reel}>
+    <View {...runs(1, [s.reel, useWay() < 0 && { justifyContent: 'flex-end' }])}>
       <Text maxFontSizeMultiplier={1.4} style={face}>{'\u200b'}</Text>
       <Stand on={value < 0} was={from < 0} wide={wide['-']}><Text maxFontSizeMultiplier={1.4} style={face}>-</Text></Stand>
       {signs.map(({ x, at }) => (
@@ -121,12 +122,12 @@ function Figure({ d, p, face, wide, children }: { d: number; p: SharedValue<numb
 }
 
 /** A number to type or to drag. The limits wait until you leave, so you can write 12 even if 1 is too little. */
-export function NumberField({ value, onChange, min = -Infinity, max = Infinity, step = 1, decimals = 0, locale, drag = true, limits = (v) => (v === max ? `${v} is the most` : `${v} is the least`), hint, input, ref, ...p }: Props) {
-  const t = useTheme(p.look);
+export function NumberField({ value, onChange, min = -Infinity, max = Infinity, step = 1, decimals = 0, locale, drag = true, limits, hint, input, ref, ...p }: Props) {
+  const t = useTheme(p.look), way = useWay(), edge = limits ?? ((v: number) => wordOf(t, v === max ? 'most' : 'least', '', v));
   const show = (n: number | null) => (n === null ? '' : new Intl.NumberFormat(locale, { maximumFractionDigits: decimals }).format(n));
   // While someone writes, the text is theirs. Outside of that it follows the value.
   const [draft, setDraft] = useState<string | null>(null);
-  const [note, setNote] = useState(''), [left, setLeft] = useState(0), field = useRef<any>(null);
+  const [note, setNote] = useState(''), [spot, setSpot] = useState({ x: 0, width: 0 }), field = useRef<any>(null);
   const round = (n: number) => Number(n.toFixed(decimals));
   const fit = (n: number) => Math.min(max, Math.max(min, round(n)));
   const now = useRef({ value, move: (_n: number, _from?: number) => {}, from: 0, zero: 0, edge: null as number | null });
@@ -139,7 +140,7 @@ export function NumberField({ value, onChange, min = -Infinity, max = Infinity, 
   now.current.move = (n: number, from = now.current.value ?? undefined) => {
     const next = fit(n);
     setDraft(null);
-    setNote(next !== round(n) ? limits(next) : '');
+    setNote(next !== round(n) ? edge(next) : '');
     if (!calm && signs.every((x) => wide[x]) && from !== undefined && next !== from) { setRoll((o) => o ?? from); still(); }
     if (next !== now.current.value) { tick(); now.current.value = next; onChange(next); }
   };
@@ -149,7 +150,7 @@ export function NumberField({ value, onChange, min = -Infinity, max = Infinity, 
 
   // The arrows darken under a mouse and reach out while they are pulled. At a limit they give a little, like something that is held.
   const near = useSharedValue(0), held = useSharedValue(0), give = useSharedValue(0);
-  const arrows = useAnimatedStyle(() => ({ opacity: 0.62 + 0.38 * Math.max(near.value, held.value), transform: [{ translateX: give.value }, { scaleX: 1 + held.value * 0.16 + Math.abs(give.value) * 0.02 }] }));
+  const arrows = useAnimatedStyle(() => ({ opacity: 0.62 + 0.38 * Math.max(near.value, held.value), transform: [{ translateX: way * give.value }, { scaleX: 1 + held.value * 0.16 + Math.abs(give.value) * 0.02 }] }));
   const grab = () => { now.current.from = now.current.value ?? start; now.current.zero = 0; now.current.edge = null; setPulled(true); setMet(true); };
   const letGo = () => { setPulled(false); still(); };
   const pull = (all: number) => {
@@ -167,11 +168,11 @@ export function NumberField({ value, onChange, min = -Infinity, max = Infinity, 
   const over = (on: number) => { near.value = withTiming(on, { duration: 120 }); };
   const pan = useMemo(() => Gesture.Pan().enabled(!p.disabled).minDistance(3)
     .onBegin(() => { held.value = withTiming(1, { duration: 100 }); scheduleOnRN(grab); })
-    .onUpdate((e) => scheduleOnRN(pull, e.translationX))
+    .onUpdate((e) => scheduleOnRN(pull, way * e.translationX))
     .onFinalize(() => { held.value = withTiming(0, { duration: 180 }); give.value = withSpring(0, t.bounce); scheduleOnRN(letGo); }),
     // The handlers read the latest numbers from a ref.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [p.disabled, step, min, max, held, t.bounce]);
+    [p.disabled, step, min, max, held, way, t.bounce]);
 
   return (
     <TextField
@@ -183,7 +184,7 @@ export function NumberField({ value, onChange, min = -Infinity, max = Infinity, 
       over={met ? (
         <>
           <Ruler signs={signs} font={t.font} onWide={(x, w) => setWide((o) => (o[x] === w ? o : { ...o, [x]: w }))} />
-          {roll !== null && value !== null && draft === null && <View aria-hidden style={[StyleSheet.absoluteFill, seat(p, t), { left, pointerEvents: 'none' }]}><Reel value={value} from={roll} decimals={decimals} locale={locale} wide={wide} keep={pulled} color={t.text} font={t.font} /></View>}
+          {roll !== null && value !== null && draft === null && <View aria-hidden style={[StyleSheet.absoluteFill, MEASURED, { pointerEvents: 'none' }]}><View style={[StyleSheet.absoluteFill, seat(p, t), way > 0 ? { left: spot.x } : { left: spot.x, right: 'auto', width: spot.width }]}><Reel value={value} from={roll} decimals={decimals} locale={locale} wide={wide} keep={pulled} color={t.text} font={t.font} /></View></View>}
         </>
       ) : undefined}
       onEnter={() => setMet(true)}
@@ -198,12 +199,12 @@ export function NumberField({ value, onChange, min = -Infinity, max = Infinity, 
       input={join({
         ...(min < 0 && Platform.OS === 'ios' ? { inputMode: 'text' as const } : {}),
         style: [PLAIN, roll !== null && draft === null && ({ color: 'transparent', caretColor: t.text } as object)],
-        onLayout: (e: any) => setLeft(e.nativeEvent.layout.x),
+        onLayout: (e: any) => { const { x, width } = e.nativeEvent.layout; setSpot((o) => (o.x === x && o.width === width ? o : { x, width })); },
         onKeyPress: (e: any) => {
-          const k = e.nativeEvent.key, way = k === 'ArrowUp' ? 1 : k === 'ArrowDown' ? -1 : 0;
-          if (!way) return;
+          const k = e.nativeEvent.key, up = k === 'ArrowUp' ? 1 : k === 'ArrowDown' ? -1 : 0;
+          if (!up || p.disabled) return;
           e.preventDefault?.();
-          by(way * (e.nativeEvent.shiftKey ? 10 : 1));
+          by(up * (e.nativeEvent.shiftKey ? 10 : 1));
         },
       }, input)}
       onLeave={() => {
@@ -227,5 +228,5 @@ const s = StyleSheet.create({
   reel: { flex: 1, flexDirection: 'row', alignItems: 'center', overflow: 'hidden' },
   ruler: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 },
   rule: { position: 'absolute', left: 0, top: 0 },
-  grip: { width: 44, height: 44, marginRight: -13, alignItems: 'center', justifyContent: 'center', ...(Platform.OS === 'web' ? ({ cursor: 'ew-resize', touchAction: 'pan-y', userSelect: 'none' } as object) : {}) },
+  grip: { width: 44, height: 44, marginEnd: -13, alignItems: 'center', justifyContent: 'center', ...(Platform.OS === 'web' ? ({ cursor: 'ew-resize', touchAction: 'pan-y', userSelect: 'none' } as object) : {}) },
 });

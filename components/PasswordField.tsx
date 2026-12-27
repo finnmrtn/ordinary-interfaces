@@ -8,15 +8,18 @@ import { insetOf, join, seat, useFieldTheme, type FieldProps, type FieldRef } fr
 import { fade, TurnText } from './FieldError';
 import { inline, within } from './fit';
 import { TextField } from './TextField';
-import { faceOf, penOf, Press, roomOf, roomy, tick, useTheme } from './theme';
+import { faceOf, penOf, Press, roomOf, roomy, tick, useTheme, wordOf } from './theme';
+import { runs, useWay } from './way';
 import { document, getComputedStyle, navigator, type HTMLElement, type HTMLInputElement } from './web';
-import { Text } from './words';
+import { Text, wordAlone } from './words';
 
 type Props = FieldProps & {
   /** A new one, or the one people already have. Password managers need to know. */
   fresh?: boolean;
-  /** A word or an eye on the right. */
+  /** A word or an eye at the end. */
   toggle?: 'word' | 'eye';
+  /** What the button says. Without them, Show and Hide from the `words` of your theme. */
+  /** Without it, `show` and `hide` from the `words` of your theme. */
   words?: [show: string, hide: string];
   /** What the button is called for the ear. Without it, the word and the label: Show password. */
   says?: [show: string, hide: string];
@@ -50,6 +53,8 @@ const drawn = (d: Dot, font: string) => ({ fontFamily: font, fontSize: SIZE, Web
 /** Where each letter of a text begins and how wide it is, drawn with this face. */
 function places(text: string, face: { fontFamily?: string; fontSize: number }, near: HTMLElement) {
   const el = document.createElement('span');
+  // The browser goes by the first letter, as in the line itself.
+  el.dir = 'auto';
   Object.assign(el.style, { position: 'absolute', visibility: 'hidden', whiteSpace: 'pre', font: `400 ${face.fontSize}px ${face.fontFamily ?? getComputedStyle(near).fontFamily}` });
   el.textContent = text;
   near.appendChild(el);
@@ -66,8 +71,8 @@ function places(text: string, face: { fontFamily?: string; fontSize: number }, n
 }
 
 /** Shows and hides what you typed. Every dot turns into its letter, the cursor stays where it was. */
-export function PasswordField({ fresh, toggle = 'word', words = ['Show', 'Hide'], says, rules, input, ref, ...p }: Props) {
-  const t = useFieldTheme(p.look, p.disabled), calm = useReducedMotion();
+export function PasswordField({ fresh, toggle = 'word', words, says, rules, input, ref, ...p }: Props) {
+  const t = useFieldTheme(p.look, p.disabled), calm = useReducedMotion(), way = useWay();
   const s = styles(t);
   const [open, setOpen] = useState(false);
   const [here, setHere] = useState(false);
@@ -84,6 +89,8 @@ export function PasswordField({ fresh, toggle = 'word', words = ['Show', 'Hide']
   }, [font]);
   const seen = useSharedValue(0);
   const [row, setRow] = useState<ReturnType<typeof places> | null>(null);
+  // From right to left the row stands at the other end, and still reads from the left.
+  const last = row?.[row.length - 1], ends = last ? last.x + last.w : 0;
   const done = () => setRow(null);
   // iOS empties a hidden field on the first key after it was hidden. This remembers that it is about to.
   const shut = useRef(false);
@@ -110,7 +117,9 @@ export function PasswordField({ fresh, toggle = 'word', words = ['Show', 'Hide']
     if (row) { seen.value = open ? 1 : 0; setRow(null); }
     p.onChange(lost ? p.value + x : x);
   };
-  const label = says?.[open ? 1 : 0] ?? `${words[open ? 1 : 0]} ${inline(p.label)}`;
+  const two = words ?? [wordAlone(t, 'show'), wordAlone(t, 'hide')], label = says?.[open ? 1 : 0] ?? (words ? `${words[open ? 1 : 0]} ${inline(p.label)}` : wordOf(t, open ? 'hide' : 'show', inline(p.label)));
+  // The eye stands in the round end like the cross does, and never sticks out over the edge.
+  const pad = insetOf(t), pull = { marginEnd: pad > 14 ? -roomOf(t, 18) : t.sides.field !== undefined && t.look !== 'plain' ? -pad : -14 };
   return (
     <TextField
       {...p}
@@ -120,16 +129,16 @@ export function PasswordField({ fresh, toggle = 'word', words = ['Show', 'Hide']
       onLeave={() => setHere(false)}
       over={row ? (
         <View aria-hidden style={[StyleSheet.absoluteFill, seat(p, t), s.over]}>
-          <View style={s.row}>
+          <View {...runs(1, [s.row, way < 0 && { alignSelf: 'flex-start', width: ends }])}>
             {/* An empty letter gives the line its height, so both texts stand on the same ground. */}
             <Text maxFontSizeMultiplier={1.4} style={[s.letter, { fontFamily: t.font }]}>{'\u200b'}</Text>
-            {row.map((x, i) => <Letter key={i} {...x} i={i} of={row.length} seen={seen} calm={calm} dot={dot} />)}
+            {row.map((x, i) => <Letter key={i} {...x} i={i} from={way > 0 ? i * STEP - dot.lead : ends - (row.length - 1 - i) * STEP - dot.w + dot.lead} of={row.length} seen={seen} calm={calm} dot={dot} />)}
           </View>
         </View>
       ) : undefined}
       input={{ ...join({
         // A long row fades out instead of ending in half a dot.
-        ...(web && !open && p.value ? { style: { ...drawn(dot, font), letterSpacing: STEP - dot.w, marginLeft: -OUT, textIndent: OUT - dot.lead, textOverflow: 'clip', maskImage: `linear-gradient(to left, transparent, #000 14px${here && p.value.length * STEP > (field.current?.clientWidth ?? 1e4) ? ', #000 calc(100% - 18px), transparent' : ''})`, ...(row ? { color: 'transparent', caretColor: t.text } : {}) } as object } : row ? { style: { color: 'transparent', caretColor: t.text } as object } : {}),
+        ...(web && !open && p.value ? { style: { ...drawn(dot, font), letterSpacing: STEP - dot.w, ...(way > 0 ? { marginStart: -OUT, textIndent: OUT - dot.lead } : { marginStart: dot.w - dot.lead - STEP }), textOverflow: 'clip', maskImage: `linear-gradient(to ${way > 0 ? 'left' : 'right'}, transparent, #000 14px${here && p.value.length * STEP > (field.current?.clientWidth ?? 1e4) ? ', #000 calc(100% - 18px), transparent' : ''})`, ...(row ? { color: 'transparent', caretColor: t.text } : {}) } as object } : row ? { style: { color: 'transparent', caretColor: t.text } as object } : {}),
         autoComplete: fresh ? 'new-password' : 'current-password',
         textContentType: fresh ? 'newPassword' : 'password',
         passwordRules: rules,
@@ -140,12 +149,12 @@ export function PasswordField({ fresh, toggle = 'word', words = ['Show', 'Hide']
       end={
         // Pressing it with a mouse must not take the cursor out of the field.
         <View {...(Platform.OS === 'web' ? ({ onMouseDown: (e: any) => e.preventDefault() } as object) : {})}>
-          <Press testID={within(input?.testID ?? p.testID, 'eye')} inset veil="transparent" touch={`${t.text}12`} give={0.06} radius={Math.max(4, Math.min(t.radius - 4, 22))} accessibilityRole="button" accessibilityLabel={label} disabled={p.disabled} onPress={flip} style={[s.press, toggle === 'eye' ? s.eye : s.words, toggle === 'eye' && insetOf(t) > 14 && { marginRight: -roomOf(t, 18) }]}>
+          <Press testID={within(input?.testID ?? p.testID, 'eye')} inset veil="transparent" touch={`${t.text}12`} give={0.06} radius={Math.max(4, Math.min(t.radius - 4, 22))} accessibilityRole="button" accessibilityLabel={label} disabled={p.disabled} onPress={flip} style={[s.press, toggle === 'eye' ? [s.eye, pull] : s.words]}>
             {toggle === 'eye' ? <Eye open={open} /> : (
               <View aria-hidden>
                 {/* Both words give the room, so the button keeps its width. */}
-                {words.map((w) => <View key={w} style={s.hold}><Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={[s.word, { fontFamily: t.font }]}>{w}</Text></View>)}
-                <TurnText right style={s.word}>{words[open ? 1 : 0]}</TurnText>
+                {two.map((w) => <View key={w} style={s.hold}><Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={[s.word, { fontFamily: t.font }]}>{w}</Text></View>)}
+                <TurnText right style={s.word}>{two[open ? 1 : 0]}</TurnText>
               </View>
             )}
           </Press>
@@ -156,11 +165,11 @@ export function PasswordField({ fresh, toggle = 'word', words = ['Show', 'Hide']
 }
 
 /** A dot goes to the place of its letter and becomes it. The letter itself never moves. */
-function Letter({ char, x, w, i, of, seen, calm, dot }: { char: string; x: number; w: number; i: number; of: number; seen: SharedValue<number>; calm: boolean; dot: Dot }) {
+function Letter({ char, x, w, i, from, of, seen, calm, dot }: { char: string; x: number; w: number; i: number; /** Where its dot stands. */ from: number; of: number; seen: SharedValue<number>; calm: boolean; dot: Dot }) {
   const t = useTheme();
   const s = styles(t);
   const wave = of > 1 ? Math.min(0.45, of * 0.035) : 0, late = of > 1 ? (i / (of - 1)) * wave : 0;
-  const from = i * STEP - dot.lead, to = x + w / 2 - dot.w / 2;
+  const to = x + w / 2 - dot.w / 2;
   const mine = (all: number) => { 'worklet'; return Math.max(0, Math.min(1, (all - late) / (1 - wave))); };
   const spot = useAnimatedStyle(() => { const k = calm ? seen.value : mine(seen.value), e = 1 - (1 - k) ** 3; return { opacity: Math.min(1, 2 - k * 2.6), transform: [{ translateX: calm ? from : from + (to - from) * e }, { scale: calm ? 1 : 1 - e * 0.55 }] }; });
   const real = useAnimatedStyle(() => { const k = calm ? seen.value : mine(seen.value); return { opacity: Math.max(0, Math.min(1, k * 2.2 - 0.8)) }; });
@@ -195,13 +204,13 @@ function Eye({ open }: { open: boolean }) {
 }
 
 const styles = roomy((r) => ({
-  over: { justifyContent: 'center', overflow: 'hidden', marginLeft: -OUT, paddingLeft: OUT, pointerEvents: 'none' },
+  over: { justifyContent: 'center', overflow: 'hidden', marginStart: -OUT, paddingStart: OUT, pointerEvents: 'none' },
   row: { flexDirection: 'row' },
   spot: { position: 'absolute', left: 0, top: 0, bottom: 0, justifyContent: 'center' },
   letter: { fontSize: 16, fontWeight: '400', ...(Platform.OS === 'web' ? ({ whiteSpace: 'pre' } as object) : {}) },
   press: { height: 44, alignItems: 'center', justifyContent: 'center' },
-  words: { minWidth: 48, paddingHorizontal: r(10), marginRight: -r(10), alignItems: 'flex-end' },
-  eye: { width: 44, marginRight: -14 },
+  words: { minWidth: 48, paddingHorizontal: r(10), marginEnd: -r(10), alignItems: 'flex-end' },
+  eye: { width: 44 },
   hold: { height: 0, overflow: 'hidden', opacity: 0 },
   word: { fontSize: 15, lineHeight: 20, fontWeight: '500' },
 }));

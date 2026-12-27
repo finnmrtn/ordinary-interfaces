@@ -8,8 +8,9 @@ import { useReducedMotion } from './calm';
 import { within, type Fit } from './fit';
 import { escapes, useBack, useHeldPage, useTrap } from './layer';
 import { Window } from './over';
-import { Around, corner } from './popup';
-import { light, penOf, Press, tick, useSpeed, useTheme, wordOf } from './theme';
+import { Around, corner, useEscape } from './popup';
+import { dimOf, light, penOf, Press, tick, useSpeed, useTheme, wordOf } from './theme';
+import { useWay } from './way';
 import { NO_FRAME } from './web';
 
 type Props = Fit & {
@@ -20,6 +21,7 @@ type Props = Fit & {
   /** The page. The drawer wraps it, so it can be pulled out from the edge. */
   children: React.ReactNode;
   label: string;
+  /** Said for an app that runs from left to right. From right to left the two change places. */
   side?: 'left' | 'right';
   /** It leaves at least 56 points of the page. */
   width?: number;
@@ -44,7 +46,7 @@ export function Drawer({ open, onChange, menu, children, label, side = 'left', w
   const own = !!over && kind === 'over', [here, setHere] = useState(0), [seat, setSeat] = useState(0), all = own ? win.width : here, ready = own ? seat > 0 : here > 0;
   const [there, setThere] = useState(open);
   if (open && !there) setThere(true);
-  const wide = all ? Math.min(width, all - 56) : width, dir = side === 'left' ? 1 : -1;
+  const wide = all ? Math.min(width, all - 56) : width, ahead = side === 'left', dir = useWay() * (ahead ? 1 : -1);
   const x = useSharedValue(0); // how much of it shows, in points
   const from = useSharedValue(0), start = useSharedValue(0), fast = useSharedValue(0), held = useSharedValue(false), speed = useSpeed();
   // For people who asked for less movement: how much of the drawer, and of a page that got another place, is in sight.
@@ -62,6 +64,8 @@ export function Drawer({ open, onChange, menu, children, label, side = 'left', w
     if (still) {
       const gone = (done?: boolean) => { 'worklet'; if (!done || held.value) return; x.value = 0; seen.value = 1; scheduleOnRN(setThere, false); };
       const to = open ? wide : 0, same = x.value === to;
+      // Taken back before it moved there is nothing that could leave.
+      if (same && !open && !held.value) setThere(false);
       if (kind === 'over') {
         if (!open) { if (!same) seen.value = withTiming(0, soft(150), gone); return; }
         if (!x.value) seen.value = 0;
@@ -79,6 +83,7 @@ export function Drawer({ open, onChange, menu, children, label, side = 'left', w
   useTrap(panel, open && there && ready);
   useHeldPage(own && open);
   useBack(open, () => onChange(false));
+  useEscape(open, () => onChange(false), stage);
 
   const [pull, back] = useMemo(() => {
     const begin = () => setThere(true);
@@ -109,16 +114,16 @@ export function Drawer({ open, onChange, menu, children, label, side = 'left', w
       .onFinalize((_, ok) => { if (!ok && held.value) { held.value = false; scheduleOnRN(end, x.value > wide / 2, 0); } });
     // From the edge of the page, and in its own window once more, from everywhere.
     const g = make(edge > 0 || open);
-    return [open ? g : g.hitSlop(side === 'left' ? { left: 0, width: edge } : { right: 0, width: edge }), own ? make(open) : null];
-  }, [open, own, wide, edge, side, dir, t.spring, x, from, start, fast, held, seen, page, speed]);
+    return [open ? g : g.hitSlop(dir > 0 ? { left: 0, width: edge } : { right: 0, width: edge }), own ? make(open) : null];
+  }, [open, own, wide, edge, dir, t.spring, x, from, start, fast, held, seen, page, speed]);
 
   const under = kind === 'under', moves = kind !== 'over', dark = light(t.surface) < 0.2;
   // The edge that comes out is round, as a card that is pulled from under the frame.
-  const curve = corner(t, 8), r = moves ? 0 : curve, round = side === 'left' ? { borderTopRightRadius: r, borderBottomRightRadius: r } : { borderTopLeftRadius: r, borderBottomLeftRadius: r };
+  const curve = corner(t, 8), r = moves ? 0 : curve, round = ahead ? { borderTopEndRadius: r, borderBottomEndRadius: r } : { borderTopStartRadius: r, borderBottomStartRadius: r };
   const shift = useAnimatedStyle(() => ({ opacity: page.value, transform: [{ translateX: moves ? x.value * dir : 0 }], borderRadius: under ? Math.min(1, x.value / wide) * curve : 0 }));
   // Under the page it only moves a little, so it looks as if it had been there all along. Pulled too far, it comes along a little and leaves no gap.
   const slide = useAnimatedStyle(() => ({ opacity: seen.value * page.value, transform: [{ translateX: (x.value - wide) * (under ? 0.2 : 1) * dir }] }));
-  const shade = useAnimatedStyle(() => ({ opacity: Math.min(1, x.value / wide) * seen.value * (under ? 0 : dark ? 0.5 : 0.36) }));
+  const dim = under ? 0 : dimOf(t, dark ? 0.5 : 0.36), shade = useAnimatedStyle(() => ({ opacity: Math.min(1, x.value / wide) * seen.value * dim }));
   const face = under ? t.muted : t.surface, line = dark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.07)';
   const place: Place = { x, wide, dir, open, over: kind === 'over', own, inside: false, still, label, onChange };
   const box = there && (
@@ -132,12 +137,12 @@ export function Drawer({ open, onChange, menu, children, label, side = 'left', w
       accessibilityViewIsModal
       onAccessibilityEscape={() => onChange(false)}
       tabIndex={-1}
-      style={[s.panel, { [side]: 0, width: wide + 40, backgroundColor: face }, round, (side === 'left') === under ? { marginRight: -40, paddingRight: 40 } : { marginLeft: -40, paddingLeft: 40 }, !under && { boxShadow: `0 0 0 1px ${line}` }, slide]}
+      style={[s.panel, { [ahead ? 'start' : 'end']: 0, width: wide + 40, backgroundColor: face }, round, ahead === under ? { marginEnd: -40, paddingEnd: 40 } : { marginStart: -40, paddingStart: 40 }, !under && { boxShadow: `0 0 0 1px ${line}` }, slide]}
     >
       <Way.Provider value={{ ...place, inside: true }}>{menu}</Way.Provider>
     </Animated.View>
   );
-  const dim = there && <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: t.shade, pointerEvents: 'none' }, shade]} />;
+  const veil = there && <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: t.shade, pointerEvents: 'none' }, shade]} />;
   const around = open && <Around testID={within(testID, 'close')} onPress={() => onChange(false)} />;
   // Closed, it leaves Escape to the page.
   const keys = open ? escapes(stage, () => onChange(false)) : {};
@@ -147,14 +152,14 @@ export function Drawer({ open, onChange, menu, children, label, side = 'left', w
         {under && box}
         <Animated.View style={[{ flex: 1, backgroundColor: t.surface, overflow: 'hidden' }, there && under && { boxShadow: `0 0 0 1px ${line}` }, shift]}>
           <View style={{ flex: 1 }} aria-hidden={open} importantForAccessibility={open ? 'no-hide-descendants' : 'auto'} {...(Platform.OS === 'web' ? ({ inert: open || undefined } as object) : {})}><Way.Provider value={place}>{children}</Way.Provider></View>
-          {!own && dim}
+          {!own && veil}
           {!own && around}
         </Animated.View>
         {!under && !own && box}
         {!!back && there && (
           <Window away={!open} onBack={() => { if (open) onChange(false); }}>
             <GestureDetector gesture={back} touchAction="pan-y">
-              <View ref={stage} collapsable={false} style={s.all} onLayout={(e) => setSeat(e.nativeEvent.layout.width)} {...keys}>{dim}{around}{box}</View>
+              <View ref={stage} collapsable={false} style={s.all} onLayout={(e) => setSeat(e.nativeEvent.layout.width)} {...keys}>{veil}{around}{box}</View>
             </GestureDetector>
           </Window>
         )}
@@ -171,7 +176,7 @@ const Line = Animated.createAnimatedComponent(Path);
  * own the menu does not lie on the page, so there the sign comes along with the menu.
  */
 export function DrawerSign({ testID, accessibilityHint }: Fit) {
-  const t = useTheme(), way = useContext(Way), none = useSharedValue(0);
+  const t = useTheme(), run = useWay(), way = useContext(Way), none = useSharedValue(0);
   const { x, wide, dir, inside, own } = way ?? { x: none, wide: 1, dir: 1, inside: false, own: false };
   // Where nothing moves, the one on the page keeps its lines, and the cross fades in over it with the menu.
   const lines = !!way && way.still && way.over && !inside;
@@ -190,7 +195,8 @@ export function DrawerSign({ testID, accessibilityHint }: Fit) {
     <Animated.View style={[rest, inside && { zIndex: 1 }]}>
       {inside && <Animated.View style={[s.behind, { backgroundColor: t.surface, boxShadow: `0 0 8px 6px ${t.surface}` }, edge]} />}
       <Press testID={testID} accessibilityHint={accessibilityHint} give={0.06} radius={Math.min(24, t.radius)} accessibilityRole="button" accessibilityLabel={inside ? wordOf(t, 'closeIt', way.label) : way.label} aria-expanded={way.open} accessibilityState={{ expanded: way.open }} onPress={() => { tick(); way.onChange(!inside); }} style={s.sign}>
-        <Svg width={24} height={24} viewBox="0 0 24 24" fill="none"><Line animatedProps={two} {...line} /><Line animatedProps={middle} {...line} /></Svg>
+        {/* The short line starts where all lines start. */}
+        <View style={run < 0 && { transform: [{ scaleX: -1 }] }}><Svg width={24} height={24} viewBox="0 0 24 24" fill="none"><Line animatedProps={two} {...line} /><Line animatedProps={middle} {...line} /></Svg></View>
       </Press>
     </Animated.View>
   );
@@ -199,6 +205,6 @@ export function DrawerSign({ testID, accessibilityHint }: Fit) {
 const s = StyleSheet.create({
   all: { flex: 1, overflow: 'hidden' },
   panel: { position: 'absolute', top: 0, bottom: 0, ...NO_FRAME, overflow: 'hidden' },
-  behind: { position: 'absolute', left: -6, right: -2, top: 0, bottom: 0 },
+  behind: { position: 'absolute', start: -6, end: -2, top: 0, bottom: 0 },
   sign: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
 });

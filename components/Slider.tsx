@@ -5,6 +5,7 @@ import Animated, { useAnimatedReaction, useAnimatedStyle, useSharedValue, withSp
 import { scheduleOnRN } from 'react-native-worklets';
 import type { Fit } from './fit';
 import { ground, roomOf, roomy, tallOf, tick, useTheme, webKeys, type Look } from './theme';
+import { useWay } from './way';
 import { Text } from './words';
 
 type Props = Fit & { label: string; value: number; onChange: (value: number) => void; min?: number; max?: number; step?: number; format?: (value: number) => string; /** A small dot for every step. Only drawn while there is room for them. */ marks?: boolean; small?: boolean; disabled?: boolean; /** Its ground. Without it, the one from your theme. */ look?: Look; };
@@ -14,7 +15,7 @@ const KNOB = 20;
 
 /** The whole bar is the handle. The words step over its edge, so it never cuts through one. */
 export function Slider({ label, value, onChange, min = 0, max = 100, step = 1, format = String, marks = false, small = false, disabled = false, look, testID, accessibilityHint }: Props) {
-  const t = useTheme(look);
+  const t = useTheme(look), way = useWay();
   const s = styles(t);
   const high = tallOf(t, small ? 44 : 52);
   // Without a ground the words stand free, and a rail below them shows the way.
@@ -67,7 +68,7 @@ export function Slider({ label, value, onChange, min = 0, max = 100, step = 1, f
       })
       .onUpdate((e) => {
         if (width <= 0) return;
-        const raw = from.value + e.translationX / width;
+        const raw = from.value + (way * e.translationX) / width;
         const inside = Math.min(1, Math.max(0, raw));
         const over = (raw - inside) * width;
         p.value = inside;
@@ -87,16 +88,16 @@ export function Slider({ label, value, onChange, min = 0, max = 100, step = 1, f
       });
     const tap = Gesture.Tap().enabled(!disabled).onEnd((e) => {
       if (width <= 0) return;
-      const v = Math.min(max, Math.max(min, round(e.x / width)));
+      const v = Math.min(max, Math.max(min, round((way > 0 ? e.x : width - e.x) / width)));
       last.value = v;
       p.value = withSpring((v - min) / span, t.spring);
       scheduleOnRN(say, v);
     });
     return Gesture.Exclusive(pan, tap);
-  }, [disabled, width, min, max, span, step, p, from, held, grow, pull, last, say, t.spring, t.bounce]);
+  }, [disabled, width, way, min, max, span, step, p, from, held, grow, pull, last, say, t.spring, t.bounce]);
 
   const track = useAnimatedStyle(() => ({
-    transform: [{ translateX: pull.value / 2 }, { scaleX: 1 + Math.abs(pull.value) / Math.max(1, width) }, { scaleY: 1 - Math.abs(pull.value) / 260 }],
+    transform: [{ translateX: (way * pull.value) / 2 }, { scaleX: 1 + Math.abs(pull.value) / Math.max(1, width) }, { scaleY: 1 - Math.abs(pull.value) / 260 }],
   }));
   const fill = useAnimatedStyle(() => ({ width: slim ? p.value * (width - KNOB) + KNOB / 2 : p.value * width }));
 
@@ -126,14 +127,14 @@ export function Slider({ label, value, onChange, min = 0, max = 100, step = 1, f
   // Near nothing the grip stands in front of the edge, so the name keeps clear of the grip and not of the edge.
   const name = useAnimatedStyle(() => {
     const edge = p.value * width, out = Math.min(1, Math.max(0, (22 - edge) / 8));
-    return { transform: [{ translateX: (1 - nameIn.value) * Math.max(0, edge + AHEAD + out * (edge < 3 ? 11 - edge : 8) - pad) }] };
+    return { transform: [{ translateX: way * (1 - nameIn.value) * Math.max(0, edge + AHEAD + out * (edge < 3 ? 11 - edge : 8) - pad) }] };
   });
-  const count = useAnimatedStyle(() => ({ transform: [{ translateX: numIn.value * Math.min(0, p.value * width - TAIL - width + pad) }] }));
+  const count = useAnimatedStyle(() => ({ transform: [{ translateX: way * numIn.value * Math.min(0, p.value * width - TAIL - width + pad) }] }));
 
   // A small grip at the edge says where to take hold. It grows while you do. At nothing there is no edge to hold, so it stands on the ground in front of it.
   const grip = useAnimatedStyle(() => ({ opacity: Math.min(1, Math.max(0, (p.value * width - 14) / 8)), transform: [{ scaleY: 1 + grow.value * 0.5 }] }));
-  const rest = useAnimatedStyle(() => ({ opacity: (1 - Math.min(1, Math.max(0, nameIn.value))) * Math.min(1, Math.max(0, (22 - p.value * width) / 8)), transform: [{ translateX: Math.max(0, p.value * width - 3) }, { scaleY: 1 + grow.value * 0.5 }] }));
-  const knob = useAnimatedStyle(() => ({ transform: [{ translateX: p.value * Math.max(0, width - KNOB) }, { scale: 1 + grow.value * 0.2 }] }));
+  const rest = useAnimatedStyle(() => ({ opacity: (1 - Math.min(1, Math.max(0, nameIn.value))) * Math.min(1, Math.max(0, (22 - p.value * width) / 8)), transform: [{ translateX: way * Math.max(0, p.value * width - 3) }, { scaleY: 1 + grow.value * 0.5 }] }));
+  const knob = useAnimatedStyle(() => ({ transform: [{ translateX: way * p.value * Math.max(0, width - KNOB) }, { scale: 1 + grow.value * 0.2 }] }));
 
   const steps = Math.round(span / step);
   const lines = marks && !slim && steps > 1 && width / steps >= 10 ? Array.from({ length: steps - 1 }, (_, i) => i + 1).filter((i) => i !== Math.round((value - min) / step)).map((i) => (i / steps) * width) : [];
@@ -144,7 +145,7 @@ export function Slider({ label, value, onChange, min = 0, max = 100, step = 1, f
   const curve = Math.min(14, t.radius / 2);
   const words = (color: string, first?: boolean) => (
     <View style={[s.words, { height: slim ? high - 20 : high, width: width || '100%', paddingHorizontal: pad }]}>
-      {lines.map((x) => <View key={x} style={[s.mark, { left: x - 2, backgroundColor: color }]} />)}
+      {lines.map((x) => <View key={x} style={[s.mark, { start: x - 2, backgroundColor: color }]} />)}
       <Animated.View style={[{ flexShrink: 1 }, name]} onLayout={first ? (e) => { word.value = e.nativeEvent.layout.width; } : undefined}>
         <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={[s.text, text, { color }]}>{label}</Text>
       </Animated.View>
@@ -173,7 +174,7 @@ export function Slider({ label, value, onChange, min = 0, max = 100, step = 1, f
         onAccessibilityAction={(e) => set(value + (e.nativeEvent.actionName === 'increment' ? step : -step))}
         onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
         style={[{ height: high, cursor: disabled ? 'auto' : 'pointer', outlineColor: t.focus, ...ground(t), borderRadius: slim ? 6 : t.radius, overflow: slim ? 'visible' : 'hidden' }, track]}
-        {...webKeys({ ArrowRight: () => set(value + step), ArrowUp: () => set(value + step), ArrowLeft: () => set(value - step), ArrowDown: () => set(value - step), PageUp: () => set(value + step * 10), PageDown: () => set(value - step * 10), Home: () => set(min), End: () => set(max) }, !disabled)}
+        {...webKeys({ ArrowRight: () => set(value + step), ArrowUp: () => set(value + step), ArrowLeft: () => set(value - step), ArrowDown: () => set(value - step), PageUp: () => set(value + step * 10), PageDown: () => set(value - step * 10), Home: () => set(min), End: () => set(max) }, !disabled, way)}
       >
         {words(ink, true)}
         {!slim && <Animated.View aria-hidden style={[s.grip, s.start, { marginTop: high / -6, height: high / 3, backgroundColor: t.quiet }, rest]} />}
@@ -185,7 +186,7 @@ export function Slider({ label, value, onChange, min = 0, max = 100, step = 1, f
           </View>
         ) : (
           // The same words again, inside the fill, so a word turns exactly at the edge.
-          <Animated.View aria-hidden style={[s.fill, { backgroundColor: paint, borderTopRightRadius: curve, borderBottomRightRadius: curve }, fill]}>
+          <Animated.View aria-hidden style={[s.fill, { backgroundColor: paint, borderTopEndRadius: curve, borderBottomEndRadius: curve }, fill]}>
             {words(over)}
             <Animated.View style={[s.grip, { marginTop: high / -6, height: high / 3, backgroundColor: over }, grip]} />
           </Animated.View>
@@ -196,12 +197,12 @@ export function Slider({ label, value, onChange, min = 0, max = 100, step = 1, f
 }
 
 const styles = roomy((r) => ({
-  fill: { position: 'absolute', left: 0, top: 0, bottom: 0, overflow: 'hidden' },
+  fill: { position: 'absolute', start: 0, top: 0, bottom: 0, overflow: 'hidden' },
   rail: { position: 'absolute', left: 0, right: 0, bottom: 0, height: KNOB, justifyContent: 'center' },
-  line: { position: 'absolute', left: 0, height: 4, borderRadius: 2 },
+  line: { position: 'absolute', start: 0, height: 4, borderRadius: 2 },
   knob: { width: KNOB, height: KNOB },
-  grip: { position: 'absolute', right: 8, top: '50%', width: 3, borderRadius: 2 },
-  start: { right: 'auto', left: 8 },
+  grip: { position: 'absolute', end: 8, top: '50%', width: 3, borderRadius: 2 },
+  start: { end: 'auto', start: 8 },
   mark: { position: 'absolute', bottom: 8, width: 4, height: 4, borderRadius: 2, opacity: 0.4 },
   words: { gap: r(12), flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   text: { fontWeight: '500' },

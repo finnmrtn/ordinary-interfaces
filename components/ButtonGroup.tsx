@@ -4,6 +4,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 import { within, type Fit } from './fit';
 import { Sign, useRove } from './parts';
 import { asleep, buttonType, ground, Press, roomOf, roomy, tick, useTheme, webKeys, type Look } from './theme';
+import { useWay } from './way';
 import { Text } from './words';
 
 type Item = { id: string; label: string; icon?: string; onPress: () => void; /** Only the sign. The label is still read out. */ bare?: boolean; disabled?: boolean };
@@ -12,7 +13,7 @@ const GAP = 3;
 
 /** Actions that belong together, in one bar. The lines step aside for the one you touch. */
 export function ButtonGroup({ label, items, look, testID }: Props) {
-  const t = useTheme(look), s = styles(t);
+  const t = useTheme(look), s = styles(t), way = useWay();
   const rove = useRove(items.length), off = asleep(t, 'quiet');
   const [hot, setHot] = useState(-1);
   const [held, hold] = useState(-1);
@@ -43,8 +44,8 @@ export function ButtonGroup({ label, items, look, testID }: Props) {
               tick();
               it.onPress();
             }}
-            {...webKeys({ ArrowRight: () => rove.go(i + 1), ArrowLeft: () => rove.go(i - 1), Home: () => rove.go(0), End: () => rove.go(items.length - 1) }, false)}
-            style={[s.press, it.icon && !it.bare && { paddingLeft: roomOf(t, 11) }]}
+            {...webKeys({ ArrowRight: () => rove.go(i + 1), ArrowLeft: () => rove.go(i - 1), Home: () => rove.go(0), End: () => rove.go(items.length - 1) }, false, way)}
+            style={[s.press, it.icon && !it.bare && { paddingStart: roomOf(t, 11) }]}
           >
             <View style={[s.row, { opacity: it.disabled ? Math.min(0.8, off.left) : 1 }]}>
               {it.icon && <Sign d={it.icon} size={20} color={it.disabled ? t.quiet : t.text} />}
@@ -72,5 +73,5 @@ const styles = roomy((r, h) => ({
   cell: { justifyContent: 'center' },
   press: { height: h('button') - GAP * 2, minWidth: 48, paddingHorizontal: r(14), alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', gap: r(8), alignItems: 'center', justifyContent: 'center', maxWidth: '100%' },
-  rule: { position: 'absolute', left: -1, top: 13, bottom: 13, width: 1, zIndex: 1, pointerEvents: 'none' },
+  rule: { position: 'absolute', start: -1, top: 13, bottom: 13, width: 1, zIndex: 1, pointerEvents: 'none' },
 }));

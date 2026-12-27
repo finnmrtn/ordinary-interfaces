@@ -4,6 +4,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 import type { Fit } from './fit';
 import { light, roomy, useTheme } from './theme';
 import { clearTimeout, document, window, type KeyboardEvent } from './web';
+import { useWay } from './way';
 import { Text } from './words';
 
 type Props = Fit & { /** A few words. The thing itself still needs its own label. */ text: string; /** Keys that do the same. */ keys?: string; side?: 'top' | 'bottom'; /** Milliseconds before the first one. */ wait?: number; children: React.ReactNode };
@@ -19,7 +20,7 @@ if (web && typeof document !== 'undefined') {
 
 /** A name for a sign. It waits for the first one, then answers at once for its neighbours. With a finger, hold. */
 export function Tooltip({ text, keys, side = 'top', wait = 500, children, testID, accessibilityHint }: Props) {
-  const t = useTheme();
+  const t = useTheme(), way = useWay();
   const s = styles(t);
   const win = useWindowDimensions();
   const box = useRef<any>(null), tip = useRef<any>(null), timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -92,7 +93,7 @@ export function Tooltip({ text, keys, side = 'top', wait = 500, children, testID
           accessibilityHint={accessibilityHint}
           role="tooltip"
           onLayout={(e) => { const { width: w, height: h } = e.nativeEvent.layout; setSize((o) => (o.w === w && o.h === h ? o : { w, h })); }}
-          style={[s.tip, { backgroundColor: ground, borderRadius: Math.min(11, t.radius) }, web ? ({ position: 'fixed', inset: 'auto', left: x, top: y, width: 'max-content', maxWidth: 260 } as object) : { left: x - at.x, top: y - at.y, width: size.w || 260 }, !size.w && { opacity: 0 }, look]}
+          style={[s.tip, { backgroundColor: ground, borderRadius: Math.min(11, t.radius) }, web ? ({ position: 'fixed', inset: 'auto', left: x, top: y, width: 'max-content', maxWidth: 260 } as object) : { start: way > 0 ? x - at.x : at.x + at.w - x - (size.w || 260), top: y - at.y, width: size.w || 260 }, !size.w && { opacity: 0 }, look]}
         >
           <Text maxFontSizeMultiplier={1.4} style={{ flexShrink: 1, fontSize: 14, lineHeight: 19, fontWeight: '500', color: ink, fontFamily: t.font }}>{text}</Text>
           {!!keys && <Text maxFontSizeMultiplier={1.4} style={{ fontSize: 14, lineHeight: 19, color: ink, opacity: 0.7, fontFamily: t.font }}>{keys}</Text>}

@@ -6,9 +6,10 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { useReducedMotion } from './calm';
 import { unnamed, within, type Fit } from './fit';
 import { Pulls } from './over';
-import { Drawn, Scroll, Sign, SIGNS, SwapText } from './parts';
-import { buttonType, ground, halo, light, missOf, Press, roomOf, roomy, tick, useTheme, type Theme, type Weight } from './theme';
-import { NO_FRAME, document, getComputedStyle, matchMedia, window, type HTMLElement, type TouchEvent } from './web';
+import { Drawn, pointing, Scroll, SIDE, Sign, SIGNS, SwapText } from './parts';
+import { buttonType, ground, halo, light, missOf, Press, roomOf, roomy, sideOf, tick, useTheme, type Theme, type Weight } from './theme';
+import { keyOf, lettersOf, runs, useWay } from './way';
+import { NO_FRAME, document, getComputedStyle, matchMedia, window, type HTMLElement, type KeyboardEvent, type Node, type PointerEvent, type TouchEvent } from './web';
 import { AnimatedText, Text } from './words';
 
 const web = Platform.OS === 'web';
@@ -31,6 +32,63 @@ export const homes: HTMLElement[] = [];
  * the way and put it on the first thing in it. Nobody went there, so that is nobody too.
  */
 export const lost = (to?: HTMLElement | null) => { const on = document.activeElement; return !on || on === document.body || (!!to && on !== to && !!on.closest('[aria-modal="true"]')?.contains(to)); };
+
+/** The key that comes up again is kept from the window around a layer, which would take it for a second Escape. */
+export const spend = () => {
+  if (!web) return;
+  const up = (x: KeyboardEvent) => { if (x.key !== 'Escape') return; window.removeEventListener('keyup', up, true); x.stopPropagation(); };
+  window.addEventListener('keyup', up, true);
+};
+/** A layer that is open. `from` had the focus when it opened, `left` says that somebody pressed something else since then. */
+type Opened = { box?: React.RefObject<any>; close: React.RefObject<(e?: unknown) => void>; from: unknown; left: boolean };
+/** All of them, the newest last. */
+const opened: Opened[] = [];
+/** The newest one that can be seen. One on a screen behind this one waits there. */
+const newest = () => [...opened].reverse().find(({ box }) => {
+  const el = box?.current as HTMLElement | null | undefined;
+  return !el || (el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden' && !el.closest('[inert]'));
+});
+/** Is the person somewhere else by now, in something that lies over the layer, or beside it on the same page? */
+function elsewhere({ box, from, left }: Opened, on: HTMLElement) {
+  const el = box?.current as HTMLElement | null | undefined;
+  if (!el) return false;
+  const a = el.getBoundingClientRect(), after = (x: HTMLElement) => !!(el.compareDocumentPosition(x) & 4) && !el.contains(x);
+  const meets = (x: HTMLElement) => { const b = x.getBoundingClientRect(); return b.width > 0 && b.left < a.right && b.right > a.left && b.top < a.bottom && b.bottom > a.top; };
+  const mine = (x: HTMLElement) => opened.some((o) => { const its = o.box?.current as HTMLElement | null | undefined; return !!its && (its.contains(x) || x.contains(its)); });
+  // A window of the app that opened over it may not have the focus yet either. One on its way out cannot be pressed any more.
+  if (left || (Array.from(document.querySelectorAll('[aria-modal="true"],dialog[open]')) as HTMLElement[]).some((x) => after(x) && !mine(x) && meets(x) && getComputedStyle(x).pointerEvents !== 'none')) return true;
+  return on !== document.body && on !== from && (after(on) || !meets(on));
+}
+if (web && typeof document !== 'undefined') {
+  // In the first moments the focus is not in the layer yet, and it can get lost later. Then nothing in the layer hears the
+  // key, so it is heard here, before anything behind the layer does. Pressed inside, it is for whatever has the focus there.
+  document.addEventListener('keydown', (e: KeyboardEvent) => {
+    const top = e.key === 'Escape' && !e.isComposing && !e.repeat && !e.defaultPrevented ? newest() : undefined, on = e.target as HTMLElement;
+    if (!top || top.box?.current?.contains(on) || elsewhere(top, on)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    spend();
+    top.close.current?.(e);
+  }, true);
+  document.addEventListener('pointerdown', (e: PointerEvent) => {
+    const top = newest(), el = top?.box?.current as HTMLElement | null | undefined;
+    if (top && el) top.left = !(el.closest('[aria-modal="true"]') ?? el).contains(e.target as Node);
+  }, true);
+}
+/**
+ * The newest open layer hears Escape from its first picture on, wherever the focus is. In a browser only. `box` is the
+ * layer with the room around it, and what is pressed in there is its own affair. Without a box there is nothing in it yet.
+ */
+export function useEscape(open: boolean, close: (e?: unknown) => void, box?: React.RefObject<any>) {
+  const now = useRef(close);
+  now.current = close;
+  useLayoutEffect(() => {
+    if (!web || !open) return;
+    const one: Opened = { box, close: now, from: document.activeElement, left: false };
+    opened.push(one);
+    return () => { opened.splice(opened.indexOf(one), 1); };
+  }, [open, box]);
+}
 /** How long a panel takes to go back into its button. */
 const HOME = 200;
 /** Keeps a layer until it has left. It can be called back halfway. With `home` it has somewhere to go back to, so it takes a moment longer. */
@@ -77,7 +135,7 @@ export function Around({ onPress, testID }: { onPress?: (e?: unknown) => void; t
 type Spot = { x: number; y: number; w: number; h: number };
 /** The button as it stands there: where, how round, and on what. */
 type Seed = Spot & { r: number; tint?: string };
-/** Where the words of the button stand in the list, from the top left of the content to the middle of their line. */
+/** Where the words of the button stand in the list, from the upper corner at the start of the content to the middle of their line. */
 export type Land = { x: number; y: number; /** The room before the words on the button, when a picture stands there. */ air?: number };
 type PopupProps = {
   open: boolean;
@@ -115,9 +173,8 @@ type PopupProps = {
 };
 const EDGE = 12, GAP = 6;
 const upTo = (v: number, end: number) => { 'worklet'; return Math.max(0, Math.min(1, v / end)); };
-/** The corner of a button of this height, and the room before its words. The same sums as in `Button`. */
+/** The corner of a button of this height. The same sum as in `Button`. */
 export const roundOf = (t: Theme, small: boolean) => (small && t.radius > 10 ? Math.min(18, t.radius * 0.78) : t.radius);
-export const airOf = (t: Theme, small: boolean) => roomOf(t, small ? Math.max(14, Math.min(17, t.radius * 0.6)) : Math.max(20, Math.min(25, t.radius * 0.9)));
 function shapeOf(ref: React.RefObject<any>, t: Theme, h: number) {
   const el = web && (ref.current as HTMLElement | null)?.querySelector?.('[role=button],button');
   if (!el) return { r: Math.min(h / 2, roundOf(t, h < 44)), tint: t.look === 'filled' ? t.muted : undefined };
@@ -130,9 +187,10 @@ function shapeOf(ref: React.RefObject<any>, t: Theme, h: number) {
  * in its place, its size and its corners, and goes back into it. It goes where there is room, follows
  * when the page scrolls, closes on Escape and outside, and gives the focus back. When its content
  * changes size it grows, and stays where it is attached.
+ * All places to the side in here are counted from the start of the window: from its right edge where things run from right to left.
  */
 export function Popup({ open, onClose, anchor, label, children, role = 'dialog', side = 'bottom', align = 'start', width, match, over, pad = 6, still, behind, front, from, cover, hides, land, quick, testID }: PopupProps) {
-  const t = useTheme(), calm = useReducedMotion();
+  const t = useTheme(), calm = useReducedMotion(), way = useWay();
   const s = styles(t);
   const win = useWindowDimensions();
   const [at, setAt] = useState<Spot | null>(null);
@@ -148,12 +206,14 @@ export function Popup({ open, onClose, anchor, label, children, role = 'dialog',
   const scroll = useRef<any>(null), panel = useRef<any>(null);
   const shut = useRef(onClose);
   shut.current = onClose;
+  useEscape(open, onClose, panel);
 
-  const look = useCallback((home?: boolean) => anchor.current?.measureInWindow?.((x: number, y: number, w: number, hh: number) => {
+  const look = useCallback((home?: boolean) => anchor.current?.measureInWindow?.((left: number, y: number, w: number, hh: number) => {
+    const x = way > 0 ? left : win.width - left - w;
     if (home !== true && (y + hh < 0 || y > win.height)) return shut.current();
     setSeed((o) => (o && o.x === x && o.y === y && o.w === w && o.h === hh ? o : { x, y, w, h: hh, ...shapeOf(anchor, t, hh) }));
     if (home !== true) setAt((o) => (o && o.x === x && o.y === y && o.w === w && o.h === hh ? o : { x, y, w, h: hh }));
-  }), [anchor, win.height, t]);
+  }), [anchor, win.height, win.width, way, t]);
   const see = useRef(look);
   see.current = look;
   useLayoutEffect(() => {
@@ -182,7 +242,7 @@ export function Popup({ open, onClose, anchor, label, children, role = 'dialog',
   const w = flat || width || 0;
   const tall = Math.min(full, most), mid = a.y + a.h / 2;
   const top = lies ? Math.max(EDGE, Math.min(mid - over, win.height - EDGE - tall)) : a.y + a.h - reach;
-  const air = land?.air ?? airOf(t, (seed?.h ?? a.h) < 44);
+  const air = land?.air ?? sideOf(t, (seed?.h ?? a.h) < 44);
   const wish = land && lies && align === 'start' ? a.x + air - land.x : align === 'start' ? a.x : align === 'end' ? a.x + a.w - w : a.x + a.w / 2 - w / 2;
   // On its way back it no longer looks for a place.
   const place = useRef({ left: 0, top: 0, bottom: 0, tall: 0, up: false, skip: 0 });
@@ -235,10 +295,10 @@ export function Popup({ open, onClose, anchor, label, children, role = 'dialog',
   const S: Seed = !seed ? { x: 0, y: 0, w: 0, h: 0, r: 0 } : front ? { x: seed.x + 14, y: R.up ? seed.y + 8 : seed.y + seed.h - 52, w: Math.max(60, Math.min(seed.w, w) - 28), h: 44, r: t.radius } : from || lies ? seed : { x: seed.x, y: R.up ? R.bottom - 36 : R.top, w: seed.w, h: 36, r: Math.min(18, t.radius) };
   const lands = !!land && !!from, dx = lands ? S.x + air - R.left - land.x : 0, dy = lands ? S.y + S.h / 2 - R.top - land.y + R.skip : 0;
   // The words on a small button are a little smaller than in a list.
-  const type = S.h < 44 ? 15 / 16 : 1, wx = land?.x ?? 0, wy = (land?.y ?? 0) - R.skip;
+  const type = S.h < 44 ? (t.buttonText.small ?? 15) / 16 : 1, wx = land?.x ?? 0, wy = (land?.y ?? 0) - R.skip;
   const ghostly = !!from, under = !!front, seen = ready ? 1 : 0, up1 = R.up, top1 = R.top, bottom1 = R.bottom, tall1 = R.tall;
   const { x: sx, y: sy, w: sw, h: sh, r: sr } = S, round = t.radius, tinted = !!S.tint && ghostly;
-  const origin = `${Math.round(Math.max(0, Math.min(w, a.x + a.w / 2 - R.left)))}px ${lies ? `${Math.round(over - R.skip)}px` : R.up ? '100%' : '0%'}`;
+  const middle = Math.round(Math.max(0, Math.min(w, a.x + a.w / 2 - R.left))), origin = `${way > 0 ? middle : w - middle}px ${lies ? `${Math.round(over - R.skip)}px` : R.up ? '100%' : '0%'}`;
   const spot = (q: number, H: number, W: number, L: number) => {
     'worklet';
     const T = up1 ? bottom1 - H : top1;
@@ -247,7 +307,7 @@ export function Popup({ open, onClose, anchor, label, children, role = 'dialog',
   const box = useAnimatedStyle(() => {
     if (!seen) return { opacity: 0 };
     const q = grows ? p.value : 1, b = spot(q, h.value, wd.value, lx.value);
-    return { left: b.x, top: b.y, width: b.w, height: b.h, opacity: grows ? (ghostly ? 1 : upTo(p.value, under || lies ? 0.12 : 0.24)) : Math.min(1, p.value * 1.5), transform: [{ scale: plain && !calm ? 0.94 + p.value * 0.06 : 1 }] };
+    return { [SIDE.start]: b.x, top: b.y, width: b.w, height: b.h, opacity: grows ? (ghostly ? 1 : upTo(p.value, under || lies ? 0.12 : 0.24)) : Math.min(1, p.value * 1.5), transform: [{ scale: plain && !calm ? 0.94 + p.value * 0.06 : 1 }] } as object;
   });
   const base = useAnimatedStyle(() => ({ opacity: ghostly && grows ? upTo(p.value, 0.16) : 1, borderRadius: grows ? sr + (round - sr) * Math.min(1, p.value) : round }));
   const clip = useAnimatedStyle(() => ({ borderRadius: grows ? sr + (round - sr) * Math.min(1, p.value) : round }));
@@ -258,15 +318,15 @@ export function Popup({ open, onClose, anchor, label, children, role = 'dialog',
     // A list that lies over its button stays where it is and only comes into sight, or its words travel at their own size.
     if (lies || lands) {
       const far = lands ? 1 - upTo(Math.max(0, q - 0.14), 0.86) : 0, k = 1 + (type - 1) * far;
-      return { opacity: lands ? upTo(q, 0.14) : 1, transform: [{ translateX: lx.value - b.x + dx * far + wx * (1 - k) }, { translateY: b.T - b.y + dy * far + wy * (1 - k) }, { scale: k }] };
+      return { opacity: lands ? upTo(q, 0.14) : 1, transform: [{ translateX: way * (lx.value - b.x + dx * far + wx * (1 - k)) }, { translateY: b.T - b.y + dy * far + wy * (1 - k) }, { scale: k }] };
     }
     // Everything else grows with the panel, so no word is ever cut on the way.
     const k = Math.min(1, b.w / (wd.value || 1));
-    return { opacity: ghostly ? upTo(q - (fixed ? 0.18 : 0.08), fixed ? 0.36 : 0.3) : 1, transform: [{ translateX: b.w > wd.value ? lx.value - b.x : 0 }, { translateY: up1 ? b.h - tall1 * k : 0 }, { scale: k }] };
+    return { opacity: ghostly ? upTo(q - (fixed ? 0.18 : 0.08), fixed ? 0.36 : 0.3) : 1, transform: [{ translateX: b.w > wd.value ? way * (lx.value - b.x) : 0 }, { translateY: up1 ? b.h - tall1 * k : 0 }, { scale: k }] };
   });
   const ghost = useAnimatedStyle(() => {
     const q = p.value, b = spot(q, h.value, wd.value, lx.value);
-    return { opacity: 1 - upTo(q, lands ? 0.14 : 0.26), transform: [{ translateX: sx - b.x }, { translateY: sy - b.y }] };
+    return { opacity: 1 - upTo(q, lands ? 0.14 : 0.26), transform: [{ translateX: way * (sx - b.x) }, { translateY: sy - b.y }] };
   });
   const atop = useAnimatedStyle(() => ({ opacity: p.value > 0 && p.value < 0.996 ? 1 : 0 }));
   if (!there) return null;
@@ -287,7 +347,7 @@ export function Popup({ open, onClose, anchor, label, children, role = 'dialog',
         <Animated.View style={[StyleSheet.absoluteFill, { overflow: 'hidden' }, clip]}>
           {tinted && grows && <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: S.tint, pointerEvents: 'none' }, tint]} />}
           {/* It keeps its own width the whole way, so no line breaks anew while the panel grows. */}
-          <Animated.View style={[s.wide, { width: win.width }, inner]}>
+          <Animated.View style={[s.wide, { width: win.width, transformOrigin: (way > 0 ? '0px 0px' : '100% 0px') as never }, inner]}>
             <View onLayout={(e) => { const x = e.nativeEvent.layout.width; setFlat((o) => (Math.abs(o - x) < 0.5 ? o : x)); }} style={{ width, minWidth: match ? a.w : 180, maxWidth: Math.min(win.width - 2 * EDGE, 380), height: ready ? Math.max(R.tall, room) : undefined, maxHeight: win.height }}>
               <Scroll ref={scroll} style={{ flexGrow: 1 }} ground={t.surface} bounces={false} keyboardShouldPersistTaps="handled" scrollEnabled={full > R.tall + 1} contentContainerStyle={{ padding: pad }} onContentSizeChange={(cw, ch) => setSize({ w: cw, h: ch })}>
                 {children || last.current}
@@ -297,7 +357,7 @@ export function Popup({ open, onClose, anchor, label, children, role = 'dialog',
           {ghostly && fixed && grows && seen > 0 && <Animated.View ref={unnamed} aria-hidden importantForAccessibility="no-hide-descendants" {...(web ? ({ inert: true } as object) : {})} style={[s.ghost, { width: sw, height: sh }, ghost]}>{from}</Animated.View>}
         </Animated.View>
       </Animated.View>
-      {ghostly && !fixed && grows && seen > 0 && <Animated.View ref={unnamed} aria-hidden importantForAccessibility="no-hide-descendants" {...(web ? ({ inert: true } as object) : {})} style={[s.ghost, { left: sx, top: sy, width: sw, height: sh }, atop]}>{from}</Animated.View>}
+      {ghostly && !fixed && grows && seen > 0 && <Animated.View ref={unnamed} aria-hidden importantForAccessibility="no-hide-descendants" {...(web ? ({ inert: true } as object) : {})} style={[s.ghost, { start: sx, top: sy, width: sw, height: sh }, atop]}>{from}</Animated.View>}
       {front?.(p)}
     </Pulls></Modal>
   );
@@ -313,7 +373,7 @@ export function Trigger({ label, pic, small = false, arrow, open, still, onPress
   const s = styles(t);
   const w = useSharedValue(0), turn = useSharedValue(0), last = useRef(0), said = useRef(label);
   // A long one may need two lines, so it is left alone.
-  const free = label.length > 26, size = small ? 18 : 20, air = airOf(t, small), text = buttonType(t, small);
+  const free = label.length > 26, size = small ? 18 : 20, air = sideOf(t, small), text = buttonType(t, small);
   useEffect(() => { turn.value = withSpring(open ? 1 : 0, t.spring); }, [open, turn, t.spring]);
   const wide = useAnimatedStyle(() => ({ width: still || free || !w.value ? 'auto' as const : w.value }), [still, free]);
   const flip = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.value * 180}deg` }] }));
@@ -326,7 +386,7 @@ export function Trigger({ label, pic, small = false, arrow, open, still, onPress
   return (
     <Press testID={testID} accessibilityHint={accessibilityHint} give={small ? 0.04 : 0.02} radius={roundOf(t, small)} hitSlop={missOf(t, small)} accessibilityRole="button" accessibilityLabel={label} onPress={onPress}>
       <Animated.View style={[s.trigger, ground(t), { minHeight: small ? t.heights.small : t.heights.button, borderRadius: roundOf(t, small) }, wide]}>
-        <View onLayout={(e) => lay(e.nativeEvent.layout.width)} style={[s.said, !free && { flexShrink: 0 }, { gap: roomOf(t, pic ? 10 : 8), paddingVertical: roomOf(t, 6), paddingLeft: pic ? 8 : air, paddingRight: arrow ? air - 4 : air }]}>
+        <View onLayout={(e) => lay(e.nativeEvent.layout.width)} style={[s.said, !free && { flexShrink: 0 }, { gap: roomOf(t, pic ? 10 : 8), paddingVertical: roomOf(t, 6), paddingStart: pic ? 8 : air, paddingEnd: arrow ? air - 4 : air }]}>
           {pic}
           {free ? <Text maxFontSizeMultiplier={1.4} style={[{ flexShrink: 1, lineHeight: t.buttonText.size + 5, color: t.text, fontFamily: t.font }, text]}>{label}</Text> : <Said still={!!still} style={text}>{label}</Said>}
           {arrow && <Animated.View style={flip}><Sign d={SIGNS.down} size={size} color={t.text} /></Animated.View>}
@@ -347,7 +407,7 @@ function Said({ children, still, style }: { children: string; still: boolean; st
   const look = [{ color: t.text, fontFamily: t.font, lineHeight: style.fontSize + 5 }, style, web && ({ whiteSpace: 'pre' } as object)];
   if (still) return <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={look}>{children}</Text>;
   if (!/\d/.test(children)) return <SwapText left style={StyleSheet.flatten(look) as object}>{children}</SwapText>;
-  return <View style={{ flexDirection: 'row' }}>{b.map((x, i) => (/\d/.test(x) ? <SwapText key={i} down={less} style={StyleSheet.flatten(look) as object}>{x}</SwapText> : <Text key={i} numberOfLines={1} maxFontSizeMultiplier={1.4} style={look}>{x}</Text>))}</View>;
+  return <View {...runs(lettersOf(children), { flexDirection: 'row' })}>{b.map((x, i) => (/\d/.test(x) ? <SwapText key={i} down={less} style={StyleSheet.flatten(look) as object}>{x}</SwapText> : <Text key={i} numberOfLines={1} maxFontSizeMultiplier={1.4} style={look}>{x}</Text>))}</View>;
 }
 
 type HoldProps = { /** What is held. */ box: React.RefObject<any>; hand: React.RefObject<Hand | null>; ms: number; /** With a mouse too. */ mouse?: boolean; /** Goes to 1 while it is being held down. */ down?: SharedValue<number>; onLift: () => void; /** Let go on nothing. */ onLeave: () => void };
@@ -395,7 +455,9 @@ export function useOpener(open: boolean, kind: 'menu' | 'dialog' | 'listbox') {
   return ref;
 }
 
-export type Row = { id: string; /** Its name in a test id, when that is not `id`. */ test?: string; label: string; note?: string; icon?: string; /** Instead of a sign, such as a face. */ pic?: React.ReactNode; /** On the right, such as keys. */ end?: string; /** Goes one step deeper. */ deeper?: boolean; on?: boolean; /** One of several. */ one?: boolean; danger?: boolean; disabled?: boolean; /** A title above it, where a new group starts. */ group?: string; /** A thin line above it. */ line?: boolean };
+export type Row = { id: string; /** Its name in a test id, when that is not `id`. */ test?: string; label: string; note?: string; icon?: string; /** Instead of a sign, such as a face. */ pic?: React.ReactNode; /** At the end of the row, such as keys. */ end?: string; /** Goes one step deeper. */ deeper?: boolean; on?: boolean; /** One of several. */ one?: boolean; danger?: boolean; disabled?: boolean; /** A title above it, where a new group starts. */ group?: string; /** A thin line above it. */ line?: boolean };
+/** The small sign of a row that goes one step deeper. */
+export const DEEPER = pointing('M9.500 6.500L15 12l-5.500 5.500');
 /** For a finger that slides over the rows without having pressed one. */
 export type Hand = { over: (x: number, y: number) => void; /** Takes the row under it. False when there is none. */ drop: () => boolean };
 type RowsProps = {
@@ -463,8 +525,9 @@ export function Rows({ rows, label, role, start = -1, onPick, onDeeper, onBack, 
     for (let n = 0, k = i; n < rows.length; n++) { k = (k + by + rows.length) % rows.length; if (!rows[k].disabled) return k; }
     return -1;
   };
+  const way = useWay();
   const key = (e: any) => {
-    const k: string = e.key, row = rows[at];
+    const k: string = keyOf(way, e.key), row = rows[at];
     const run = ({
       ArrowDown: () => go(next(at, 1)),
       ArrowUp: () => go(next(at < 0 ? 0 : at, -1)),
@@ -524,8 +587,8 @@ export function Rows({ rows, label, role, start = -1, onPick, onDeeper, onBack, 
               {comes?.id === r.id && fade ? <Lands v={fade} style={[words, { fontWeight: '500' }]}>{r.label}</Lands> : <Text maxFontSizeMultiplier={1.4} style={[words, { fontWeight: '500', color: r.danger ? t.danger : t.text }]}>{r.label}</Text>}
               {!!r.note && <After v={comes?.id === r.id ? fade : undefined}><Text maxFontSizeMultiplier={1.4} style={{ fontSize: 14, lineHeight: 19, color: r.disabled ? t.text : t.quiet, fontFamily: t.font }}>{r.note}</Text></After>}
             </View>
-            {!!r.end && <Text aria-hidden numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ fontSize: 14, color: t.quiet, fontFamily: t.font, paddingLeft: roomOf(t, 12) }}>{r.end}</Text>}
-            {r.deeper && <After v={comes?.id === r.id ? fade : undefined}><Sign d="M9.500 6.500L15 12l-5.500 5.500" size={18} color={t.quiet} /></After>}
+            {!!r.end && <Text aria-hidden numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ fontSize: 14, color: t.quiet, fontFamily: t.font, paddingStart: roomOf(t, 12) }}>{r.end}</Text>}
+            {r.deeper && <After v={comes?.id === r.id ? fade : undefined}><Sign d={DEEPER} size={18} color={t.quiet} /></After>}
             {(ticks && taken === undefined ? role === 'listbox' || r.on !== undefined : false) && <View style={{ width: 22 }}><Drawn d={SIGNS.check} on={!!r.on} size={21} color={t.text} /></View>}
           </Press>
           </Away>
@@ -545,13 +608,13 @@ function After({ v, children }: { v?: SharedValue<number>; children: React.React
 }
 /** The words of a title on their way back into their row. They were small and quiet there. */
 function Lands({ v, style, children }: { v: SharedValue<number>; style: object; children: string }) {
-  const t = useTheme();
+  const t = useTheme(), way = useWay();
   const fly = useAnimatedStyle(() => ({ transform: [{ scale: 0.875 + Math.min(1.02, v.value) * 0.125 }] }));
   const ink = useAnimatedStyle(() => ({ color: interpolateColor(Math.min(1, v.value), [0, 1], [t.quiet, t.text]) }));
-  return <Animated.View style={[{ transformOrigin: '0% 50%' as never }, fly]}><AnimatedText maxFontSizeMultiplier={1.4} style={[style, ink]}>{children}</AnimatedText></Animated.View>;
+  return <Animated.View style={[{ transformOrigin: (way > 0 ? '0% 50%' : '100% 50%') as never }, fly]}><AnimatedText maxFontSizeMultiplier={1.4} style={[style, ink]}>{children}</AnimatedText></Animated.View>;
 }
 function Away({ on, left, from, i, lines, flight, fade, children }: { on: boolean; left: boolean; /** How far a new level has come. What flies in is there from the start, the rest follows. */ fade?: SharedValue<number>; from?: { from: number; x: number }; i: number; lines: SharedValue<number[]>; /** What flies past: up to the title from `a`, or down to the row `mine`. */ flight?: { mine: number; a: number; by: number }; children: React.ReactNode }) {
-  const t = useTheme();
+  const t = useTheme(), way = useWay();
   const v = useSharedValue(1), far = useSharedValue(flight ? 1 : 0), start = useRef(from).current;
   useEffect(() => { v.value = withTiming(on ? 0 : 1, { duration: on ? 90 : 120 }); }, [on, v]);
   useEffect(() => { far.value = withSpring(0, t.spring); }, [far, t.spring]);
@@ -564,7 +627,7 @@ function Away({ on, left, from, i, lines, flight, fade, children }: { on: boolea
       else if (flight.mine < 0) room = mid - (goal + (flight.a - goal) * far.value);
       else if (mid < goal) room = goal + flight.by * far.value - mid;
     }
-    return { opacity: left ? 0 : v.value * Math.max(0, Math.min(1, (room - 16) / 16)) * (fade && !start ? late(fade.value) : 1), transform: [{ translateX: far.value * (start?.x ?? 0) }, { translateY: far.value * (start?.from ?? 0) }] };
+    return { opacity: left ? 0 : v.value * Math.max(0, Math.min(1, (room - 16) / 16)) * (fade && !start ? late(fade.value) : 1), transform: [{ translateX: way * far.value * (start?.x ?? 0) }, { translateY: far.value * (start?.from ?? 0) }] };
   });
   return <Animated.View role="presentation" style={style}>{children}</Animated.View>;
 }
@@ -578,9 +641,9 @@ function Come({ wait, children }: { wait: number; children: React.ReactNode }) {
 }
 
 const styles = roomy((r, h) => ({
-  panel: { position: 'absolute', left: 0, top: 0 },
-  wide: { position: 'absolute', left: 0, top: 0, alignItems: 'flex-start', transformOrigin: '0px 0px' as never },
-  ghost: { position: 'absolute', left: 0, top: 0, flexDirection: 'row', pointerEvents: 'none' },
+  panel: { position: 'absolute', start: 0, top: 0 },
+  wide: { position: 'absolute', start: 0, top: 0, alignItems: 'flex-start' },
+  ghost: { position: 'absolute', start: 0, top: 0, flexDirection: 'row', pointerEvents: 'none' },
   trigger: { flexDirection: 'row', alignItems: 'center', overflow: 'hidden', maxWidth: '100%' },
   said: { flexDirection: 'row', alignItems: 'center' },
   row: { minHeight: h(44), paddingVertical: r(8), flexDirection: 'row', alignItems: 'center', gap: r(10) },

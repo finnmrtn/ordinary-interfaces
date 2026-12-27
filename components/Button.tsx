@@ -1,13 +1,14 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { View, type TextStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import type { Fit } from './fit';
 import { useSeen } from './glance';
 import { InkedSign, Spin, SwapText } from './parts';
-import { asleep, buttonLook, buttonType, ground, light, loudVeil, missOf, Press, roomOf, roomy, toned, useTheme, useTwice, type Theme } from './theme';
+import { asleep, buttonLook, buttonType, ground, light, loudVeil, missOf, Press, roomy, sideOf, toned, useTheme, useTwice, type Theme } from './theme';
 import { clearTimeout } from './web';
+import { grownBy, leastOf, pieces, useLongest } from './words';
 
-type Props = Fit & { label: string; /** Give back a promise and it is busy by itself until that is done, also when it fails. */ onPress: () => unknown; /** Read out in place of the words, where they alone do not say enough: Extend Sewing machine by 3 days, for +3 days. */ says?: string; /** A path on a 24 grid. */ icon?: string; /** A sign after the words, for where it leads. */ end?: string; /** How loud it is. One main button a screen, `danger` for what cannot be undone. */ kind?: 'main' | 'quiet' | 'line' | 'plain' | 'danger'; /** Your colour or the one of danger for the words and the sign of a quiet, line or plain one, with a wash or a line of it. For what is red but not the main thing: Leave the group. */ tone?: 'accent' | 'danger'; /** Short for kind="quiet". */ quiet?: boolean; small?: boolean; /** What you say here counts more than the promise. */ busy?: boolean; /** What it says meanwhile, with light running through it. With an icon, the ring takes its place. Without words there is only a ring. */ busyLabel?: string; /** For what must not happen twice, like Pay: after a press it takes no other one for a second, or for as many milliseconds as you say. */ once?: boolean | number; disabled?: boolean };
+type Props = Fit & { label: string; /** Give back a promise and it is busy by itself until that is done, also when it fails. */ onPress: () => unknown; /** Read out in place of the words, where they alone do not say enough: Extend Sewing machine by 3 days, for +3 days. */ says?: string; /** A path on a 24 grid. */ icon?: string; /** A sign after the words, for where it leads. */ end?: string; /** How loud it is. One main button a screen, `danger` for what cannot be undone. */ kind?: 'main' | 'quiet' | 'line' | 'plain' | 'danger'; /** Your colour or the one of danger for the words and the sign of a quiet, line or plain one, with a wash or a line of it. For what is red but not the main thing: Leave the group. */ tone?: 'accent' | 'danger'; /** With kind="line" and a tone: the line in the full colour too, for the main button of an app that draws it so. */ strong?: boolean; /** Short for kind="quiet". */ quiet?: boolean; /** With kind="plain": its words stand at the edge of what is around, on this side or on both. The ground for the finger reaches out over that edge, never further than 16. */ flush?: 'start' | 'end' | true; small?: boolean; /** What you say here counts more than the promise. */ busy?: boolean; /** What it says meanwhile, with light running through it. With an icon, the ring takes its place. Without words there is only a ring. */ busyLabel?: string; /** For what must not happen twice, like Pay: after a press it takes no other one for a second, or for as many milliseconds as you say. */ once?: boolean | number; disabled?: boolean };
 
 const sum = (x: string) => Number(x.replace(/[^\d.]/g, '')) || 0;
 /**
@@ -23,8 +24,6 @@ export function Words({ label, style, line, still, most }: { label: string; styl
   return <SwapText glide most={most} wrap={!line} still={last.current.still} down={last.current.down} style={{ ...(line ? {} : { textWrap: 'balance' } as object), ...style }}>{label}</SwapText>;
 }
 
-/** The room on both sides of the words. */
-const sideOf = (t: Theme, small?: boolean) => roomOf(t, small ? Math.max(14, Math.min(17, t.radius * 0.6)) : Math.max(20, Math.min(25, t.radius * 0.9)));
 /** How far to pull a small button outwards so it stands in line with the words around it. Only in a style where buttons have no ground: there is nothing else to see. */
 export const flush = (t: Theme, end = false) => (t.look === 'plain' ? -(sideOf(t, true) - (end ? 4 : 0)) : 0);
 
@@ -58,11 +57,11 @@ function useWork(onPress: () => unknown, told?: boolean, once?: boolean | number
 }
 
 /** The plain one. Everything special has its own component. */
-export function Button({ label, onPress, says, icon, end, quiet, kind = quiet ? 'quiet' : 'main', tone, small, busy: told, busyLabel, once, disabled, testID, accessibilityHint }: Props) {
+export function Button({ label, onPress, says, icon, end, quiet, kind = quiet ? 'quiet' : 'main', tone, strong, flush: edge, small, busy: told, busyLabel, once, disabled, testID, accessibilityHint }: Props) {
   const t = useTheme();
   const [works, go] = useWork(onPress, told, once), busy = told ?? works;
   const calm = { ink: t.text, weight: t.buttonText.weight };
-  const loud = kind === 'main' || kind === 'danger', shade = !loud && tone ? toned(t, tone, kind) : undefined;
+  const loud = kind === 'main' || kind === 'danger', shade = !loud && tone ? toned(t, tone, kind, strong) : undefined;
   const awake = {
     main: () => buttonLook(t),
     quiet: () => ({ ...calm, face: ground(t) }),
@@ -85,10 +84,18 @@ export function Button({ label, onPress, says, icon, end, quiet, kind = quiet ? 
   const away = useAnimatedStyle(() => ({ opacity: 1 - at.value, transform: [{ scale: 1 - at.value * 0.3 }] }));
   const ring = useAnimatedStyle(() => ({ opacity: at.value, transform: [{ scale: 0.7 + at.value * 0.3 }] }));
   const size = small ? 18 : 20;
-  const text = { color: ink, ...buttonType(t, small, weight) };
-  // Round ends eat into the room beside the words.
-  const side = sideOf(t, small), s = styles(t);
-  return (
+  const type = buttonType(t, small, weight), side = sideOf(t, small), s = styles(t), signs = (icon ? size + s.row.gap : 0) + (end ? size + s.row.gap : 0);
+  // At the edge there are only the words to see. Their ground lies over it, but not past the edge of a small screen.
+  const out = kind === 'plain' ? edge : undefined, before = out && out !== 'end', behind = out && out !== 'start';
+  const padL = Math.min(icon ? side - 4 : side, before ? OUT : Infinity), padR = Math.min(end ? side - 4 : side, behind ? OUT : Infinity);
+  // A long word in a narrow button, or in large text: first the room at the sides gives way, then the size of the words, last come dots.
+  const [wide, setWide] = useState(0), about = useRef(0), now = useRef(0), [long, probes] = useLongest(meanwhile ? [label, meanwhile] : pieces(label), { ...type, fontFamily: t.font }, 1.4, (w) => { about.current = w + padL + padR + signs; return !!wide && about.current > wide; });
+  useLayoutEffect(() => { if (now.current !== wide && about.current > now.current) setWide(now.current); });
+  // Both widths are rounded, so there is a little to spare. Else a button as wide as its words would get smaller and smaller.
+  const room = wide - signs + 1.5, less = long ? Math.max(0, Math.ceil((long + padL + padR - room) / 2)) : 0, left1 = less ? Math.max(Math.min(AIR, padL), padL - less) : padL, right1 = less ? Math.max(Math.min(AIR, padR), padR - less) : padR, free = room - left1 - right1;
+  const fine = long && long > free ? Math.max(leastOf(grownBy(t, 1.4)), Math.floor((free / long) * type.fontSize * 4) / 4) : type.fontSize, dots = !!long && (long * fine) / type.fontSize > free;
+  const text = { color: ink, ...type, fontSize: fine };
+  const button = (
     <Press
       ref={box}
       testID={testID}
@@ -104,23 +111,30 @@ export function Button({ label, onPress, says, icon, end, quiet, kind = quiet ? 
       aria-busy={busy}
       disabled={disabled}
       onPress={go}
-      style={[s.box, small ? s.small : s.big, { paddingLeft: icon ? side - 4 : side, paddingRight: end ? side - 4 : side }, face]}
+      onLayout={(e) => { now.current = e.nativeEvent.layout.width; if (about.current > now.current || wide) setWide(now.current); }}
+      style={[s.box, small ? s.small : s.big, { paddingStart: left1, paddingEnd: right1 }, out && out !== true && { alignItems: out === 'start' ? 'flex-start' : 'flex-end' }, face]}
     >
       {/* The words keep their place while it works, so the button never changes size. */}
-      <Animated.View style={[s.row, words]}>
+      <Animated.View style={[s.row, dots && { maxWidth: '100%' }, words]}>
         {icon && (
           <View>
             <Animated.View style={away}><InkedSign d={icon} size={size} color={ink} /></Animated.View>
             {turns && meanwhile && <Animated.View style={[s.over, ring]}><Spin color={ink} size={size} /></Animated.View>}
           </View>
         )}
-        {meanwhile ? <SwapText busy={turns && !icon} low={light(ink) > 0.5 ? 0.82 : 0.68} down={!busy} hold={[label, meanwhile]} style={text}>{busy ? meanwhile : label}</SwapText> : <Words label={label} style={{ lineHeight: text.fontSize + 5, ...text }} />}
+        {meanwhile ? <SwapText busy={turns && !icon} low={light(ink) > 0.5 ? 0.82 : 0.68} down={!busy} hold={[label, meanwhile]} style={text}>{busy ? meanwhile : label}</SwapText> : <Words label={label} line={dots} style={{ lineHeight: text.fontSize + 5, ...text }} />}
         {end && <Animated.View style={away}><InkedSign d={end} size={size} color={ink} /></Animated.View>}
       </Animated.View>
       {turns && !meanwhile && <Animated.View style={[s.over, ring]}><Spin color={ink} size={small ? 18 : 22} /></Animated.View>}
+      {probes}
     </Press>
   );
+  return out ? <View style={{ marginStart: before ? -left1 : 0, marginEnd: behind ? -right1 : 0 }}>{button}</View> : button;
 }
+/** So far a flush button reaches over the edge. That much room has every screen at its sides. */
+const OUT = 16;
+/** This much always stays beside the words. */
+const AIR = 6;
 
 const styles = roomy((r, h) => ({
   box: { alignItems: 'center', justifyContent: 'center' },

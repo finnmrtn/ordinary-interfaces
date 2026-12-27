@@ -1,6 +1,7 @@
 import React, { createContext, forwardRef, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Dimensions, PixelRatio, Platform, Pressable, StyleSheet, View, type ImageStyle, type PressableProps, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming, type AnimatedStyle } from 'react-native-reanimated';
+import { keyOf, Turned, useWay, type Dir, type Way } from './way';
 import { document } from './web';
 
 export const defaultTheme = {
@@ -51,12 +52,14 @@ export const defaultTheme = {
   paper: undefined as string | undefined,
   /** The line around the field someone is in. Without it the colour of the text. */
   ring: undefined as string | undefined,
-  /** What the page behind a layer goes dark with. How dark is up to the layer. */
+  /** What the page behind a layer goes dark with. How dark is up to the layer, unless the colour says it: `#00000066` is taken as it is. */
   shade: '#111113',
-  /** The words on buttons. On small ones they are a step smaller. */
-  buttonText: { size: 16, weight: '500' as Weight },
-  /** The names above fields. With `edge` they start at the edge of the box and not over its words, and so does the line below. */
-  labelText: { size: 14, weight: '500' as Weight, edge: false },
+  /** The corner of sheets, dialogs and trays. Without it the one of your buttons and the gap around them. */
+  corner: undefined as number | undefined,
+  /** The words on buttons. On small ones they are a step smaller, or as large as `small` says. */
+  buttonText: { size: 16, weight: '500' as Weight, small: undefined as number | undefined },
+  /** The names above fields. With `edge` they start at the edge of the box and not over its words, and so does the line below. `line` is how high a line of them is, without it that goes with the size. */
+  labelText: { size: 14, weight: '500' as Weight, edge: false, line: undefined as number | undefined },
   /** The line below a field: the hint, and what is wrong. */
   hintText: { size: 14, weight: '400' as Weight },
   /** The words of a row: beside a box, a circle or a switch, and the questions of an Accordion. */
@@ -65,13 +68,23 @@ export const defaultTheme = {
   titleText: { size: 20, weight: '600' as Weight },
   /** How high things stand in regular room: buttons, small buttons, and fields. The same number twice, and a button lines up with the field beside it. */
   heights: { button: 48, small: 36, field: 52 },
-  /** The few words parts say by themselves, nearly all of them only read out. The star is the name of the thing, `#` its place. */
+  /** The room left and right in buttons, in small ones and in fields, in regular room. Without a number it goes with the corners. */
+  sides: { button: undefined as number | undefined, small: undefined as number | undefined, field: undefined as number | undefined },
+  /** The words parts say by themselves, most of them only read out. The star is the name of the thing, `#` its place or how many. What you hand to a part itself counts more. */
   words: {
     close: 'Close', closeIt: 'Close *', clear: 'Clear *', remove: 'Remove *', back: 'Back from *', more: 'Show more', less: 'Show less', all: 'Show all *',
     list: 'Opens a list', search: 'Opens a list to search in', next: 'Next card', before: 'Card before',
     move: 'Move *, place #', up: 'Move up', down: 'Move down', minus: 'Fewer *', plus: 'More *', pin: 'Pins it to the top', unpin: 'Unpins it',
     done: 'done', going: 'in progress', waiting: 'not started', here: 'here now', away: 'away', unknown: 'Not known yet', left: '# left', many: '# too many',
+    show: 'Show *', hide: 'Hide *', still: 'Still working on it', optional: 'optional', pick: 'Pick one', most: '# is the most', least: '# is the least',
+    cancel: 'Cancel', lately: 'Lately', nothing: 'Nothing for “*”', empty: 'Nothing here yet', add: 'Add “*”', searchFailed: 'Search did not work.', failed: 'That did not work.', again: 'Try again', result: '1 result', results: '# results',
+    code: 'Code', digits: '*, # digits', codeWrong: 'That code is not right', codeFailed: 'Couldn’t check it. Try again',
+    cardNumber: 'Card number', cardDate: 'MM/YY', cardCode: 'Code', cardWrong: 'One digit is not right', cardGone: 'This card has run out', cardMissing: 'Date and code are on the card too', cardEmpty: 'Start with the card number',
+    strength0: 'Longer is stronger', strength1: 'Easy to guess', strength2: 'Could be stronger', strength3: 'Good', strength4: 'Hard to guess',
+    longer: 'Add a word or two', common: 'This word is on every list', known: 'Leave out your name', pattern: 'Leave out rows and years',
   },
+  /** Which way everything runs. Without it the phone is asked, and in a browser the `dir` of the page. In a browser this turns all that stands in the ThemeProvider. On a phone it only tells the parts, so there turn the whole app with `I18nManager`. */
+  dir: undefined as Dir | undefined,
   /** Line weight of every sign, in points on a 24 grid. */
   stroke: 2.1,
   /** How the lines of those signs end and turn. */
@@ -85,7 +98,7 @@ export type Look = Theme['look'];
 const Context = createContext<Theme>(defaultTheme);
 
 /** Values that belong together. Say one of them, and the others stay as they are. */
-const GROUPS = ['buttonText', 'labelText', 'hintText', 'rowText', 'titleText', 'heights', 'words'] as const;
+const GROUPS = ['buttonText', 'labelText', 'hintText', 'rowText', 'titleText', 'heights', 'sides', 'words'] as const;
 type Group = (typeof GROUPS)[number];
 /** What you hand to a ThemeProvider: only what you want to change. */
 export type ThemeValues = Partial<Omit<Theme, Group | 'grown'>> & { [K in Group]?: Partial<Theme[K]> } & { grown?: number };
@@ -97,12 +110,14 @@ export function ThemeProvider({ theme, children }: { theme?: ThemeValues; childr
   if (theme?.accent && !theme.onAccent) now.onAccent = onColor(theme.accent, now.strict);
   if (theme?.danger && !theme.onDanger) now.onDanger = onColor(theme.danger, now.strict);
   now.grown = useGrown(now.grow);
+  // A whole theme that is handed on has `dir` in it as well, but says nothing new with it.
+  const says = !!theme && 'dir' in theme && !('grown' in theme && theme.dir === around.dir);
   // The same values again are the same theme, so nobody draws again for them.
   const kept = useRef(now), day = dayOf(now), first = useRef(true), [, again] = useState(0);
   if (!same(kept.current, now)) kept.current = now;
   // Colours that move are handed on in an effect, and that may come after the picture. Asked once more in here, React runs them all before it.
   useLayoutEffect(() => { if (first.current) first.current = false; else again((n) => n + 1); }, [day]);
-  return <Context.Provider value={kept.current}>{children}</Context.Provider>;
+  return <Context.Provider value={kept.current}><Turned dir={now.dir} says={says}>{children}</Turned></Context.Provider>;
 }
 const same = (a: any, b: any): boolean => Object.keys(a).length === Object.keys(b).length && Object.keys(b).every((k) => a[k] === b[k] || (!!a[k] && !!b[k] && typeof a[k] === 'object' && typeof b[k] === 'object' && same(a[k], b[k])));
 /** What makes it day or night. */
@@ -184,10 +199,16 @@ export const tallOf = (t: Theme, of: High) => { const n = typeof of === 'string'
 type High = number | keyof Theme['heights'];
 /** One of the `words` of your theme, with the name in it. */
 export const wordOf = (t: Theme, key: keyof Theme['words'], name: string | number = '', place: string | number = '') => t.words[key].replace(/[*#]/g, (x) => String(x === '*' ? name : place));
+/** The room on both sides of the words on a button. Round ends eat into it, so there it is more. */
+export const sideOf = (t: Theme, small?: boolean) => roomOf(t, small ? t.sides.small ?? Math.max(14, Math.min(17, t.radius * 0.6)) : t.sides.button ?? Math.max(20, Math.min(25, t.radius * 0.9)));
+/** How dark the page behind a layer gets: as much as the layer says, or all of a colour that has its own strength. */
+export const dimOf = (t: Theme, much: number) => (/^#(\w{4}|\w{8})$|^(rgb|hsl)a\(|\//.test(t.shade) ? 1 : much);
 /** How far a finger may miss a button that is lower than 44. */
 export const missOf = (t: Theme, small?: boolean) => { const n = Math.ceil((44 - tallOf(t, small ? 'small' : 'button')) / 2); return small ? Math.max(4, n) : n > 0 ? n : undefined; };
 /** Size and weight for the words of a row. `line` is how high a line of them is at 16. */
 export const rowType = (t: Theme, line: number) => ({ fontSize: t.rowText.size, lineHeight: line + t.rowText.size - 16, fontWeight: t.rowText.weight });
+/** For a box or a circle that stands in the middle of its row, and not beside the first line. */
+export const MIDDLE = { alignSelf: 'center', marginTop: 0 } as const;
 /** How much higher a line of `n` gets once words `grow`. For a box that is made to measure around its words. Otherwise 0. */
 export const gain = (t: Pick<Theme, 'grown'>, n: number) => Math.round(n * (t.grown - 1));
 /**
@@ -234,13 +255,13 @@ export function useSpeed() {
   }), [way]);
 }
 
-/** Arrow keys and Escape for React Native Web. Native platforms ignore it. */
-export function webKeys(map: Record<string, () => void>, focusable = true): object {
+/** Arrow keys and Escape for React Native Web. Native platforms ignore it. With `way` the arrows to the side go the way things run. */
+export function webKeys(map: Record<string, () => void>, focusable = true, way: Way = 1): object {
   if (Platform.OS !== 'web') return {};
   return {
     ...(focusable ? { tabIndex: 0 } : {}),
     onKeyDown: (e: any) => {
-      const run = map[e.key ?? e.nativeEvent?.key];
+      const run = map[keyOf(way, e.key ?? e.nativeEvent?.key)];
       if (run) {
         e.preventDefault?.();
         run();
@@ -259,6 +280,9 @@ if (Platform.OS === 'web' && typeof document !== 'undefined') {
 type PressProps = Omit<PressableProps, 'style' | 'children'> & { style?: StyleProp<ViewStyle>; radius?: number; /** Colour laid over it under a mouse, and about twice as much of it under a finger. */ veil?: string; /** What only a finger lays over it, for a part that answers a mouse in its own way. */ touch?: string; inset?: boolean; /** How far it gives under a finger. */ give?: number; /** Its ground and its ring change softly when `style` says another one. */ soft?: boolean; children?: React.ReactNode };
 
 const reach = (s: NonNullable<PressableProps['hitSlop']>): ViewStyle => (typeof s === 'number' ? { position: 'absolute', left: -s, right: -s, top: -s, bottom: -s } : { position: 'absolute', left: -(s?.left ?? 0), right: -(s?.right ?? 0), top: -(s?.top ?? 0), bottom: -(s?.bottom ?? 0) });
+
+/** What a finger reaches at the start is the right side when things run from right to left. */
+const slopOf = (way: Way, x: PressableProps['hitSlop']) => (way > 0 || !x || typeof x === 'number' || x.left === x.right ? x : { ...x, left: x.right, right: x.left });
 
 /**
  * Is this the press before once more? A double tap can come twice in one moment. No finger is back within 20 ms, so nothing that was meant is lost.
@@ -328,8 +352,8 @@ const Soft = forwardRef<any, PressableProps>(function Soft({ style, children, ..
 });
 
 /** Every button in the collection. Gives under a finger and takes on some of the ink, answers a mouse with half as much, shows a ring for keys. */
-export const Press = forwardRef<any, PressProps>(function Press({ style, radius = 0, veil, touch, inset, give = 0, soft, children, disabled, onHoverIn, onHoverOut, onFocus, onBlur, onPressIn, onPressOut, onPress, hitSlop, ...rest }, ref) {
-  const t = useTheme();
+export const Press = forwardRef<any, PressProps>(function Press({ style, radius = 0, veil, touch, inset, give = 0, soft, children, disabled, onHoverIn, onHoverOut, onFocus, onBlur, onPressIn, onPressOut, onPress, hitSlop: far, ...rest }, ref) {
+  const t = useTheme(), hitSlop = slopOf(useWay(), far);
   const [ring, setRing] = useState(false);
   const over = useSharedValue(0);
   const down = useSharedValue(0);
@@ -444,7 +468,7 @@ export function mix(color: string, into: string, much: number) {
 /** What lies over a loud button under a mouse or a finger: light, or some ink on a colour that is nearly white itself. Only `solid` has one, the others take the ink of the page. */
 export const loudVeil = (t: Theme, danger?: boolean) => { const [ground, ink] = danger ? [t.danger, t.onDanger] : [t.accent, t.onAccent]; return t.button !== 'solid' ? undefined : light(ground) > 0.8 ? `${ink}0f` : 'rgba(255,255,255,0.12)'; };
 /** The words on a button. The weight comes from `buttonLook` where there is one. */
-export const buttonType = (t: Theme, small?: boolean, weight: Weight = t.buttonText.weight) => ({ fontSize: t.buttonText.size - (small ? 1 : 0), fontWeight: weight });
+export const buttonType = (t: Theme, small?: boolean, weight: Weight = t.buttonText.weight) => ({ fontSize: small ? t.buttonText.small ?? t.buttonText.size - 1 : t.buttonText.size, fontWeight: weight });
 
 type Kind = 'main' | 'quiet' | 'line' | 'plain' | 'danger';
 /**
@@ -458,13 +482,14 @@ export function asleep(t: Theme, kind: Kind = 'main'): { ink: string; face: View
 /**
  * A button that is not loud, in your colour or in the one of danger: the words, a shade of it as the line, a wash of it as the ground.
  * A colour that is a little too light for words takes on some of the text until it can be read, so red stays red. One that nobody can read, like yellow on white, stays out of them.
+ * With `strong` the line is the colour itself.
  */
-export function toned(t: Theme, tone: 'accent' | 'danger', kind: Kind): { ink: string; face: ViewStyle } {
+export function toned(t: Theme, tone: 'accent' | 'danger', kind: Kind, strong?: boolean): { ink: string; face: ViewStyle } {
   const color = t[tone], look = kind === 'line' ? 'outline' : kind === 'plain' ? 'plain' : t.look, wash = mix(color, t.surface, 0.12), page = (look === 'outline' && t.paper) || t.surface;
   const reads = apart(color, page) >= 3;
   let ink = reads ? color : t.text;
   if (reads) for (let k = 0.05; k < 1 && apart(ink, look === 'filled' ? wash : page) < 4.5; k += 0.05) ink = mix(t.text, color, k);
-  return { ink, face: look === 'filled' ? { backgroundColor: wash } : ground({ ...t, look, line: t.strict || !reads ? color : `${color}59` }) };
+  return { ink, face: look === 'filled' ? { backgroundColor: wash } : ground({ ...t, look, line: strong || t.strict || !reads ? color : `${color}59` }) };
 }
 
 /** The face and the ink of the main button, for the style the theme asks for. */

@@ -5,7 +5,8 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { useReducedMotion } from './calm';
 import { fade, FieldError } from './FieldError';
 import { within, type Fit } from './fit';
-import { lineColor, mix, roomOf, tallOf, ThemeProvider, tick, useTheme, type Look, type Theme } from './theme';
+import { lineColor, mix, roomOf, tallOf, ThemeProvider, tick, useTheme, wordOf, type Look, type Theme } from './theme';
+import { useWay } from './way';
 import { clearTimeout, document, getComputedStyle, window, type Element, type HTMLElement, type HTMLInputElement } from './web';
 import { Text } from './words';
 
@@ -19,12 +20,13 @@ export type FieldProps = Fit & {
   hint?: string;
   /** Said in the same line once someone has put right what was wrong. It leaves with them. */
   good?: string;
-  /** A reason from outside, for instance from your server. Empty it while you ask again, so the same words can come back. */
-  error?: string;
+  /** A reason from outside, for instance from your server. Empty it while you ask again, so the same words can come back. `true` marks the field as wrong and says nothing, for when the words stand somewhere else. */
+  error?: string | boolean;
   /** For a form that checks on every key: `error` stays for as long as you hand it in. Without it the reason goes with the first key, because what a server said is old by then. */
   held?: boolean;
   /** Say what is wrong, or nothing. Asked when someone leaves the field, and then on every key until it is right. */
   check?: (text: string) => string | undefined | false;
+  /** Quiet words in the empty line. Select and Combobox say `pick` from the `words` of your theme without it. */
   placeholder?: string;
   place?: Place;
   /** Its ground. Without it, the one from your theme. */
@@ -40,8 +42,8 @@ export type FieldProps = Fit & {
 /** What a ref on a field can do. */
 export type FieldRef = { focus: () => void; blur: () => void; clear: () => void };
 
-/** How far the words stand from the edge. Round ends eat into the line, so they start where the curve is over. */
-export const insetOf = (t: Theme) => (t.look === 'plain' ? 0 : Math.max(Math.min(12, t.radius), roomOf(t, Math.max(14, Math.min(Math.round(t.radius * 0.72), 20)))));
+/** How far the words stand from the edge. Round ends eat into the line, so they start where the curve is over. An app that knows better says it in `sides`. */
+export const insetOf = (t: Theme) => (t.look === 'plain' ? 0 : t.sides.field !== undefined ? roomOf(t, t.sides.field) : Math.max(Math.min(12, t.radius), roomOf(t, Math.max(14, Math.min(Math.round(t.radius * 0.72), 20)))));
 /** Where the name above and the line below start: under the words when the box is round, at its edge when it is not. */
 export const edgeOf = (t: Theme) => (t.radius < 8 || t.labelText.edge ? 0 : insetOf(t));
 /** A line you write in takes the whole height, so a finger always lands on it. With the name inside, the words sit lower. */
@@ -60,6 +62,8 @@ export const night = (t: Theme) => parseInt(t.surface.slice(1, 3), 16) < 128;
 export const AIR = 3;
 /** The name of a field has one size, wherever it stands. */
 export const NAME = { fontSize: 14, lineHeight: 18 } as const;
+/** The word behind the name of a field that can stay empty: yours, or the one of the theme. */
+export const restOf = (t: Theme, optional?: boolean | string) => (optional ? (typeof optional === 'string' ? optional : wordOf(t, 'optional')) : '');
 /**
  * Something that comes and goes at the end of a line, such as the cross that empties it. Its place is
  * always kept, so the text beside it never moves. Caught halfway, it turns round.
@@ -159,6 +163,18 @@ export function Form({ children, onSubmit, style, scrolls = true, ref }: FormPro
   return <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" contentContainerStyle={style}>{inside}</ScrollView>;
 }
 
+/**
+ * Out of reach, and still there to be read and copied. React Native for the web turns `aria-disabled` into the real `disabled`, and
+ * then neither a key nor a mouse gets into the line. So it is written here, for the ear, and `editable` holds the typing back. A phone needs no more than that.
+ */
+export function useAsleep(input: React.RefObject<any>, off?: boolean) {
+  useEffect(() => {
+    const el = Platform.OS === 'web' ? input.current : null;
+    if (off) el?.setAttribute?.('aria-disabled', 'true');
+    else el?.removeAttribute?.('aria-disabled');
+  });
+}
+
 /** Everything a field knows about itself. The shell and the input both read it. */
 export function useField({ value, check, error, held, disabled, testID, accessibilityHint }: Pick<FieldProps, 'value' | 'check' | 'error' | 'held' | 'disabled' | keyof Fit>) {
   const id = useId().replace(/:/g, '');
@@ -171,12 +187,13 @@ export function useField({ value, check, error, held, disabled, testID, accessib
   if (asked && !found && focus) { setAsked(false); setFixed(true); }
   if (fixed && (found || !focus)) setFixed(false);
   // What the server said holds until the text changes. What your own form says holds until it is gone.
-  const [heard, setHeard] = useState<{ error?: string; value: string | null }>({ error, value });
+  const [heard, setHeard] = useState<{ error?: string | boolean; value: string | null }>({ error, value });
   if (heard.error !== error) { setHeard({ error, value }); if (held && focus && !error) setFixed(true); }
   const outside = error && (held || heard.value === value) ? error : undefined;
   // Someone corrects it, but it is not right yet: your check goes on where the server stopped.
   if (error && heard.error === error && heard.value !== value && heard.value !== null) { setHeard({ error, value: null }); if (found) setAsked(true); }
-  const reason = (asked ? found : undefined) || outside;
+  const wrong = (asked ? found : undefined) || outside, reason = typeof wrong === 'string' ? wrong : undefined;
+  useAsleep(input, disabled);
 
   const now = useRef({ found, disabled });
   now.current = { found, disabled };
@@ -189,6 +206,8 @@ export function useField({ value, check, error, held, disabled, testID, accessib
 
   return {
     id, input, focus, reason,
+    /** Something is wrong, with words for it or without. */
+    wrong: !!wrong,
     /** It was wrong and is right now. */
     fixed,
     /** The frame, for things that open from it. */
@@ -196,14 +215,15 @@ export function useField({ value, check, error, held, disabled, testID, accessib
     /** For the input itself. */
     wires: {
       onFocus: () => setFocus(true),
-      onBlur: () => { setFocus(false); if (value) setAsked(true); },
-      onSubmitEditing: () => (group ? group.next(me) : setAsked(true)),
+      // Out of reach it can be read, so it can be entered and left, but nobody is asked anything there and Enter sends nothing.
+      onBlur: () => { setFocus(false); if (value && !disabled) setAsked(true); },
+      onSubmitEditing: () => { if (disabled) return; if (group) group.next(me); else setAsked(true); },
       submitBehavior: (group && !last ? 'submit' : 'blurAndSubmit') as 'submit' | 'blurAndSubmit',
       returnKeyType: (group && !last ? 'next' : 'done') as 'next' | 'done',
       editable: !disabled,
       testID,
       accessibilityHint: reason ?? accessibilityHint,
-      ...(Platform.OS === 'web' ? ({ 'aria-invalid': !!reason, 'aria-describedby': `${id}-n`, 'aria-disabled': disabled } as object) : null),
+      ...(Platform.OS === 'web' ? ({ 'aria-invalid': !!wrong, 'aria-describedby': `${id}-n` } as object) : null),
     },
   };
 }
@@ -231,39 +251,41 @@ export function useHandle(ref: React.Ref<FieldRef> | undefined, input: React.Ref
   useImperativeHandle(ref, () => input.current && Object.defineProperty(input.current, 'clear', { configurable: true, get: () => () => now.current(), set: () => {} }), [input]);
 }
 
-type ShellProps = Pick<FieldProps, 'label' | 'hint' | 'good' | 'place' | 'look' | 'small' | 'optional' | 'lines' | 'disabled' | 'testID'> & { f: FieldState; filled: boolean; children: React.ReactNode; start?: React.ReactNode; end?: React.ReactNode; /** On the right of the line below. */ foot?: React.ReactNode; tall?: boolean };
+type ShellProps = Pick<FieldProps, 'label' | 'hint' | 'good' | 'place' | 'look' | 'small' | 'optional' | 'lines' | 'disabled' | 'testID'> & { f: FieldState; filled: boolean; children: React.ReactNode; start?: React.ReactNode; end?: React.ReactNode; /** At the end of the line below. */ foot?: React.ReactNode; tall?: boolean };
 /** One shell for every field: name, ground, ring, and a line below that is always there. */
 export function Shell({ f, filled, label, hint, good, place = 'above', look, small, optional, lines = 1, disabled, testID, children, start, end, foot, tall }: ShellProps) {
-  const t = useFieldTheme(look, disabled);
-  const on = useSharedValue(0), over = useSharedValue(0), bad = useSharedValue(f.reason ? 1 : 0);
+  const t = useFieldTheme(look, disabled), way = useWay();
+  const on = useSharedValue(0), over = useSharedValue(0), bad = useSharedValue(f.wrong ? 1 : 0);
   const up = useSharedValue(f.focus || filled ? 1 : 0);
   const lifted = f.focus || filled;
   useEffect(() => { on.value = withTiming(f.focus ? 1 : 0, fade(130)); }, [f.focus, on]);
   useEffect(() => { up.value = withTiming(lifted ? 1 : 0, { duration: 170 }); }, [lifted, up]);
-  useEffect(() => { bad.value = withTiming(f.reason ? 1 : 0, fade(200)); }, [f.reason, bad]);
+  useEffect(() => { bad.value = withTiming(f.wrong ? 1 : 0, fade(200)); }, [f.wrong, bad]);
   // A field has a ground or a line, never both. Someone writes: the ground turns light and gets one fine line.
   // Something is wrong: the ground takes a breath of red, and the reason below says the rest.
-  const filledIn = t.look === 'filled';
+  const filledIn = t.look === 'filled', plain = t.look === 'plain', pen = t.lineWidth;
   const { text: ink, danger: red, surface, muted } = t;
   const rest = filledIn ? `${ink}00` : lineColor(t, '2e'), near = filledIn ? rest : lineNear(t), own = t.ring ?? ink, redRest = filledIn ? `${red}00` : red;
   const ring = useAnimatedStyle(() => {
     const calm = interpolateColor(bad.value, [0, 1], [interpolateColor(over.value, [0, 1], [rest, near]), redRest]);
     return { borderColor: interpolateColor(on.value, [0, 1], [calm, interpolateColor(bad.value, [0, 1], [own, red])]) };
   });
+  // A line that is red already can not say by its colour that someone is in there. So it gets a point thicker, to the inside, where nothing hangs on it.
+  const thick = useAnimatedStyle(() => { const wide = pen + on.value * bad.value; return plain ? { borderBottomWidth: wide } : { borderWidth: wide }; });
   const name = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - up.value) * 12 }, { scale: 1 + (1 - up.value) * (16 / NAME.fontSize - 1) }] }));
-  const plain = t.look === 'plain', pad = insetOf(t), edge = edgeOf(t);
-  const low = filledIn ? muted : (!plain && t.paper) || `${surface}00`, pink = filledIn ? sore(t) : low, high = filledIn ? surface : low;
+  const pad = insetOf(t), edge = edgeOf(t);
+  const low = filledIn ? muted : (!plain && t.paper) || `${surface}00`, pink = filledIn ? sore(t) : low, high = filledIn && !disabled ? surface : low;
   const floor = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(on.value, [0, 1], [interpolateColor(bad.value, [0, 1], [low, pink]), high]) }));
   const wash = useAnimatedStyle(() => ({ opacity: over.value * (1 - on.value) }));
   const inside = place === 'inside';
   const height = highOf(t, { place, small }), more = inside ? (height - 60) / 2 : 0;
-  const word = optional ? (typeof optional === 'string' ? optional : 'optional') : '';
+  const word = restOf(t, optional);
   const text = { color: ink, fontFamily: t.font };
   // The line below has its place from the start, or it takes one when there is something to say.
   const kept = !!lines || !!hint || !!foot;
   const title = place !== 'inside' && place !== 'hidden' && (
-    <Pressable accessible={false} tabIndex={-1} aria-hidden disabled={disabled} onPress={() => f.input.current?.focus()} style={place === 'side' ? [s.side, { minHeight: height, paddingLeft: edge, flexBasis: 88 + edge }] : [s.above, { paddingLeft: edge, paddingBottom: roomOf(t, 8) }]}>
-      <Text maxFontSizeMultiplier={1.4} style={[s.label, t.labelText.size !== NAME.fontSize && { fontSize: t.labelText.size, lineHeight: Math.round(t.labelText.size * 1.28) }, { fontWeight: t.labelText.weight }, text]}>{label}{!!word && <Text style={{ color: t.quiet, fontWeight: '400' }}>{`  ${word}`}</Text>}</Text>
+    <Pressable accessible={false} tabIndex={-1} aria-hidden disabled={disabled} onPress={() => f.input.current?.focus()} style={place === 'side' ? [s.side, { minHeight: height, paddingStart: edge, flexBasis: 88 + edge }] : [s.above, { paddingStart: edge, paddingBottom: roomOf(t, 8) }]}>
+      <Text maxFontSizeMultiplier={1.4} style={[s.label, { fontSize: t.labelText.size, lineHeight: t.labelText.line ?? Math.round(t.labelText.size * 1.28), fontWeight: t.labelText.weight }, text]}>{label}{!!word && <Text style={{ color: t.quiet, fontWeight: '400' }}>{`  ${word}`}</Text>}</Text>
     </Pressable>
   );
   const box = (
@@ -271,13 +293,13 @@ export function Shell({ f, filled, label, hint, good, place = 'above', look, sma
       <Pressable ref={f.box} accessible={false} tabIndex={-1} onPress={() => f.input.current?.focus()} onHoverIn={() => { over.value = withTiming(1, { duration: 120 }); }} onHoverOut={() => { over.value = withTiming(0, { duration: 180 }); }} disabled={disabled} style={[s.box, { gap: roomOf(t, 10) }, tall && { alignItems: 'flex-start' }, { minHeight: height, borderRadius: plain ? 0 : t.radius, paddingHorizontal: pad, cursor: 'auto' as any }]}>
         <Animated.View aria-hidden style={[s.floor, { borderRadius: plain ? 0 : t.radius }, floor]} />
         {filledIn && !disabled && <Animated.View aria-hidden style={[s.floor, { borderRadius: t.radius, backgroundColor: `${ink}08` }, wash]} />}
-        {!!start && <View style={{ marginLeft: -AIR }}>{start}</View>}
+        {!!start && <View style={{ marginStart: -AIR }}>{start}</View>}
         <View style={[s.hold, tall && (inside ? { paddingTop: 20 + more, paddingBottom: 6 + more } : { paddingVertical: (height - (small ? 34 : 34)) / 2 })]}>
-          {inside && <Animated.View aria-hidden style={[s.in, { top: 9 + more }, name]}><Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={[s.tag, { color: t.quiet, fontFamily: t.font }]}>{label}{word ? `, ${word}` : ''}</Text></Animated.View>}
+          {inside && <Animated.View aria-hidden style={[s.in, { top: 9 + more, transformOrigin: way > 0 ? '0 50%' : '100% 50%' }, name]}><Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={[s.tag, { color: t.quiet, fontFamily: t.font }]}>{label}{word ? `, ${word}` : ''}</Text></Animated.View>}
           {children}
         </View>
         {!!end && <View style={s.end}>{end}</View>}
-        <Animated.View aria-hidden style={[s.ring, plain ? { borderWidth: 0, borderBottomWidth: t.lineWidth } : { borderRadius: t.radius, borderWidth: t.lineWidth }, ring]} />
+        <Animated.View aria-hidden style={[s.ring, plain ? { borderWidth: 0, borderBottomWidth: t.lineWidth } : { borderRadius: t.radius, borderWidth: t.lineWidth }, ring, thick]} />
       </Pressable>
       <View style={[s.foot, { paddingHorizontal: edge, paddingTop: kept ? roomOf(t, 6) : 0 }]}>
         <View style={s.say}><FieldError testID={f.reason ? within(testID, 'error') : undefined} nativeID={`${f.id}-n`} lines={lines} gap={kept ? 0 : 6} hint={hint} good={f.fixed ? good : undefined}>{f.reason}</FieldError></View>
@@ -297,7 +319,7 @@ const s = StyleSheet.create({
   box: { flexDirection: 'row', alignItems: 'center' },
   hold: { flex: 1, minWidth: 0, justifyContent: 'center' },
   end: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  in: { position: 'absolute', left: 0, maxWidth: '81%', transformOrigin: '0 50%', pointerEvents: 'none' },
+  in: { position: 'absolute', start: 0, maxWidth: '81%', pointerEvents: 'none' },
   tag: { ...NAME },
   floor: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, pointerEvents: 'none' },
   ring: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, pointerEvents: 'none' },

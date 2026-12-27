@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { SIDE } from './parts';
 import { useTheme } from './theme';
 
 /** Says that something new waits. Up to 99, or a dot when the number does not matter. */
@@ -22,7 +23,7 @@ export function Mark({ at, of, style, inner }: { at: number; of: number; style?:
   }, [at, x, tail, t.spring]);
   const move = useAnimatedStyle(() => {
     const a = Math.max(0, Math.min(x.value, tail.value)), b = Math.min(of - 1, Math.max(x.value, tail.value)), wide = Math.max(0, b - a + 1);
-    return { left: `${(Math.min(a, of) / of) * 100}%`, width: `${(wide / of) * 100}%`, opacity: Math.min(1, wide) };
+    return { [SIDE.start]: `${(Math.min(a, of) / of) * 100}%`, width: `${(wide / of) * 100}%`, opacity: Math.min(1, wide) } as object;
   });
   return <View aria-hidden style={[{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, pointerEvents: 'none' }, style]}><Animated.View style={[{ position: 'absolute', top: 0, bottom: 0, alignItems: 'center' }, move]}><View style={inner} /></Animated.View></View>;
 }

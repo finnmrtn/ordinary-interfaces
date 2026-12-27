@@ -9,7 +9,25 @@
    "packages": [],
    "exports": [
     "IntersectionObserver",
+    "MutationObserver",
     "NO_FRAME"
+   ],
+   "shared": true
+  },
+  {
+   "id": "way",
+   "name": "way",
+   "file": "way.tsx",
+   "needs": [
+    "web"
+   ],
+   "packages": [],
+   "exports": [
+    "ALIGN",
+    "Around",
+    "MEASURED",
+    "Straight",
+    "Turned"
    ],
    "shared": true
   },
@@ -55,6 +73,7 @@
    "file": "theme.tsx",
    "needs": [
     "haptics",
+    "way",
     "web"
    ],
    "packages": [
@@ -63,6 +82,7 @@
    ],
    "exports": [
     "Fading",
+    "MIDDLE",
     "Press",
     "ThemeProvider"
    ],
@@ -73,7 +93,9 @@
    "name": "words",
    "file": "words.tsx",
    "needs": [
-    "theme"
+    "theme",
+    "way",
+    "web"
    ],
    "packages": [
     "react-native-reanimated",
@@ -81,6 +103,7 @@
    ],
    "exports": [
     "AnimatedText",
+    "Probes",
     "Text",
     "TextInput"
    ],
@@ -93,6 +116,7 @@
    "needs": [
     "calm",
     "theme",
+    "way",
     "web",
     "words"
    ],
@@ -106,6 +130,7 @@
     "Inked",
     "InkedSign",
     "Melt",
+    "SIDE",
     "SIGNS",
     "Scroll",
     "Shimmer",
@@ -126,6 +151,7 @@
     "fielderror",
     "fit",
     "theme",
+    "way",
     "web",
     "words"
    ],
@@ -147,6 +173,7 @@
    "name": "route",
    "file": "route.tsx",
    "needs": [
+    "parts",
     "theme"
    ],
    "packages": [
@@ -168,6 +195,7 @@
     "over",
     "parts",
     "theme",
+    "way",
     "web",
     "words"
    ],
@@ -178,6 +206,7 @@
    ],
    "exports": [
     "Around",
+    "DEEPER",
     "Popup",
     "Rows",
     "Trigger"
@@ -203,6 +232,7 @@
     "parts",
     "popup",
     "theme",
+    "way",
     "web",
     "words"
    ],
@@ -224,6 +254,7 @@
    "name": "over",
    "file": "over.tsx",
    "needs": [
+    "way",
     "web"
    ],
    "packages": [
@@ -250,6 +281,7 @@
     "parts",
     "popup",
     "theme",
+    "way",
     "web"
    ],
    "packages": [
@@ -296,6 +328,7 @@
     "chart",
     "parts",
     "theme",
+    "way",
     "words"
    ],
    "packages": [
@@ -321,6 +354,7 @@
     "parts",
     "slider",
     "theme",
+    "way",
     "web",
     "words"
    ],
@@ -366,6 +400,7 @@
     "parts",
     "tabledata",
     "theme",
+    "way",
     "web",
     "words"
    ],
@@ -427,6 +462,7 @@
     "tablecells",
     "tabledata",
     "theme",
+    "way",
     "web",
     "words"
    ],
@@ -553,6 +589,7 @@
     "fit",
     "popup",
     "theme",
+    "way",
     "web"
    ],
    "packages": [
@@ -575,6 +612,7 @@
     "over",
     "popup",
     "theme",
+    "way",
     "web"
    ],
    "packages": [
@@ -600,6 +638,7 @@
     "over",
     "popup",
     "theme",
+    "way",
     "web",
     "words"
    ],
@@ -673,6 +712,7 @@
     "parts",
     "popup",
     "theme",
+    "way",
     "words"
    ],
    "packages": [
@@ -691,6 +731,7 @@
    "needs": [
     "fit",
     "theme",
+    "way",
     "web",
     "words"
    ],
@@ -786,6 +827,7 @@
     "fit",
     "parts",
     "theme",
+    "way",
     "web",
     "words"
    ],
@@ -811,6 +853,7 @@
     "skeleton",
     "stay",
     "theme",
+    "way",
     "web",
     "words"
    ],
@@ -831,7 +874,8 @@
    "needs": [
     "fit",
     "glance",
-    "theme"
+    "theme",
+    "way"
    ],
    "packages": [
     "react-native-gesture-handler",
@@ -877,6 +921,7 @@
     "parts",
     "textfield",
     "theme",
+    "way",
     "words"
    ],
    "packages": [
@@ -899,6 +944,7 @@
     "parts",
     "textfield",
     "theme",
+    "way",
     "web",
     "words"
    ],
@@ -918,7 +964,8 @@
    "needs": [
     "field",
     "numberfield",
-    "textfield"
+    "textfield",
+    "way"
    ],
    "packages": [],
    "exports": [
@@ -936,6 +983,7 @@
     "fielderror",
     "fit",
     "theme",
+    "way",
     "web",
     "words"
    ],
@@ -960,6 +1008,7 @@
     "fit",
     "parts",
     "theme",
+    "way",
     "words"
    ],
    "packages": [
@@ -1015,6 +1064,7 @@
     "calm",
     "fit",
     "theme",
+    "way",
     "words"
    ],
    "packages": [
@@ -1060,6 +1110,7 @@
     "fit",
     "textfield",
     "theme",
+    "way",
     "web",
     "words"
    ],
@@ -1082,7 +1133,7 @@
     "fielderror",
     "fit",
     "theme",
-    "words"
+    "way"
    ],
    "packages": [
     "react-native-reanimated",
@@ -1104,6 +1155,7 @@
     "parts",
     "route",
     "theme",
+    "way",
     "words"
    ],
    "packages": [
@@ -1123,7 +1175,8 @@
     "glance",
     "parts",
     "theme",
-    "web"
+    "web",
+    "words"
    ],
    "packages": [
     "react-native-reanimated",
@@ -1142,6 +1195,7 @@
     "fit",
     "parts",
     "theme",
+    "way",
     "words"
    ],
    "packages": [
@@ -1160,6 +1214,7 @@
     "fit",
     "parts",
     "theme",
+    "way",
     "words"
    ],
    "packages": [
@@ -1250,6 +1305,7 @@
     "fit",
     "parts",
     "theme",
+    "way",
     "words"
    ],
    "packages": [
@@ -1268,6 +1324,7 @@
     "fit",
     "parts",
     "theme",
+    "way",
     "words"
    ],
    "packages": [
@@ -1305,6 +1362,7 @@
     "fit",
     "parts",
     "theme",
+    "way",
     "words"
    ],
    "packages": [
@@ -1324,6 +1382,7 @@
     "fit",
     "parts",
     "theme",
+    "way",
     "web",
     "words"
    ],
@@ -1344,6 +1403,8 @@
     "fit",
     "parts",
     "theme",
+    "way",
+    "web",
     "words"
    ],
    "packages": [
@@ -1362,7 +1423,9 @@
    "file": "RangeSlider.tsx",
    "needs": [
     "fit",
+    "parts",
     "theme",
+    "way",
     "words"
    ],
    "packages": [
@@ -1402,7 +1465,8 @@
    "needs": [
     "fit",
     "parts",
-    "theme"
+    "theme",
+    "way"
    ],
    "packages": [
     "react-native-gesture-handler",
@@ -1421,7 +1485,8 @@
    "needs": [
     "fit",
     "parts",
-    "theme"
+    "theme",
+    "way"
    ],
    "packages": [
     "react-native-reanimated",
@@ -1440,6 +1505,7 @@
     "fit",
     "parts",
     "theme",
+    "way",
     "web",
     "words"
    ],
@@ -1482,6 +1548,7 @@
     "fit",
     "parts",
     "theme",
+    "way",
     "web",
     "words"
    ],
@@ -1503,6 +1570,7 @@
     "fit",
     "parts",
     "theme",
+    "way",
     "words"
    ],
    "packages": [
@@ -1522,6 +1590,7 @@
     "fit",
     "parts",
     "theme",
+    "way",
     "words"
    ],
    "packages": [
@@ -1560,6 +1629,7 @@
     "fit",
     "parts",
     "theme",
+    "way",
     "web",
     "words"
    ],
@@ -1578,6 +1648,7 @@
    "needs": [
     "fit",
     "theme",
+    "way",
     "words"
    ],
    "packages": [
@@ -1619,6 +1690,7 @@
     "layer",
     "popup",
     "theme",
+    "way",
     "web"
    ],
    "packages": [
@@ -1640,6 +1712,7 @@
     "glance",
     "parts",
     "theme",
+    "way",
     "web",
     "words"
    ],
@@ -1684,6 +1757,7 @@
     "fit",
     "glance",
     "theme",
+    "way",
     "words"
    ],
    "packages": [
@@ -1726,6 +1800,7 @@
     "layer",
     "parts",
     "theme",
+    "way",
     "web",
     "words"
    ],
@@ -1770,6 +1845,7 @@
     "glance",
     "parts",
     "theme",
+    "way",
     "words"
    ],
    "packages": [
@@ -1833,6 +1909,7 @@
    "needs": [
     "fit",
     "theme",
+    "way",
     "words"
    ],
    "packages": [
@@ -1875,6 +1952,7 @@
     "glance",
     "parts",
     "theme",
+    "way",
     "web",
     "words"
    ],
@@ -1919,6 +1997,7 @@
     "livechart",
     "parts",
     "theme",
+    "way",
     "web",
     "words"
    ],
@@ -1945,6 +2024,7 @@
     "parts",
     "theme",
     "tradelines",
+    "way",
     "words"
    ],
    "packages": [
@@ -1971,6 +2051,7 @@
     "parts",
     "theme",
     "tradelines",
+    "way",
     "web",
     "words"
    ],
@@ -2001,6 +2082,7 @@
     "segmented",
     "theme",
     "tradelines",
+    "way",
     "web",
     "words"
    ],
@@ -2030,6 +2112,7 @@
     "glance",
     "parts",
     "theme",
+    "way",
     "web",
     "words"
    ],
@@ -2054,6 +2137,7 @@
     "glance",
     "orderbook",
     "theme",
+    "way",
     "web",
     "words"
    ],
@@ -2082,6 +2166,7 @@
     "segmented",
     "theme",
     "trail",
+    "way",
     "web",
     "words"
    ],
@@ -2105,7 +2190,6 @@
     "chart",
     "charttip",
     "fit",
-    "parts",
     "theme",
     "trail",
     "web",
@@ -2136,6 +2220,7 @@
     "payoff",
     "segmented",
     "theme",
+    "way",
     "web",
     "words"
    ],
@@ -2163,6 +2248,7 @@
     "parts",
     "slider",
     "theme",
+    "way",
     "web",
     "words"
    ],
@@ -2195,6 +2281,7 @@
     "payoff",
     "segmented",
     "theme",
+    "way",
     "web",
     "words"
    ],
@@ -2225,6 +2312,7 @@
     "theme",
     "tray",
     "wait",
+    "way",
     "web",
     "words"
    ],
@@ -2243,7 +2331,6 @@
    "name": "FilterBuilder",
    "file": "FilterBuilder.tsx",
    "needs": [
-    "calm",
     "chart",
     "charttip",
     "columns",
@@ -2256,6 +2343,7 @@
     "tabledata",
     "tally",
     "theme",
+    "way",
     "web",
     "words"
    ],
@@ -2284,6 +2372,7 @@
     "tabledata",
     "tally",
     "theme",
+    "way",
     "web",
     "words"
    ],
@@ -2307,6 +2396,7 @@
     "fit",
     "parts",
     "theme",
+    "way",
     "web",
     "words"
    ],

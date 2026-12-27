@@ -2,14 +2,14 @@ import React, { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import type { Fit } from './fit';
-import { Drawn, Sign, SIGNS, SwapText } from './parts';
+import { Drawn, SIDE, Sign, SIGNS, SwapText } from './parts';
 import { ground, missOf, Press, resting, roomOf, roomy, tallOf, tick, useTheme, webKeys, type Look } from './theme';
 import { AnimatedText } from './words';
 
-type Props = Fit & { label: string; value: boolean; onChange: (value: boolean) => void; /** A path on a 24 grid. Without it there are only words. */ icon?: string; /** What it says while it is on, like Follow and Following. It never changes its width. */ onLabel?: string; /** Only the sign. The label is still read out. */ bare?: boolean; /** Fill the sign while it is on. For closed shapes. */ fill?: boolean; /** A tick that is drawn while it is on. */ mark?: boolean; small?: boolean; /** Its ground. Without it, the one from your theme. */ look?: Look; disabled?: boolean };
+type Props = Fit & { label: string; /** What is read out, when that is not the words that are drawn. */ says?: string; value: boolean; onChange: (value: boolean) => void; /** A path on a 24 grid. Without it there are only words. */ icon?: string; /** What it says while it is on, like Follow and Following. It never changes its width. */ onLabel?: string; /** Only the sign. The label is still read out. */ bare?: boolean; /** Fill the sign while it is on. For closed shapes. */ fill?: boolean; /** A tick that is drawn while it is on. */ mark?: boolean; small?: boolean; /** Its ground. Without it, the one from your theme. */ look?: Look; disabled?: boolean };
 
 /** A button that stays down. For things that are on or off right where you use them. */
-export function Toggle({ icon, label, onLabel, value, onChange, bare, fill, small, look, mark, disabled, testID, accessibilityHint }: Props) {
+export function Toggle({ icon, label, says, onLabel, value, onChange, bare, fill, small, look, mark, disabled, testID, accessibilityHint }: Props) {
   const t = useTheme(look);
   const only = !!bare && !!icon;
   // With nothing behind it, colour alone would have to say that it is on. A tick says it too.
@@ -34,7 +34,7 @@ export function Toggle({ icon, label, onLabel, value, onChange, bare, fill, smal
   const lit = useAnimatedStyle(() => ({ opacity: on.value }));
   const dim = useAnimatedStyle(() => ({ opacity: 1 - on.value }));
   // The tick moves in from the edge, so there is as much room before it as after the word.
-  const slot = useAnimatedStyle(() => ({ width: Math.max(0, room.value) * 23, marginLeft: Math.max(0, room.value) * (small ? -5 : -7), opacity: Math.min(1, Math.max(0, room.value)) }));
+  const slot = useAnimatedStyle(() => ({ width: Math.max(0, room.value) * 23, [SIDE.marginStart]: Math.max(0, room.value) * (small ? -5 : -7), opacity: Math.min(1, Math.max(0, room.value)) }));
   const flip = () => {
     if (disabled) return;
     tick('snap');
@@ -42,10 +42,10 @@ export function Toggle({ icon, label, onLabel, value, onChange, bare, fill, smal
   };
   const s = styles(t), size = small ? 20 : 22, text = small ? 15 : 16, radius = small ? Math.round(t.radius * 0.75) : t.radius;
   return (
-    <Press testID={testID} accessibilityHint={accessibilityHint} give={0.04} radius={radius} hitSlop={missOf(t, small)} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: value, disabled }} aria-pressed={value} disabled={disabled} onPress={flip} {...webKeys({ ' ': flip }, false)} style={{ gap: 0 }}>
+    <Press testID={testID} accessibilityHint={accessibilityHint} give={0.04} radius={radius} hitSlop={missOf(t, small)} accessibilityRole="button" accessibilityLabel={says ?? label} accessibilityState={{ selected: value, disabled }} aria-pressed={value} disabled={disabled} onPress={flip} {...webKeys({ ' ': flip }, false)} style={{ gap: 0 }}>
       <Animated.View style={[s.box, small && s.small, only ? { width: tallOf(t, small ? 'small' : 'button') } : free ? s.free : icon ? (small ? s.tightSign : s.withSign) : small ? s.tight : s.wide, { borderRadius: radius, opacity: disabled ? (t.look === 'outline' && !value ? t.faint : 0.8) : 1 }, !value && ground(t), face]}>
         {icon && (
-          <Animated.View style={[!only && { marginRight: roomOf(t, small ? 6 : 8) }, sign]}>
+          <Animated.View style={[!only && { marginEnd: roomOf(t, small ? 6 : 8) }, sign]}>
             <Animated.View style={dim}><Sign d={icon} size={size} color={dimInk} /></Animated.View>
             <Animated.View style={[StyleSheet.absoluteFill, lit]}><Sign d={icon} size={size} color={ink} fill={fill ? ink : undefined} /></Animated.View>
           </Animated.View>
@@ -64,12 +64,12 @@ export function Toggle({ icon, label, onLabel, value, onChange, bare, fill, smal
 const styles = roomy((r, h) => ({
   box: { height: h('button'), flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   small: { height: h('small') },
-  // Nothing behind it: the word starts on the left edge of what is around it.
-  free: { paddingHorizontal: 8, marginLeft: -8 },
+  // Nothing behind it: the word starts on the edge of what is around it.
+  free: { paddingHorizontal: 8, marginStart: -8 },
   wide: { paddingHorizontal: r(20) },
   tight: { paddingHorizontal: r(14) },
-  withSign: { paddingLeft: r(16), paddingRight: r(20) },
-  tightSign: { paddingLeft: r(11), paddingRight: r(14) },
+  withSign: { paddingStart: r(16), paddingEnd: r(20) },
+  tightSign: { paddingStart: r(11), paddingEnd: r(14) },
   slot: { height: 20, overflow: 'hidden' },
   word: { fontWeight: '500', flexShrink: 1 },
 }));

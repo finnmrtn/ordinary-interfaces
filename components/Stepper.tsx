@@ -5,20 +5,21 @@ import { inline, within, type Fit } from './fit';
 import { Sign, SIGNS } from './parts';
 import { ground, Press, tallOf, tick, useTheme, webKeys, wordOf, type Look } from './theme';
 import { clearTimeout } from './web';
+import { lettersOf, runs, useWay } from './way';
 import { AnimatedText, Text } from './words';
 
-type Props = Fit & { value: number; onChange: (value: number) => void; min?: number; max?: number; /** How far one press goes. */ step?: number; small?: boolean; /** Its ground. Without it, the one from your theme. */ look?: Look; label: string; /** What its two buttons are called. Without it they are Fewer and More of the label. */ names?: [less: string, more: string]; /** What the number says for the ear. Without it the label comes first: Reminder, 2 days. */ says?: string; /** What is counted, behind the number and read out with it: one word, one and many, or your own. */ unit?: string | [one: string, many: string] | ((value: number) => string); /** Someone wants to go on where it ends, so you can say why it does. */ onLimit?: (end: 'min' | 'max') => void };
+type Props = Fit & { value: number; onChange: (value: number) => void; min?: number; max?: number; /** How far one press goes. */ step?: number; small?: boolean; /** How large the number is. Without it 26, or 20 on a small one. */ size?: number; /** Its ground. Without it, the one from your theme. */ look?: Look; label: string; /** What its two buttons are called. Without it they are Fewer and More of the label. */ names?: [less: string, more: string]; /** What the number says for the ear. Without it the label comes first: Reminder, 2 days. */ says?: string; /** What is counted, behind the number and read out with it: one word, one and many, or your own. */ unit?: string | [one: string, many: string] | ((value: number) => string); /** Someone wants to go on where it ends, so you can say why it does. */ onLimit?: (end: 'min' | 'max') => void };
 
 const MINUS = 'M5.500 12h13', /** Between the number and its unit. */ GAP = 6;
 
-export function Stepper({ value, onChange, min = 0, max = 99, step = 1, small = false, look, label, names, says, unit, onLimit, testID, accessibilityHint }: Props) {
-  const t = useTheme(look);
+export function Stepper({ value, onChange, min = 0, max = 99, step = 1, small = false, size: own, look, label, names, says, unit, onLimit, testID, accessibilityHint }: Props) {
+  const t = useTheme(look), way = useWay();
   const now = useRef(value);
   now.current = value;
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const push = useSharedValue(0);
-  const lean = useAnimatedStyle(() => ({ transform: [{ translateX: push.value }] }));
+  const lean = useAnimatedStyle(() => ({ transform: [{ translateX: way * push.value }] }));
 
   const move = (by: number) => {
     const next = Math.min(max, Math.max(min, now.current + by * step));
@@ -49,7 +50,7 @@ export function Stepper({ value, onChange, min = 0, max = 99, step = 1, small = 
   useEffect(() => stop, []);
 
   // As wide as a figure of your own font, so 1 and 8 stand as close as in a word.
-  const size = (small ? 20 : 26) * t.grown, line = Math.round(size * 1.5);
+  const size = (own ?? (small ? 20 : 26)) * t.grown, line = Math.round(size * 1.5);
   const [cell, setCell] = useState(Math.round(size * 0.62));
   const face = { fontSize: size, lineHeight: line, color: t.text, fontFamily: t.font };
   const columns = String(Math.max(Math.abs(min), Math.abs(max))).length;
@@ -62,18 +63,24 @@ export function Stepper({ value, onChange, min = 0, max = 99, step = 1, small = 
   const has = forms.find((x) => x && (label.toLowerCase() + ' ').startsWith(x.toLowerCase() + ' '));
   const spoken = says ?? (!word ? `${value} ${inline(label)}` : has ? `${value} ${word}${label.slice(has.length)}` : `${label}, ${value} ${word}`);
   const type = (small ? 15 : 16) * t.grown, [wide, setWide] = useState(Math.max(0, ...forms.map((x) => x.length)) * type * 0.55);
+  // Figures keep their order. Where the word behind them runs from right to left, only the word changes its side.
+  const reads = lettersOf(forms.join('')), count = (
+    <>
+      {min < 0 && <Minus on={value < 0} cell={cell} face={face} />}
+      {Array.from({ length: columns }, (_, i) => columns - 1 - i).map((place) => (
+        <Digit key={place} value={Math.abs(value)} {...{ place, cell, line, face }} />
+      ))}
+    </>
+  );
   return (
     <View style={[s.wrap, { height: high, ...ground(t), borderRadius: t.radius }]}>
       <Button testID={within(testID, 'minus')} by={-1} off={value <= min} name={names?.[0] ?? wordOf(t, 'minus', inline(label))} {...{ move, start, stop, high, look }} />
-      <Animated.View testID={testID} accessibilityHint={accessibilityHint} accessible accessibilityLabel={spoken} accessibilityLiveRegion="polite" style={[s.digits, { minWidth: cell * (Math.max(2, columns) + (min < 0 ? 1 : 0)) + 18 + (unit ? wide + GAP : 0) }, lean]}>
+      <Animated.View testID={testID} accessibilityHint={accessibilityHint} accessible accessibilityLabel={spoken} accessibilityLiveRegion="polite" {...runs(reads, [s.digits, { minWidth: cell * (Math.max(2, columns) + (min < 0 ? 1 : 0)) + 18 + (unit ? wide + GAP : 0) }, lean])}>
         <Text aria-hidden maxFontSizeMultiplier={1} onLayout={(e) => setCell(e.nativeEvent.layout.width)} style={[s.face, face, s.ruler]}>0</Text>
-        {min < 0 && <Minus on={value < 0} cell={cell} face={face} />}
-        {Array.from({ length: columns }, (_, i) => columns - 1 - i).map((place) => (
-          <Digit key={place} value={Math.abs(value)} {...{ place, cell, line, face }} />
-        ))}
+        {reads > 0 ? count : <View {...runs(1, { flexDirection: 'row' })}>{count}</View>}
         {!!unit && (
           // The two sizes stand on the same line.
-          <View onLayout={(e) => setWide(e.nativeEvent.layout.width)} style={{ marginLeft: GAP, top: (size - type) * 0.35 }}>
+          <View onLayout={(e) => setWide(e.nativeEvent.layout.width)} style={{ marginStart: GAP, top: (size - type) * 0.35 }}>
             {forms.map((x) => <View key={x} aria-hidden style={s.room}><Unit type={type} line={line}>{x}</Unit></View>)}
             <Unit type={type} line={line}>{word}</Unit>
           </View>

@@ -42,7 +42,7 @@ export function Badge({ text, tone = 'quiet', small, count = 0, says = 'new', ro
     const dot = { quiet: '', main: '', good: t.good, wait: '#f4b000', bad: t.danger }[tone];
     const main = tone === 'main', bare = !main && t.look === 'plain', side = bare ? 0 : roomOf(t, small ? 8 : 11);
     return (
-      <View style={s.hug}><View style={[s.word, { minHeight: small ? 22 : 28, paddingRight: side, paddingLeft: dot && !bare ? side - 1 : side, borderRadius: Math.min(t.radius, 14) }, main ? { backgroundColor: t.accent } : ground(t)]}>
+      <View style={s.hug}><View style={[s.word, { minHeight: small ? 22 : 28, paddingEnd: side, paddingStart: dot && !bare ? side - 1 : side, borderRadius: Math.min(t.radius, 14) }, main ? { backgroundColor: t.accent } : ground(t)]}>
         {!!dot && <View aria-hidden style={{ width: small ? 7 : 8, height: small ? 7 : 8, borderRadius: 4, backgroundColor: dot }} />}
         <Text testID={testID} accessibilityHint={accessibilityHint} numberOfLines={1} maxFontSizeMultiplier={1.4} style={{ flexShrink: 1, fontSize: small ? 13 : 15, lineHeight: small ? 18 : 20, fontWeight: main && readable(t.onAccent, t.accent) < 65 ? '600' : '500', color: main ? t.onAccent : t.text, fontFamily: t.font }}>{text}</Text>
       </View></View>
@@ -62,7 +62,7 @@ export function Badge({ text, tone = 'quiet', small, count = 0, says = 'new', ro
         accessible={there}
         accessibilityLabel={there ? (count === true ? says : `${countText(count)} ${says}`) : undefined}
         role={'status' as never}
-        style={[s.count, { minWidth: size, height: size, borderRadius: size / 2, paddingHorizontal: point ? 0 : 5, right: out - aside, top: out, backgroundColor: loud, boxShadow: `0 0 0 2.5px ${on ?? t.surface}` }, look]}
+        style={[s.count, { minWidth: size, height: size, borderRadius: size / 2, paddingHorizontal: point ? 0 : 5, end: out - aside, top: out, backgroundColor: loud, boxShadow: `0 0 0 2.5px ${on ?? t.surface}` }, look]}
       >
         {!point && <Text held aria-hidden numberOfLines={1} maxFontSizeMultiplier={1.2} style={[s.num, { color: ink, fontFamily: t.font }]}>{countText(shown.current)}</Text>}
       </Animated.View>

@@ -7,9 +7,10 @@ import { useReducedMotion } from './calm';
 import { within, type Fit } from './fit';
 import { escapes, FADE, holder, LEAVE, pressed, Shell, Turn, Typing, useAside, useBack, useClosed, useHeldPage, useLift, useOpened, useOrigin, useTurn } from './layer';
 import { Pulls } from './over';
-import { Around, corner, lost } from './popup';
-import { roomOf, roomy, useTheme, useTwice } from './theme';
-import { document, type HTMLElement } from './web';
+import { MEASURED } from './way';
+import { Around, corner, lost, useEscape } from './popup';
+import { dimOf, roomOf, roomy, useTheme, useTwice } from './theme';
+import type { HTMLElement } from './web';
 import { Text } from './words';
 
 export type DialogAction = { /** Its test id is the one of the dialog with this behind it. Without it, its place: 0, 1, 2. */ id?: string; /** The whole test id, taken as it is, for tests you have already. */ testID?: string; label: string; onPress: () => void; kind?: 'main' | 'quiet' | 'danger'; busy?: boolean; busyLabel?: string; disabled?: boolean; /** Has the focus when it opens. */ first?: boolean };
@@ -27,6 +28,8 @@ type Props = Fit & {
   /** In the middle, or at the bottom where a thumb is. There it is a sheet: it comes up from below, in its own size. */
   place?: 'middle' | 'bottom';
   width?: number;
+  /** What stays free on both sides of it on a small screen. At the bottom, below it as well. */
+  inset?: number;
   /** Has to be answered. A press outside, Escape and Android's back do nothing. */
   must?: boolean;
   role?: 'dialog' | 'alertdialog';
@@ -43,7 +46,7 @@ const CUT = { overflow: (web ? 'clip' : 'hidden') as 'hidden' };
 const NONE = { head: -1, body: -1, foot: -1, wide: -1 };
 
 /** A question over the screen. In the middle it grows out of the button that asked for it, and goes back into it. */
-export function Dialog({ open, onClose, title, children, actions = [], place = 'middle', width = 400, must, role = 'dialog', from, inside, onClosed, testID, accessibilityHint }: Props) {
+export function Dialog({ open, onClose, title, children, actions = [], place = 'middle', width = 400, inset = 12, must, role = 'dialog', from, inside, onClosed, testID, accessibilityHint }: Props) {
   const t = useTheme(), still = useReducedMotion();
   const s = styles(t);
   const win = useWindowDimensions();
@@ -60,13 +63,14 @@ export function Dialog({ open, onClose, title, children, actions = [], place = '
   // Every way out but the buttons. One that has to be answered stays, and nothing behind it hears of it.
   const twice = useTwice(), out = (e?: unknown) => { if (!must && !twice(e)) onClose(); };
   useBack(!!inside && open, out);
+  useEscape(open && !born.current, out, stage);
   // How tall its parts are: the title, what is in between, the buttons.
   const [part, setPart] = useState(NONE);
   // Opened again in the very moment it was gone, it was not gone. So that is settled here, where `open` is the newest there is.
   const [left, setLeft] = useState(false);
   if (left) { setLeft(false); if (!open) { setThere(false); setPart(NONE); } }
 
-  const low = place === 'bottom', edge = inside || low ? 12 : 24, wide = Math.min(width, room.w - 24);
+  const low = place === 'bottom', edge = low ? inset : inside ? 12 : 24, wide = Math.min(width, room.w - inset * 2);
   const free = room.h - lift, most = free - edge * 2, has = !!children && typeof children !== 'boolean';
   // What was measured before the room had its width does not count.
   const known = room.h > 0 && Math.abs(part.wide - wide) < 1 && part.head >= 0 && (!has || part.body >= 0) && (!actions.length || part.foot >= 0);
@@ -110,8 +114,8 @@ export function Dialog({ open, onClose, title, children, actions = [], place = '
     const lead = actions.findIndex((a) => a.first);
     const el = panel.current as HTMLElement | null;
     const go = lead >= 0 ? foot.current?.querySelectorAll('[role=button],button')[lead] : el?.querySelector('input,textarea') ?? el;
-    if (before.current) return before.current.take(go);
-    go?.focus({ preventScroll: true });
+    if (before.current) before.current.take(go);
+    else go?.focus({ preventScroll: true });
   }, [there]); // eslint-disable-line react-hooks/exhaustive-deps
   useHeldPage(there && !inside && !loose.current);
   // Whoever had the focus gets it back, unless it already went somewhere else. Open from the start nobody had it, so it goes to the button it opens from.
@@ -130,7 +134,7 @@ export function Dialog({ open, onClose, title, children, actions = [], place = '
     return () => rest.forEach((x) => x.removeAttribute('inert'));
   }, [there, open, inside]);
 
-  const shade = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, p.value)) * 0.42 }));
+  const dim = dimOf(t, 0.42), shade = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, p.value)) * dim }));
   const size = (k: 'head' | 'body' | 'foot') => (n: number, w?: number) => setPart((o) => (Math.abs(o[k] - n) < 0.5 && (w === undefined || Math.abs(o.wide - w) < 0.5) ? o : { ...o, [k]: n, wide: w ?? o.wide }));
   const names = useTurn(title, title, panel, !there), steps = useTurn(children, React.isValidElement(children) ? children.key : null, panel, !there);
   // Two short words fit next to each other. Longer ones go on top of each other, the main one first.
@@ -138,7 +142,7 @@ export function Dialog({ open, onClose, title, children, actions = [], place = '
   if (!there) return null;
 
   const layer = (
-    <View ref={stage} style={[StyleSheet.absoluteFill, low && CUT]} pointerEvents={open ? 'auto' : 'none'} onLayout={inside ? (e) => { const { width: w, height } = e.nativeEvent.layout; setOwn((o) => (o.w === w && o.h === height ? o : { w, h: height })); } : undefined} {...(inside ? escapes(stage, out) : {})}>
+    <View ref={stage} style={[StyleSheet.absoluteFill, MEASURED, low && CUT]} pointerEvents={open ? 'auto' : 'none'} onLayout={inside ? (e) => { const { width: w, height } = e.nativeEvent.layout; setOwn((o) => (o.w === w && o.h === height ? o : { w, h: height })); } : undefined} {...escapes(stage, out)}>
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: t.shade }, shade]} />
       <Around testID={within(testID, 'outside')} onPress={must ? undefined : out} />
       <Shell
@@ -148,7 +152,8 @@ export function Dialog({ open, onClose, title, children, actions = [], place = '
         origin={origin}
         p={p}
         rest={rest}
-        round={corner(t, 14)}
+        round={t.corner ?? corner(t, 14)}
+        low={low && !inset ? 0 : undefined}
         calm={low ? { x: 0, y: tall + edge + lift + 12 } : calm}
         whole={low}
         still={still}

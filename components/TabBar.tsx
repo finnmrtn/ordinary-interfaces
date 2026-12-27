@@ -1,12 +1,13 @@
 import React, { useRef, useState } from 'react';
 import { View } from 'react-native';
 import Animated, { useAnimatedStyle, useDerivedValue, withSpring } from 'react-native-reanimated';
-import { Sign, SIGNS, useRove } from './parts';
+import { SIDE, Sign, SIGNS, useRove } from './parts';
 import { Badge } from './Badge';
 import { within, type Fit } from './fit';
 import { countText, Mark, type Count } from './route';
 import { apart, buttonLook, buttonType, light, mix, Press, roomOf, roomy, ThemeProvider, tick, useTheme, webKeys, type Look, type Theme } from './theme';
-import { Text } from './words';
+import { useWay } from './way';
+import { grownBy, Text } from './words';
 
 type Item = { id: string; label: string; icon: string; /** How many are new, or `true` for a dot. */ count?: Count; /** What the number counts, read out behind it: 1 overdue. Without it they are new. */ says?: string };
 type Action = { label: string; icon?: string; onPress: () => void; /** In the middle of the bar, next to it, or floating above it. */ at?: 'middle' | 'beside' | 'above'; /** Your colour, or quiet, for search. */ quiet?: boolean };
@@ -37,7 +38,7 @@ type Props = Fit & {
 
 /** The bar at the bottom of an app. Places on it, and room for the one action that has to be in reach. */
 export function TabBar({ label = 'Main', items, value, onChange, onAgain, shape = 'bar', mark = shape === 'floating' ? 'ground' : 'none', tone, small = false, action, strip, bottom = 0, look, testID }: Props) {
-  const t = useTheme(look);
+  const t = useTheme(look), way = useWay();
   const s = styles(t);
   // On none of these places nothing is marked.
   const at = items.findIndex((i) => i.id === value);
@@ -52,8 +53,8 @@ export function TabBar({ label = 'Main', items, value, onChange, onAgain, shape 
   // In a floating bar the ground of the chosen one runs along the edge. On a fixed one it stands alone.
   const inner = floats ? r - 5 : Math.min(16, t.radius);
   const edge = t.strict ? '#85858d' : thin(t);
-  // Under large text the names grow as far as the longest still fits its place.
-  const [wide, setWide] = useState(0), longest = Math.max(1, ...items.map((i) => i.label.length)) * 12.5 * 0.56, more = Math.max(1, Math.min(t.grown, wide ? (wide - 4) / longest : 1));
+  // Under large text the names grow as far as the longest still fits its place. Without `grow` in the theme by a fifth at most.
+  const [wide, setWide] = useState(0), longest = Math.max(1, ...items.map((i) => i.label.length)) * 12.5 * 0.56, more = Math.max(1, Math.min(grownBy(t, 1.2), wide ? (wide - 4) / longest : 1));
   const go = (i: number) => {
     const it = items[i];
     if (i === at) return onAgain?.(it.id);
@@ -76,7 +77,7 @@ export function TabBar({ label = 'Main', items, value, onChange, onAgain, shape 
       tabIndex={i === Math.max(0, at) ? 0 : -1}
       onFocus={() => rove.setAt(i)}
       onPress={() => go(i)}
-      {...webKeys({ ArrowRight: () => rove.go(i + 1), ArrowLeft: () => rove.go(i - 1), Home: () => rove.go(0), End: () => rove.go(items.length - 1) }, false)}
+      {...webKeys({ ArrowRight: () => rove.go(i + 1), ArrowLeft: () => rove.go(i - 1), Home: () => rove.go(0), End: () => rove.go(items.length - 1) }, false, way)}
       style={s.press}
     >
       <Place testID={within(testID, `${it.id}-count`)} it={it} on={i === at} small={small} more={more} wide={wide} color={i === at ? color : t.quiet} strong={mark === 'none'} under={i === at && mark === 'ground' ? t.muted : t.surface} />
@@ -111,7 +112,7 @@ export function TabBar({ label = 'Main', items, value, onChange, onAgain, shape 
     <View style={{ gap: roomOf(t, 8), pointerEvents: 'box-none' }}>
       {where === 'above' && action && <View style={[s.above, { pointerEvents: 'box-none' }]}><Act {...action} testID={within(testID, 'action')} size={52} word={!small} /></View>}
       {strip && <View style={floats ? undefined : { paddingHorizontal: roomOf(t, 8) }}>{strip}</View>}
-      <View style={[{ flexDirection: 'row', gap: roomOf(t, 8), alignItems: 'center' }, floats && { paddingBottom: bottom }, !floats && where === 'beside' && { backgroundColor: t.look === 'plain' ? 'transparent' : t.surface, paddingRight: roomOf(t, 12) }]}>
+      <View style={[{ flexDirection: 'row', gap: roomOf(t, 8), alignItems: 'center' }, floats && { paddingBottom: bottom }, !floats && where === 'beside' && { backgroundColor: t.look === 'plain' ? 'transparent' : t.surface, paddingEnd: roomOf(t, 12) }]}>
         <View style={{ flex: 1 }}>{bar}</View>
         {where === 'beside' && action && <Act {...action} testID={within(testID, 'action')} size={floats ? (small ? 54 : 60) : 48} />}
       </View>
@@ -148,7 +149,7 @@ function Place({ testID, it, on, small, more, wide, color, strong, under }: { /*
       <View aria-hidden importantForAccessibility="no-hide-descendants" style={{ paddingTop: LOW }}>
         <Badge testID={testID} count={it.count ?? 0} on={air < best ? under : 'transparent'}><View style={{ marginTop: -LOW, paddingHorizontal: air }}><Bold on={on && strong}><Sign d={it.icon} size={24} color={color} /></Bold></View></Badge>
       </View>
-      <Animated.View style={[{ overflow: 'hidden' }, name]}><Text numberOfLines={1} maxFontSizeMultiplier={t.grow === undefined ? 1.2 : 1} style={[s.name, more > 1 && { fontSize: 12.5 * more, lineHeight: 16 * more }, { color, fontFamily: t.font }]}>{it.label}</Text></Animated.View>
+      <Animated.View style={[{ overflow: 'hidden' }, name]}><Text numberOfLines={1} maxFontSizeMultiplier={1} style={[s.name, more > 1 && { fontSize: 12.5 * more, lineHeight: 16 * more }, { color, fontFamily: t.font }]}>{it.label}</Text></Animated.View>
     </View>
   );
 }
@@ -163,7 +164,7 @@ function Act({ testID, label, icon = SIGNS.plus, onPress, size, word, quiet }: A
   const t = useTheme();
   const main = buttonLook(t);
   const p = useDerivedValue(() => withSpring(word ? 1 : 0, t.spring));
-  const name = useAnimatedStyle(() => ({ maxWidth: Math.max(0, p.value) * 160 * t.grown, opacity: Math.max(0, p.value * 2 - 1), marginLeft: Math.max(0, p.value) * 4, marginRight: Math.max(0, p.value) * 6 }));
+  const name = useAnimatedStyle(() => ({ maxWidth: Math.max(0, p.value) * 160 * t.grown, opacity: Math.max(0, p.value * 2 - 1), [SIDE.marginStart]: Math.max(0, p.value) * 4, [SIDE.marginEnd]: Math.max(0, p.value) * 6 }) as object);
   const ink = quiet ? t.text : main.ink;
   const radius = Math.min(size / 2, t.radius * 1.6 + 2);
   return (
@@ -179,5 +180,5 @@ const styles = roomy((r, h) => ({
   floats: { padding: r(5), paddingTop: r(5), paddingHorizontal: r(5) },
   press: { minHeight: h(48), alignItems: 'center', justifyContent: 'center' },
   name: { fontSize: 12.5, lineHeight: 16, fontWeight: '500' },
-  above: { alignItems: 'flex-end', paddingRight: r(16), paddingBottom: 4 },
+  above: { alignItems: 'flex-end', paddingEnd: r(16), paddingBottom: 4 },
 }));

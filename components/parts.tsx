@@ -5,6 +5,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { useReducedMotion } from './calm';
 import { Fading, penOf, useBefore, useDawn, useTheme } from './theme';
+import { farOf, useWay } from './way';
 import { getComputedStyle } from './web';
 import { AnimatedText, Text } from './words';
 
@@ -21,19 +22,31 @@ export const SIGNS = {
   star: 'M12 3.800l2.500 5.200 5.700.8-4.100 4 1 5.700L12 16.800l-5.100 2.700 1-5.700-4.100-4 5.700-.8z',
 };
 
+const SIDEWAYS = new Set<string>();
+/** For a sign that points to a side, such as an arrow or "back": `icon={pointing('M14 6l-6 6 6 6')}`. From right to left it points to the other one. All other signs stay as they are. */
+export const pointing = (d: string) => { SIDEWAYS.add(d); return d; };
+pointing(SIGNS.right);
+
+/**
+ * The two ends of a line, for a style that moves. In a style that stands still `start` and `end` are enough. One that moves is written
+ * straight into the page, and a browser knows these places only by their long names.
+ */
+export const SIDE = (Platform.OS === 'web' ? { start: 'insetInlineStart', end: 'insetInlineEnd', marginStart: 'marginInlineStart', marginEnd: 'marginInlineEnd', topStart: 'borderStartStartRadius', topEnd: 'borderStartEndRadius', bottomStart: 'borderEndStartRadius', bottomEnd: 'borderEndEndRadius' } : { start: 'start', end: 'end', marginStart: 'marginStart', marginEnd: 'marginEnd', topStart: 'borderTopStartRadius', topEnd: 'borderTopEndRadius', bottomStart: 'borderBottomStartRadius', bottomEnd: 'borderBottomEndRadius' }) as { start: 'start'; end: 'end'; marginStart: 'marginStart'; marginEnd: 'marginEnd'; topStart: 'borderTopStartRadius'; topEnd: 'borderTopEndRadius'; bottomStart: 'borderBottomStartRadius'; bottomEnd: 'borderBottomEndRadius' };
+
 /** Three dots are lines without a length. They are nothing but their ends, so those stay, whatever the theme asks for. */
 const capOf = (d: string, sharp: boolean) => (/[hv]-?0?\.0?1(?!\d)/.test(d) || !sharp ? 'round' : 'butt');
 
 type SignProps = { d: string; size?: number; color?: string; fill?: string };
 /** One sign, drawn with the line and the ends your theme asks for. */
 export function Sign({ d, size = 22, color, fill = 'none' }: SignProps) {
-  const t = useTheme();
+  const t = useTheme(), way = useWay();
   const sharp = t.ends === 'sharp';
-  return (
+  const sign = (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path d={d} fill={fill} stroke={color ?? t.text} strokeWidth={penOf(t, size, d, color)} strokeLinecap={capOf(d, sharp)} strokeLinejoin={sharp ? 'miter' : 'round'} />
     </Svg>
   );
+  return way < 0 && SIDEWAYS.has(d) ? <View style={{ transform: [{ scaleX: -1 }] }}>{sign}</View> : sign;
 }
 
 const Line = Animated.createAnimatedComponent(Path);
@@ -61,6 +74,7 @@ export function Spin({ color, size = 22, on = true }: { color: string; size?: nu
     if (!on) { const id = setTimeout(() => cancelAnimation(turn), 240); return () => clearTimeout(id); }
     turn.value = 0;
     turn.value = withRepeat(withTiming(1, { duration: 800, easing: Easing.linear }), -1);
+    return undefined;
   }, [turn, on]);
   useEffect(() => () => cancelAnimation(turn), [turn]);
   const style = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.value * 360}deg` }] }));
@@ -183,7 +197,7 @@ type SwapTextProps = { children: string; /** The words are still at work. */ bus
  * what is new between them rolls in: Copy grows into Copied. Two different words roll as a whole.
  */
 export function SwapText({ children, style, down, hold, busy, low, left, wrap, still, most = 1.4, glide }: SwapTextProps) {
-  const t = useTheme(), calm = useReducedMotion(), own: TextStyle = { ...s.text, color: t.text, fontFamily: t.font, ...style };
+  const t = useTheme(), way = useWay(), calm = useReducedMotion(), own: TextStyle = { ...s.text, color: t.text, fontFamily: t.font, ...style };
   const [q, set] = useState<Said>({ now: children, old: null, n: 0, put: 0, cut: null, was: own, over: true });
   const last = useRef(own), tall = useRef(false), dawn = useDawn();
   if (q.now !== children) {
@@ -237,7 +251,7 @@ export function SwapText({ children, style, down, hold, busy, low, left, wrap, s
   const one = { numberOfLines: 1, maxFontSizeMultiplier: most };
   const shift = down ? -14 : 14, back = BACK.test(q.now), start = back ? s.fromRight : s.fromLeft, end = back ? s.fromLeft : s.fromRight;
   // A whole word leaves and comes in the middle, a part of one where its letters begin.
-  const place = moves && a + b ? start : left ? s.fromLeft : s.amid;
+  const place = moves && a + b ? start : !left ? s.amid : way > 0 ? s.fromLeft : s.fromRight;
   const m = q.now.length, rest = { ...one, numberOfLines: wrap ? undefined : 1 };
   return (
     <View style={{ alignItems: left ? 'flex-start' : 'center', justifyContent: 'center', flexShrink: 1, pointerEvents: 'none' }}>
@@ -325,29 +339,30 @@ export function Melt({ color, size = 24, at = 'top' }: { color: string; size?: n
 
 /** The soft ends as a mask, for what stands on a ground nobody knows. Say how much lies behind each end. Only a browser can do it. */
 export function useSoft(melt = 24, flat?: boolean) {
-  const [cut, setCut] = useState('00');
+  const [cut, setCut] = useState('00'), way = useWay();
   const say = useRef((before: number, after: number) => {
     // In four steps, so the edge gets soft on the way instead of at once.
     const much = (n: number) => Math.round(Math.max(0, Math.min(1, n / 16)) * 4);
     if (Platform.OS === 'web') setCut(`${much(before)}${much(after)}`);
   }).current;
-  const mask = cut === '00' ? undefined : ({ maskImage: `linear-gradient(to ${flat ? 'right' : 'bottom'}, rgba(0,0,0,${1 - +cut[0] / 4}), #000 ${melt}px, #000 calc(100% - ${melt}px), rgba(0,0,0,${1 - +cut[1] / 4}))` } as object);
+  const mask = cut === '00' ? undefined : ({ maskImage: `linear-gradient(to ${flat ? (way > 0 ? 'right' : 'left') : 'bottom'}, rgba(0,0,0,${1 - +cut[0] / 4}), #000 ${melt}px, #000 calc(100% - ${melt}px), rgba(0,0,0,${1 - +cut[1] / 4}))` } as object);
   return [mask, say] as const;
 }
 
 type ScrollProps = ScrollViewProps & { /** What it stands on, as a hex. Left out, a browser masks the ends, which fits any ground, and a phone lets it run to the edge of the screen. */ ground?: string; /** How far the soft edge reaches. */ melt?: number; children?: React.ReactNode };
 /** A ScrollView with soft ends. What goes on beyond an edge melts away there, and at the very start and the very end nothing does. */
 export const Scroll = forwardRef<any, ScrollProps>(function Scroll({ ground, melt = 24, horizontal, style, onScroll, onLayout, onContentSizeChange, children, ...rest }, ref) {
-  const at = useSharedValue(0), box = useSharedValue(0), all = useSharedValue(0);
+  const at = useSharedValue(0), box = useSharedValue(0), all = useSharedValue(0), way = useWay();
   const first = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, at.value / 12)) }));
   const last = useAnimatedStyle(() => ({ opacity: box.value ? Math.max(0, Math.min(1, (all.value - box.value - at.value - 1) / 12)) : 0 }));
-  const [mask, soft] = useSoft(melt, !!horizontal), size = useRef({ at: 0, box: 0, all: 0 });
+  const [mask, soft] = useSoft(melt, !!horizontal), size = useRef({ at: 0, box: 0, all: 0, moved: false });
   const look = (part: Partial<typeof size.current>) => {
-    const q = Object.assign(size.current, part);
-    at.value = q.at; box.value = q.box; all.value = q.all;
-    if (!ground) soft(q.at, q.box ? q.all - q.box - q.at : 0);
+    // On a phone nothing was scrolled until it says so.
+    const q = Object.assign(size.current, part), far = horizontal && q.moved ? farOf(way, q.at, q.all, q.box) : q.at;
+    at.value = far; box.value = q.box; all.value = q.all;
+    if (!ground) soft(far, q.box ? q.all - q.box - far : 0);
   };
-  const [a, z]: [Side, Side] = horizontal ? ['left', 'right'] : ['top', 'bottom'], along = horizontal ? { top: 0, bottom: 0 } : { left: 0, right: 0 };
+  const [a, z]: [Side, Side] = !horizontal ? ['top', 'bottom'] : way > 0 ? ['left', 'right'] : ['right', 'left'], ahead = horizontal ? { top: 0, bottom: 0, start: 0 } : { left: 0, right: 0, top: 0 }, behind = horizontal ? { top: 0, bottom: 0, end: 0 } : { left: 0, right: 0, bottom: 0 };
   return (
     <View style={[{ flexGrow: 0, flexShrink: 1, minHeight: 0 }, mask, style]}>
       <ScrollView
@@ -355,14 +370,14 @@ export const Scroll = forwardRef<any, ScrollProps>(function Scroll({ ground, mel
         horizontal={horizontal}
         scrollEventThrottle={16}
         {...rest}
-        onScroll={(e) => { look({ at: e.nativeEvent.contentOffset[horizontal ? 'x' : 'y'] }); onScroll?.(e); }}
+        onScroll={(e) => { look({ at: e.nativeEvent.contentOffset[horizontal ? 'x' : 'y'], moved: true }); onScroll?.(e); }}
         onLayout={(e) => { look({ box: e.nativeEvent.layout[horizontal ? 'width' : 'height'] }); onLayout?.(e); }}
         onContentSizeChange={(w, h) => { look({ all: horizontal ? w : h }); onContentSizeChange?.(w, h); }}
       >
         {children}
       </ScrollView>
-      {!!ground && <Animated.View style={[{ position: 'absolute', pointerEvents: 'none', [a]: 0 }, along, first]}><Melt at={a} color={ground} size={melt} /></Animated.View>}
-      {!!ground && <Animated.View style={[{ position: 'absolute', pointerEvents: 'none', [z]: 0 }, along, last]}><Melt at={z} color={ground} size={melt} /></Animated.View>}
+      {!!ground && <Animated.View style={[{ position: 'absolute', pointerEvents: 'none' }, ahead, first]}><Melt at={a} color={ground} size={melt} /></Animated.View>}
+      {!!ground && <Animated.View style={[{ position: 'absolute', pointerEvents: 'none' }, behind, last]}><Melt at={z} color={ground} size={melt} /></Animated.View>}
     </View>
   );
 });

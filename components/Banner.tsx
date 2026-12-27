@@ -7,6 +7,7 @@ import { unnamed, within, type Fit } from './fit';
 import { Sign, SIGNS } from './parts';
 import { ground, onColor, Press, roomOf, roomy, useTheme, type Look, type Theme } from './theme';
 import { document } from './web';
+import { useWay } from './way';
 import { Text } from './words';
 
 type Tone = 'info' | 'good' | 'wait' | 'bad';
@@ -79,7 +80,7 @@ export const BannerSign = forwardRef<BannerSpot, Fit & { tone?: Tone; /** It sta
 export function Banner({ open = true, title, note, tone = 'info', action, onClose, look, gap = 0, into, testID, accessibilityHint }: Props) {
   const t = useTheme(look);
   const s = styles(t);
-  const still = useReducedMotion();
+  const still = useReducedMotion(), way = useWay();
   const [tall, setTall] = useState(0), [wide, setWide] = useState(320);
   const [there, setThere] = useState(open);
   if (open && !there) setThere(true);
@@ -117,15 +118,15 @@ export function Banner({ open = true, title, note, tone = 'info', action, onClos
     };
     if (!to || still || !root.current) return go();
     let off = false;
-    to.measure((x, y) => root.current?.measureInWindow((bx: number, by: number) => {
+    to.measure((x, y) => root.current?.measureInWindow((bx: number, by: number, bw: number) => {
       if (off) return;
-      toX.value = x - bx;
+      toX.value = way > 0 ? x - bx : bx + bw - x - DOT;
       toY.value = y - by - (high.value + gap) * Math.max(0, h.value);
       fly.value = 1;
       go();
     }));
     return () => { off = true; };
-  }, [open, still, spot, gone, gap, h, high, seen, fly, toX, toY, t.spring]);
+  }, [open, still, spot, gone, gap, h, high, seen, fly, toX, toY, way, t.spring]);
 
   const grew = (v: number) => {
     // What it says can change while it is there. Then only its edge moves.
@@ -142,7 +143,7 @@ export function Banner({ open = true, title, note, tone = 'info', action, onClos
   const flight = useAnimatedStyle(() => {
     // Sideways first, down at the end. So it never crosses what stands below.
     const k = 1 - h.value, v = Math.min(1, Math.max(0, (k - 0.12) / 0.5)), side = v * v * (3 - 2 * v);
-    return { opacity: fly.value && h.value < 0.999 ? seen.value : 0, transform: [{ translateX: pad + (toX.value - pad) * side }, { translateY: top + (toY.value - top) * k }] };
+    return { opacity: fly.value && h.value < 0.999 ? seen.value : 0, transform: [{ translateX: way * (pad + (toX.value - pad) * side) }, { translateY: top + (toY.value - top) * k }] };
   });
   const type = { color: t.text, fontFamily: t.font, fontSize: 16, lineHeight: 22 };
   // One short line and one short word to press go next to each other. A long line keeps its room, the button goes under it.
@@ -183,11 +184,11 @@ const styles = roomy((r, h) => ({
   over: { position: 'absolute' },
   // As tall as one line of the title, so both sit on the same middle.
   dot: { width: DOT, height: DOT, borderRadius: DOT / 2, alignItems: 'center', justifyContent: 'center' },
-  fly: { position: 'absolute', left: 0, top: 0, pointerEvents: 'none' },
+  fly: { position: 'absolute', start: 0, top: 0, pointerEvents: 'none' },
   row: { flexDirection: 'row', marginTop: r(10) },
   beside: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: r(12) },
   // The line keeps its height, so the button reaches into the padding above and below.
-  next: { marginVertical: -7, marginRight: r(-7) },
+  next: { marginVertical: -7, marginEnd: r(-7) },
   act: { minHeight: h(36), paddingHorizontal: r(14), paddingVertical: r(6), justifyContent: 'center' },
   close: { width: 32, height: 32, margin: -5, alignItems: 'center', justifyContent: 'center' },
 }));

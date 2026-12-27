@@ -54,6 +54,18 @@ set:
   `node_modules/.cache/ordinary`, and never in a file that goes into git.
 - **An install leaves the rest of your `package.json` as it was**, its indentation and its last line too, and
   `add` says when a package with native code came along: then the app has to be built anew.
+- **Everything works from right to left.** Rows, sliders, drawers, pulls, arrow keys and signs that point turn
+  round, prices and codes keep their order. The phone is asked, in a browser the `dir` of the page, or your theme
+  says it with `dir`. One small file does it, `way.tsx`, and every component brings it along.
+- **Large text never breaks a word.** Buttons, tabs and choices first give up room at the sides, then size.
+- **Fields say more clearly what is wrong or out of reach.** The line of a wrong field gets thicker while somebody
+  is in it, its words reach 4.5 to 1 at night too, `error={true}` marks without words, and a disabled field can
+  still be read and copied in a browser. What fields say by themselves is in `words` of the theme now.
+- **Escape closes a layer from its first moment on**, and a press right after closing something is never lost.
+- `strong` for a line in full colour and `flush` on Button, `tone="quiet"` on IconButton, `middle` on Checkbox,
+  CheckboxGroup and RadioGroup, `size` on Stepper, `inset` on Dialog, `grip={false}` on Sheet, `says` on Switch,
+  an `id` for each question of an Accordion. In the theme `corner`, `sides`, a size for small buttons, and a
+  `shade` with a strength of its own.
 - The registry lists 16 parts for charts, trading and tables. They come with Pro.
 
 ## [3.12.0] / 2026-12-26

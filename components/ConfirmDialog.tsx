@@ -32,6 +32,8 @@ type Props = Fit & {
   /** Off for a question where nothing is lost. */
   danger?: boolean;
   place?: 'middle' | 'bottom';
+  /** What stays free on both sides of it on a small screen. At the bottom, below it as well. */
+  inset?: number;
   /** The button it grows out of, or a view around it. A browser finds the one that was pressed by itself. */
   from?: React.RefObject<any>;
   /** Stays in the view it stands in, as its last child. */
@@ -43,7 +45,7 @@ type Props = Fit & {
 const FAILED = 'That did not work. Nothing was changed.', LONGEST = 140;
 
 /** Asks before something is gone. The safe answer has the focus, so Enter by mistake costs nothing. */
-export function ConfirmDialog({ open, onClose, onClosed, must, title, note, confirm, busy, keep = 'Keep it', onConfirm, failed = FAILED, word, danger = true, place, from, inside, testID, accessibilityHint }: Props) {
+export function ConfirmDialog({ open, onClose, onClosed, must, title, note, confirm, busy, keep = 'Keep it', onConfirm, failed = FAILED, word, danger = true, place, inset, from, inside, testID, accessibilityHint }: Props) {
   const t = useTheme();
   const [state, setState] = useState<'ask' | 'busy' | 'failed'>('ask');
   const [typed, setTyped] = useState(''), [why, setWhy] = useState<string | undefined>();
@@ -85,6 +87,7 @@ export function ConfirmDialog({ open, onClose, onClosed, must, title, note, conf
       role="alertdialog"
       title={title}
       place={place}
+      inset={inset}
       from={from}
       inside={inside}
       width={380}

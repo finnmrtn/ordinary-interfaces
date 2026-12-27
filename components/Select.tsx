@@ -1,19 +1,19 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AIR, insetOf, seat, Shell, useField, useFieldTheme, type FieldProps } from './field';
 import { inline, type Fit } from './fit';
 import { Popup, rimOf, Rows } from './popup';
 import { Sign } from './parts';
-import { Press, tick, webKeys } from './theme';
+import { Press, tick, webKeys, wordOf } from './theme';
 import { Text } from './words';
 
 type Option = { id: string; label: string; note?: string; icon?: string; disabled?: boolean; /** A title above it, where a new group starts. */ group?: string };
 type Props = Fit & Omit<FieldProps, 'onChange' | 'check'> & { options: Option[]; onChange: (id: string) => void; /** What to say when nothing was picked. */ need?: string };
 
 /** Pick one from a list. It opens with the chosen one exactly where it already stood, so your eye stays there. */
-export function Select({ options, onChange, need, placeholder = 'Pick one', ...p }: Props) {
-  const t = useFieldTheme(p.look, p.disabled);
-  const f = useField({ value: p.value, error: p.error, disabled: p.disabled, check: (v) => !v && need });
+export function Select({ options, onChange, need, placeholder: hold, ...p }: Props) {
+  const t = useFieldTheme(p.look, p.disabled), placeholder = hold ?? wordOf(t, 'pick');
+  const f = useField({ value: p.value, error: p.error, held: p.held, disabled: p.disabled, check: (v) => !v && need });
   const [open, setOpen] = useState(false);
   const [mark, setMark] = useState<number | null>(null);
   const now = options.find((o) => o.id === p.value);
@@ -36,6 +36,7 @@ export function Select({ options, onChange, need, placeholder = 'Pick one', ...p
           accessibilityState={{ expanded: open, disabled: p.disabled }}
           aria-expanded={open}
           aria-haspopup={'listbox' as never}
+          {...(f.wrong ? ({ 'aria-invalid': true } as object) : null)}
           accessibilityHint={f.reason ?? p.accessibilityHint ?? t.words.list}
           onFocus={() => f.wires.onFocus()}
           onBlur={() => f.wires.onBlur()}
@@ -53,4 +54,4 @@ export function Select({ options, onChange, need, placeholder = 'Pick one', ...p
   );
 }
 
-const s = StyleSheet.create({ text: { fontSize: 16 }, sign: { marginRight: -5 } });
+const s = StyleSheet.create({ text: { fontSize: 16 }, sign: { marginEnd: -5 } });

@@ -52,7 +52,7 @@ export function Avatar({ name, src, size = 44, shape = 'round', here, color, qui
         {!!src && <Animated.View style={[StyleSheet.absoluteFill, fade]}><Image source={{ uri: src }} onLoad={() => setOk(src)} onError={() => setOk('')} style={{ width: size, height: size }} /></Animated.View>}
       </View>
       {!!here && (
-        <View aria-hidden style={[s.dot, { width: dot, height: dot, borderRadius: dot / 2, right: shape === 'round' ? size * 0.02 : -3, bottom: shape === 'round' ? size * 0.02 : -3, backgroundColor: here === 'on' ? t.good : t.surface, boxShadow: `0 0 0 2px ${t.surface}` }]}>
+        <View aria-hidden style={[s.dot, { width: dot, height: dot, borderRadius: dot / 2, end: shape === 'round' ? size * 0.02 : -3, bottom: shape === 'round' ? size * 0.02 : -3, backgroundColor: here === 'on' ? t.good : t.surface, boxShadow: `0 0 0 2px ${t.surface}` }]}>
           {here === 'away' && <View style={{ flex: 1, margin: 1, borderRadius: dot, borderWidth: 2, borderColor: t.quiet }} />}
         </View>
       )}

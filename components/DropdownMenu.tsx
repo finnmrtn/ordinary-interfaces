@@ -4,9 +4,10 @@ import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, { interpolateColor, ReduceMotion, useAnimatedStyle, useSharedValue, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useReducedMotion } from './calm';
 import { within, type Fit } from './fit';
-import { Sign } from './parts';
+import { pointing, Sign } from './parts';
 import { floats, keyed, Popup, rimOf, Rows, Trigger, useHold, useOpener, type Hand, type Row } from './popup';
 import { Press, roomy, tick, useTheme, wordOf } from './theme';
+import { useWay } from './way';
 import { AnimatedText } from './words';
 
 export type MenuItem = { /** For the test id. Without it, its place: `0`, or `2-1` one level deeper. */ id?: string; label: string; note?: string; icon?: string; /** Instead of a sign, 32 wide, such as a face. */ pic?: React.ReactNode; /** Shown on the right, where there is a keyboard. You listen for them yourself. */ keys?: string; /** On or off, with a tick. The menu stays open. */ on?: boolean; /** One of several, so the tick moves and the menu closes. */ one?: boolean; danger?: boolean; disabled?: boolean; group?: string; /** A thin line above it. */ line?: boolean; /** One level deeper. It opens in the same place. */ items?: MenuItem[]; onPress?: () => void };
@@ -97,31 +98,32 @@ export function DropdownMenu({ items, label, small, children, fixed, align = 'st
   );
 }
 
+const BACK = pointing('M14.500 6.500L9 12l5.500 5.500');
 /** One level of the menu. The old one makes room while the next one comes. */
 function Level({ way, gone, calm, children }: { way: number; gone: boolean; calm: boolean; children: (v: SharedValue<number>) => React.ReactNode }) {
-  const t = useTheme();
+  const t = useTheme(), run = useWay();
   const s = styles(t);
   const v = useSharedValue(gone || !way ? 1 : 0);
   useEffect(() => { v.value = calm ? withTiming(gone ? 0 : 1, { duration: gone ? 100 : 200, reduceMotion: ReduceMotion.Never }) : gone ? withTiming(0, { duration: 60 }) : withSpring(1, t.spring); }, [gone, calm, v, t.spring]);
-  const style = useAnimatedStyle(() => ({ opacity: gone ? v.value : 1, transform: [{ translateX: calm ? 0 : (1 - v.value) * way * (gone ? -14 : SIDE) }] }));
+  const style = useAnimatedStyle(() => ({ opacity: gone ? v.value : 1, transform: [{ translateX: calm ? 0 : run * (1 - v.value) * way * (gone ? -14 : SIDE) }] }));
   return <Animated.View aria-hidden={gone} style={[gone && s.gone, style]}>{children(v)}</Animated.View>;
 }
 
 /** The row you pressed becomes the title of what lies in it, and the way back. */
 function Title({ testID, from, gone, fade, onPress, children }: { testID?: string; from?: { x: number; y: number }; gone?: boolean; /** The level it comes with, when it has nowhere to come from itself. */ fade?: SharedValue<number>; onPress: () => void; children: string }) {
-  const t = useTheme();
+  const t = useTheme(), way = useWay();
   const s = styles(t);
   const v = useSharedValue(from ? 0 : 1);
   useEffect(() => { v.value = withSpring(1, t.spring); }, [v, t.spring]);
-  const fly = useAnimatedStyle(() => ({ transform: [{ translateX: (1 - v.value) * (from?.x ?? 0) }, { translateY: (1 - v.value) * (from?.y ?? 0) }, { scale: 1 + (1 - v.value) * 0.143 }] }));
+  const fly = useAnimatedStyle(() => ({ transform: [{ translateX: way * (1 - v.value) * (from?.x ?? 0) }, { translateY: (1 - v.value) * (from?.y ?? 0) }, { scale: 1 + (1 - v.value) * 0.143 }] }));
   const ink = useAnimatedStyle(() => ({ color: interpolateColor(Math.min(1, v.value), [0, 1], [t.text, t.quiet]) }));
   const sign = useAnimatedStyle(() => ({ opacity: Math.max(0, v.value * 2 - 1) }));
   const alone = !from;
   const all = useAnimatedStyle(() => ({ opacity: alone && fade ? Math.max(0, Math.min(1, fade.value * 2 - 0.6)) : 1 }));
   return (
-    <Animated.View style={all}><Press testID={testID} inset radius={Math.max(4, t.radius - 6)} tabIndex={-1} accessibilityRole="button" accessibilityLabel={wordOf(t, 'back', String(children))} onPress={onPress} style={[s.back, { paddingLeft: rimOf(t) - 7, paddingRight: rimOf(t) }, gone && { opacity: 0 }]}>
-      <Animated.View style={sign}><Sign d="M14.500 6.500L9 12l5.500 5.500" size={20} color={t.quiet} /></Animated.View>
-      <Animated.View style={[{ flexShrink: 1, transformOrigin: '0% 50%' as never }, fly]}><AnimatedText maxFontSizeMultiplier={1.4} style={[{ fontSize: 14, fontWeight: '500', fontFamily: t.font }, ink]}>{children}</AnimatedText></Animated.View>
+    <Animated.View style={all}><Press testID={testID} inset radius={Math.max(4, t.radius - 6)} tabIndex={-1} accessibilityRole="button" accessibilityLabel={wordOf(t, 'back', String(children))} onPress={onPress} style={[s.back, { paddingStart: rimOf(t) - 7, paddingEnd: rimOf(t) }, gone && { opacity: 0 }]}>
+      <Animated.View style={sign}><Sign d={BACK} size={20} color={t.quiet} /></Animated.View>
+      <Animated.View style={[{ flexShrink: 1, transformOrigin: (way > 0 ? '0% 50%' : '100% 50%') as never }, fly]}><AnimatedText maxFontSizeMultiplier={1.4} style={[{ fontSize: 14, fontWeight: '500', fontFamily: t.font }, ink]}>{children}</AnimatedText></Animated.View>
     </Press></Animated.View>
   );
 }

@@ -3,13 +3,13 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import type { Fit } from './fit';
 import { Drawn, SIGNS } from './parts';
-import { ground, hem, lineColor, markColor, Press, roomOf, roomy, rowType, tick, useTheme, webKeys, type Look } from './theme';
+import { ground, hem, lineColor, markColor, MIDDLE, Press, roomOf, roomy, rowType, tick, useTheme, webKeys, type Look } from './theme';
 import { Text } from './words';
 
-type Props = Fit & { label: string; note?: string; value: boolean | 'mixed'; onChange: (value: boolean) => void; /** Says what is missing. The box turns red until it is ticked. */ problem?: string; /** Put the box after the words, for lists that line up on the right. */ end?: boolean; /** Give the whole line a ground. It stands free without it. */ look?: Look; disabled?: boolean; /** Milliseconds before it moves, so a list can go one after the other. */ wait?: number };
+type Props = Fit & { label: string; note?: string; value: boolean | 'mixed'; onChange: (value: boolean) => void; /** Says what is missing. The box turns red until it is ticked. */ problem?: string; /** Put the box after the words, for lists that line up on the right. */ end?: boolean; /** The box in the middle of the line, also where there is a note. Without it, it stands beside the first line. */ middle?: boolean; /** Give the whole line a ground. It stands free without it. */ look?: Look; disabled?: boolean; /** Milliseconds before it moves, so a list can go one after the other. */ wait?: number };
 
 /** The whole line is the target. The tick is drawn the way you would draw it. */
-export function Checkbox({ label, note, value, onChange, problem, end, look = 'plain', disabled, wait = 0, testID, accessibilityHint }: Props) {
+export function Checkbox({ label, note, value, onChange, problem, end, middle, look = 'plain', disabled, wait = 0, testID, accessibilityHint }: Props) {
   const t = useTheme();
   const s = styles(t);
   const free = look === 'plain';
@@ -35,7 +35,7 @@ export function Checkbox({ label, note, value, onChange, problem, end, look = 'p
   const side = roomOf(t, free ? 8 : Math.max(16, Math.min(Math.round(t.radius * 0.72), 22)));
   return (
     <Press testID={testID} accessibilityHint={accessibilityHint} radius={free ? Math.min(12, t.radius) : t.radius} accessibilityRole="checkbox" accessibilityLabel={[label, note, wrong && problem].filter(Boolean).join('. ')} aria-invalid={wrong} accessibilityState={{ checked: value, disabled }} aria-checked={value} disabled={disabled} onPress={flip} onPressIn={() => { held.value = withTiming(1, { duration: 80 }); }} onPressOut={() => { held.value = withSpring(0, t.bounce); }} {...webKeys({ ' ': flip }, false)} style={[s.row, !free && s.block, !free && ground({ ...t, look }), { paddingHorizontal: side }, end && { flexDirection: 'row-reverse' }]}>
-      <Animated.View style={[s.box, t.rowText.size !== 16 && { top: (t.rowText.size - 16) / 2 }, { borderRadius: corner, backgroundColor: disabled ? 'transparent' : t.paper ?? t.surface }, box]}>
+      <Animated.View style={[s.box, middle ? MIDDLE : t.rowText.size !== 16 && { top: (t.rowText.size - 16) / 2 }, { borderRadius: corner, backgroundColor: disabled ? 'transparent' : t.paper ?? t.surface }, box]}>
         <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: corner, ...hem(wrong ? t.danger : disabled ? lineColor(t, '40') : markColor(t), t.lineWidth) }, edge]} />
         <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: disabled ? `${t.text}24` : t.accent, borderRadius: corner }, fill]} />
         <View style={StyleSheet.absoluteFill}><Drawn d={SIGNS.check} size={BOX} on={value === true} color={pen} wait={wait} /></View>

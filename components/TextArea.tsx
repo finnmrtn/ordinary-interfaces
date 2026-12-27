@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useState } from 'react';
 import { Platform, View, type TextInputProps } from 'react-native';
-import { CharacterCount, useEnd } from './CharacterCount';
-import { join, Shell, useCaret, useField, useFieldTheme, useHandle, type FieldProps, type FieldRef } from './field';
+import { CharacterCount, endOf, useEnd } from './CharacterCount';
+import { join, restOf, Shell, useCaret, useField, useFieldTheme, useHandle, type FieldProps, type FieldRef } from './field';
 import { within } from './fit';
 import { Melt, useSoft } from './parts';
 import { roomy } from './theme';
@@ -9,17 +9,18 @@ import { Room } from './FieldError';
 import { type HTMLElement } from './web';
 import { Text, TextInput } from './words';
 
-type Props = FieldProps & { /** Lines it has when empty. */ from?: number; /** Lines it grows to. Then the text scrolls inside. */ to?: number; /** Counts near the end. On its own it never cuts off what someone pastes. */ max?: number; /** The count is there from the start: `always` says 140 left, `of` says 0 / 140. */ count?: 'always' | 'of'; /** The typing ends at `max`, and what is pasted is cut there. It counts like the count does, an emoji is one. Not together with `maxLength`. */ hard?: boolean; /** For everything the input itself can do. */ input?: TextInputProps; ref?: React.Ref<FieldRef> };
+type Props = FieldProps & { /** Lines it has when empty. */ from?: number; /** Lines it grows to. Then the text scrolls inside. */ to?: number; /** Counts near the end. On its own it never cuts off what someone pastes. It counts what people see, so an emoji is one, and next to it `input.maxLength` is counted the same way. */ max?: number; /** The count is there from the start: `always` says 140 left, `of` says 0 / 140. Without `max` it counts towards `input.maxLength`. */ count?: 'always' | 'of'; /** The typing ends at `max`, and what is pasted is cut there. It counts like the count does, an emoji is one. With a `maxLength` as well, the smaller of the two ends it. */ hard?: boolean; /** For everything the input itself can do. */ input?: TextInputProps; ref?: React.Ref<FieldRef> };
 
 const LINE = 23, SOFT = 20;
 
 /** Grows with what you write. The first line never moves, and the line you are on stays in view. */
-export function TextArea({ from = 3, to = 8, max, count, hard, input, ref, ...p }: Props) {
+export function TextArea({ from = 3, to = 8, max, count, hard, input: yours, ref, ...p }: Props) {
   const t = useFieldTheme(p.look, p.disabled);
   const s = styles(t);
+  const { shown, stop, input } = endOf({ max, count, hard, input: yours });
   const f = useField(p), id = input?.testID ?? p.testID;
   useHandle(ref, f.input, () => p.onChange(''));
-  const caret = useCaret(f.input), type = useEnd({ max: hard ? max : undefined, value: p.value, onChange: p.onChange, input: f.input, caret });
+  const caret = useCaret(f.input), type = useEnd({ max: stop, value: p.value, onChange: p.onChange, input: f.input, caret });
   // A hidden copy of the text says how high it is. An input can not say that when it gets shorter.
   const [text, setText] = useState(0);
   const [line, setLine] = useState(LINE);
@@ -38,7 +39,7 @@ export function TextArea({ from = 3, to = 8, max, count, hard, input, ref, ...p 
   const air = p.place === 'inside' ? 10 : 20;
   const high = { fieldSizing: 'content', width: '100%', height: 'auto', minHeight: want + air, maxHeight: to * line + air, flexGrow: 0, flexShrink: 0, flexBasis: 'auto' };
   return (
-    <Shell {...p} testID={id} f={f} filled={!!p.value} tall foot={max ? <CharacterCount testID={within(id, 'count')} value={p.value} max={max} from={count && max} show={count === 'of' ? 'of' : 'left'} /> : undefined}>
+    <Shell {...p} testID={id} f={f} filled={!!p.value} tall foot={shown ? <CharacterCount testID={within(id, 'count')} value={p.value} max={shown} from={count && shown} show={count === 'of' ? 'of' : 'left'} /> : undefined}>
       <View style={s.pad}>
         <View aria-hidden style={s.ghost}>
           <Text maxFontSizeMultiplier={1.4} onLayout={(e) => setText(e.nativeEvent.layout.height)} style={[s.text, face]}>{`${p.value}\u200b`}</Text>
@@ -54,12 +55,12 @@ export function TextArea({ from = 3, to = 8, max, count, hard, input, ref, ...p 
               onChangeText: type,
               placeholder: p.place === 'inside' && !f.focus ? undefined : p.placeholder,
               placeholderTextColor: t.quiet,
-              accessibilityLabel: `${p.label}${p.optional ? `, ${typeof p.optional === 'string' ? p.optional : 'optional'}` : ''}`,
+              accessibilityLabel: `${p.label}${p.optional ? `, ${restOf(t, p.optional)}` : ''}`,
               maxFontSizeMultiplier: 1.4,
               scrollEnabled: text > to * line,
               onScroll: look,
               textAlignVertical: 'top',
-              ...(hard ? caret.wires : null),
+              ...(stop !== undefined ? caret.wires : null),
               ...f.wires,
               onSubmitEditing: undefined,
               submitBehavior: 'newline',

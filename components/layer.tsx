@@ -5,9 +5,10 @@ import { useReducedMotion } from './calm';
 import { unnamed } from './fit';
 import { Window } from './over';
 import { Scroll } from './parts';
-import { floats, homes, lost } from './popup';
+import { floats, homes, lost, spend, useEscape } from './popup';
 import { useTheme } from './theme';
-import { NO_FRAME, document, getComputedStyle, window, type DOMRect, type Element, type Event, type HTMLElement, type KeyboardEvent, type MouseEvent, type Node, type PointerEvent } from './web';
+import { runs, useWay } from './way';
+import { NO_FRAME, document, getComputedStyle, window, type DOMRect, type Element, type Event, type HTMLElement, type KeyboardEvent, type MouseEvent, type Node, type PointerEvent, type WheelEvent } from './web';
 
 const web = Platform.OS === 'web';
 
@@ -78,31 +79,28 @@ export function useBack(on: boolean, close: () => void) {
   }, [on]);
 }
 
-/** The key that comes up again is kept from the window around the layer, which would take it for a second Escape. */
-const once = () => {
-  const up = (x: KeyboardEvent) => { if (x.key !== 'Escape') return; window.removeEventListener('keyup', up, true); x.stopPropagation(); };
-  window.addEventListener('keyup', up, true);
-};
 /** The innermost layer around a field where Escape was pressed. */
 let inner: { key: unknown; box: unknown } | null = null;
 /**
  * Escape closes the layer it is pressed in, and none behind it. The keys of what opens over a layer are heard in the
- * layer as well, though in a browser it stands somewhere else, so those are not for it.
+ * layer as well, though in a browser it stands somewhere else, so those are not for it. Pressed anywhere else it is
+ * `useEscape` that hears it. A key that is held down is one press, it closes one layer and not the next one too.
  */
 export const escapes = (box: React.RefObject<any>, close: (e?: unknown) => void) => (web ? ({
   onKeyDown: (e: any) => {
     if (e.key !== 'Escape' || !box.current?.contains(e.target)) return;
     e.preventDefault();
     e.stopPropagation();
-    once();
+    if (e.repeat) return;
+    spend();
     close(e);
   },
   // A field of React Native Web keeps its keys to itself, so nobody around it hears them. This hears them on their way
   // in, and a moment later it closes the layer, unless the field had a use for Escape itself, as a search with a list has.
   onKeyDownCapture: (e: any) => {
     const key = e.nativeEvent;
-    if (e.key !== 'Escape' || key.isComposing || !e.target.matches?.('input,textarea') || !box.current?.contains(e.target)) return;
-    if (inner?.key !== key) once();
+    if (e.key !== 'Escape' || key.isComposing || key.repeat || !e.target.matches?.('input,textarea') || !box.current?.contains(e.target)) return;
+    if (inner?.key !== key) spend();
     inner = { key, box };
     setTimeout(() => { if (inner?.key === key && inner?.box === box && !key.defaultPrevented) { inner = null; close(e); } });
   },
@@ -250,6 +248,8 @@ export function Over({ open, onBack, onClosed, children }: OverProps) {
     return () => clearTimeout(id);
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   useHeldPage(open);
+  // The layer in it hears Escape as soon as it is up. Until then its window does.
+  useEscape(open, onBack);
   useClosed(there, onClosed);
   const gone = useCallback(() => setThere(false), []);
   if (!there) return null;
@@ -303,29 +303,44 @@ export function Light({ v, out, style, children }: LightProps) {
 
 // The last button that was pressed, by a finger or a key. A browser can be asked for it, so nobody has to hand it in.
 // `when` is when we heard of it, `at` when the finger came down. On a slow phone that is not the same.
-type Push = { el: HTMLElement | null; x: number; y: number; when: number; at: number };
+type Push = { el: HTMLElement | null; x: number; y: number; when: number; at: number; mouse: boolean; /** The address of the page. */ page: string; /** How much else had been done until then. */ acts: number };
 let last: Push | null = null, before: Push | null = null;
-/** Something else stands somewhere since `when`, and from `shown` on it can be seen. `has` knows whether a press lands on it. */
-type News = { when: number; shown: number; has: (e: MouseEvent) => boolean };
+/** Everything else somebody does. With another number than the press before, a press is no second half of it. */
+let acts = 0;
+/** Something else stands somewhere since `when`, and from `shown` on it can be seen. `has` knows whether a press lands on it. A layer that went had come at `came`. */
+type News = { when: number; shown: number; has: (e: MouseEvent) => boolean; came?: number };
 let news: News[] = [];
 /** A double press is over after that. Where the system counts them itself, its own time holds. */
 const DOUBLE = 300;
-const tell = (has: News['has'], seen = false) => {
+const tell = (has: News['has'], seen = false, came?: number) => {
   if (!web) return;
-  const now = Date.now(), one: News = { when: now, shown: seen ? 0 : Infinity, has };
+  const now = Date.now(), one: News = { when: now, shown: seen ? 0 : Infinity, has, came };
   news = [...news.filter((x) => now - x.when < 2000), one];
   // Two pictures later it can be seen.
   if (!seen) requestAnimationFrame(() => requestAnimationFrame((at) => { one.shown = at; }));
 };
+/** On the same spot, as far as a hand can hit one twice. */
+const near = (x: number, y: number, to: Push) => Math.abs(x - to.x) <= 24 && Math.abs(y - to.y) <= 24;
 if (web && typeof document !== 'undefined') {
   const note = (e: Event) => {
-    if (e.type === 'keydown' && !/^(Enter| )$/.test((e as KeyboardEvent).key)) return;
+    // Another key ends a double press. One that was held down all along does not come in between.
+    if (e.type === 'keydown' && !/^(Enter| )$/.test((e as KeyboardEvent).key)) { if (!(e as KeyboardEvent).repeat) acts++; return; }
     const el = ((e.target as Element | null)?.closest?.('button,a,[role=button],[role=link]') ?? null) as HTMLElement | null, r = el?.getBoundingClientRect();
     before = last;
-    last = { el, x: (e as PointerEvent).clientX ?? (r ? r.x + r.width / 2 : 0), y: (e as PointerEvent).clientY ?? (r ? r.y + r.height / 2 : 0), when: Date.now(), at: e.timeStamp };
+    last = { el, x: (e as PointerEvent).clientX ?? (r ? r.x + r.width / 2 : 0), y: (e as PointerEvent).clientY ?? (r ? r.y + r.height / 2 : 0), when: Date.now(), at: e.timeStamp, mouse: (e as PointerEvent).pointerType === 'mouse', page: window.location.href, acts };
   };
   document.addEventListener('pointerdown', note, true);
   document.addEventListener('keydown', note, true);
+  // So does a finger that pulled in place of pressing, and one the browser took to scroll with.
+  document.addEventListener('pointerup', (e: PointerEvent) => { if (last && !near(e.clientX, e.clientY, last)) acts++; }, true);
+  document.addEventListener('pointercancel', () => { acts++; }, true);
+  // A wheel tells of one turn many times, and goes on when nobody touches it any more. Only its start is something somebody did.
+  let rolled = -Infinity;
+  document.addEventListener('wheel', (e: WheelEvent) => { if (e.timeStamp - rolled > 200) acts++; rolled = e.timeStamp; }, { capture: true, passive: true });
+  // And so does a page that went and is back again. One that only went may be what the press was for. A link to where it already leads says it was there again, too.
+  const turned = (e: Event) => { if (last?.page === window.location.href && (e.type === 'hashchange' || last?.el?.tagName !== 'A')) acts++; };
+  window.addEventListener('hashchange', turned);
+  window.addEventListener('popstate', turned);
   /**
    * A double press is one wish. When its first half opens a sheet, turns a step or closes something, the second half was
    * meant for what stood there before, so it must not press what stands there now. The two lines below stop such a press
@@ -334,13 +349,16 @@ if (web && typeof document !== 'undefined') {
    * - the press before it came first, then something changed, then came this one,
    * - it lands in the layer that opened or turned, or on the page exactly where a layer has just gone,
    * - it is the second half of a double press, on the same spot, or the finger came down before the new thing could be seen.
-   * Every other press on the page goes its way, however fast it comes.
+   * Whoever does something else in between, like Escape, has seen what the first press did, so the next one is a new
+   * wish. And a layer that came after the first press and is gone again has changed nothing: what stands there now is
+   * what that press was meant for as well. Every other press on the page goes its way, however fast it comes.
    */
   const stray = (e: MouseEvent) => {
     const a = before, b = last;
     if (!a || !b || !news.length) return false;
-    const second = Math.abs(b.x - a.x) <= 24 && Math.abs(b.y - a.y) <= 24 && (e.detail > 1 || b.at - a.at <= DOUBLE);
-    return news.some((n) => a.when <= n.when && b.when >= n.when && (second || b.at < n.shown) && n.has(e));
+    // The presses of a mouse are counted by the system. When it says that they are two and the page is another one by now, they are two.
+    const second = near(b.x, b.y, a) && a.acts === b.acts && (e.detail > 1 || (b.at - a.at <= DOUBLE && !(b.mouse && a.page !== b.page)));
+    return news.some((n) => a.when <= n.when && b.when >= n.when && !(n.came! >= a.when) && (second || b.at < n.shown) && n.has(e));
   };
   document.addEventListener('click', (e: MouseEvent) => { if (stray(e)) { e.stopPropagation(); e.preventDefault(); } }, true);
   // Nor does it take the focus out of the field that just got it.
@@ -350,11 +368,12 @@ if (web && typeof document !== 'undefined') {
 export function useOpened(open: boolean, box: React.RefObject<any>) {
   useLayoutEffect(() => {
     if (!open || !web) return;
+    const came = Date.now();
     tell((e) => !!box.current?.contains(e.target as Node));
     return () => {
       // What it covered can be pressed again, from this moment on.
       const el = box.current as HTMLElement | null, r = el?.getBoundingClientRect();
-      if (el && r) tell((e) => e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom && !el.contains(e.target as Node), true);
+      if (el && r) tell((e) => e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom && !el.contains(e.target as Node), true, came);
     };
   }, [open, box]);
 }
@@ -400,7 +419,7 @@ export function useOrigin(stage: React.RefObject<any>, from?: React.RefObject<an
   const look = useCallback((then: (box: Box | null) => void) => {
     const x = el.current;
     if (!x || !stage.current) return then(null);
-    if (!web) return x.measureInWindow((ax: number, ay: number, w: number, h: number) => stage.current?.measureInWindow((sx: number, sy: number, sw: number, sh: number) => {
+    if (!web) return x.measureInWindow((ax: number, ay: number, w: number, h: number) => stage.current?.measureInWindow((sx: number, sy: number, _w: number, sh: number) => {
       const seen = w > 0 && h > 0 && h <= 200 && ay + h / 2 > sy && ay + h / 2 < sy + sh;
       setFace({ back: t.look === 'filled' ? t.muted : t.surface, round: Math.min(t.radius, h / 2) });
       then(seen ? { x: ax - sx, y: ay - sy, w, h } : null);
@@ -460,9 +479,9 @@ type ShellProps = {
   children: React.ReactNode;
 } & React.ComponentProps<typeof View>;
 
-/** The panel of a layer. It is the button first, then on its way, then itself, and the same way back. */
+/** The panel of a layer. It is the button first, then on its way, then itself, and the same way back. It is placed by what was measured, so its stage wears `MEASURED`, and only what it holds runs the way of the app. */
 export const Shell = React.forwardRef<any, ShellProps>(function Shell({ origin, p, rest, round, low = round, calm = { x: 0, y: 0 }, whole, still, children, style, ...own }, ref) {
-  const t = useTheme();
+  const t = useTheme(), run = useWay();
   const { at, way, face, ghost } = origin;
   const now = useDerivedValue(() => {
     const k = way.value ? p.value : 1, a = at.value, b = rest.value, mix = (x: number, y: number) => x + (y - x) * k;
@@ -506,7 +525,7 @@ export const Shell = React.forwardRef<any, ShellProps>(function Shell({ origin, 
       <Animated.View aria-hidden style={[StyleSheet.absoluteFill, ring, corners, lift]} />
       <Animated.View style={[StyleSheet.absoluteFill, { overflow: web ? ('clip' as 'hidden') : 'hidden' }, corners, fill]}>
         <Animated.View aria-hidden style={[s.layer, { pointerEvents: 'none', backgroundColor: face.back, borderRadius: face.round, boxShadow: face.ring } as object, pad]} />
-        <Animated.View style={[s.layer, inner]}>{children}</Animated.View>
+        <Animated.View {...runs(run, [s.layer, inner])}>{children}</Animated.View>
         <Animated.View ref={ghost} aria-hidden {...(web ? ({ inert: true } as object) : {})} style={[s.layer, { pointerEvents: 'none' }, words]} />
       </Animated.View>
       {!!face.ring && <Animated.View aria-hidden style={[StyleSheet.absoluteFill, { boxShadow: face.ring, pointerEvents: 'none' } as object, corners, rim]} />}
@@ -541,7 +560,7 @@ export function useTurn(node: React.ReactNode, key: React.Key | null, box: React
 
 /** One of them. The old one cannot be pressed any more while it leaves. `first` stood there before anybody looked. */
 export function Turn({ out, first, back, style, children }: { out: boolean; first: boolean; back: boolean; style?: object; children: React.ReactNode }) {
-  const t = useTheme(), still = useReducedMotion(), side = still ? 0 : back ? -1 : 1;
+  const t = useTheme(), still = useReducedMotion(), side = useWay() * (still ? 0 : back ? -1 : 1);
   const seen = useSharedValue(first ? 1 : 0), x = useSharedValue(first ? 0 : side * 22), met = useRef(false), box = useRef<any>(null);
   useNameless(box, out);
   useEffect(() => {

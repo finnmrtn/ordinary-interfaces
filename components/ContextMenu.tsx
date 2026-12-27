@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, { measure, useAnimatedRef, useAnimatedStyle, useSharedValue, withSpring, type AnimatedRef, type SharedValue } from 'react-native-reanimated';
 import { useFrameCallback } from './calm';
 import { unnamed, type Fit } from './fit';
 import { keyed, Popup, Rows, useHold, type Hand } from './popup';
-import { tick, useTheme } from './theme';
+import { dimOf, tick, useTheme } from './theme';
+import { useWay } from './way';
 import { type HTMLElement, type KeyboardEvent, type MouseEvent, type PointerEvent } from './web';
 
 export type ContextItem = { /** For the test id. Without it, its place in the list. */ id?: string; label: string; note?: string; icon?: string; /** Shown on the right, where there is a keyboard. You listen for them yourself. */ keys?: string; on?: boolean; danger?: boolean; disabled?: boolean; group?: string; /** A thin line above it. */ line?: boolean; onPress?: () => void };
@@ -115,17 +116,17 @@ export function ContextMenu({ items, label, children, stop = true, hold = 360, w
 /** The page steps back while something of it is held. */
 function Shade({ p }: { p: SharedValue<number> }) {
   const t = useTheme();
-  const shade = useAnimatedStyle(() => ({ opacity: Math.min(1, p.value) * 0.42 }));
+  const dim = dimOf(t, 0.42), shade = useAnimatedStyle(() => ({ opacity: Math.min(1, p.value) * dim }));
   return <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: t.shade }, shade]} />;
 }
 
 /** The thing you hold, in front of everything. It comes up from where your finger had pressed it down, and its actions come out from under it. When what you picked sends it somewhere else, it goes there and is not left behind. */
 function Lifted({ p, low, spot, home, back: goes, children }: { p: SharedValue<number>; low: number; spot: Spot; /** Where the real one is. */ home: AnimatedRef<any>; back: boolean; children: React.ReactNode }) {
-  const t = useTheme();
+  const t = useTheme(), way = useWay(), { width } = useWindowDimensions();
   const up = useSharedValue(low), x = useSharedValue(0), y = useSharedValue(0), sx = spot.x, sy = spot.y;
   const after = useFrameCallback(() => { const m = measure(home); if (m) { x.value = m.pageX - sx; y.value = m.pageY - sy; } }, false);
   useEffect(() => { up.value = withSpring(1, t.bounce); }, [up, t.bounce]);
   useEffect(() => { after.setActive(goes); }, [after, goes]);
   const back = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }, { translateY: y.value }, { scale: up.value + p.value * 0.02 }] }));
-  return <Animated.View ref={unnamed} aria-hidden importantForAccessibility="no-hide-descendants" {...(web ? ({ inert: true } as object) : {})} style={[{ position: 'absolute', left: spot.x, top: spot.y, width: spot.w, height: spot.h, pointerEvents: 'none' }, back]}>{children}</Animated.View>;
+  return <Animated.View ref={unnamed} aria-hidden importantForAccessibility="no-hide-descendants" {...(web ? ({ inert: true } as object) : {})} style={[{ position: 'absolute', start: way > 0 ? spot.x : width - spot.x - spot.w, top: spot.y, width: spot.w, height: spot.h, pointerEvents: 'none' }, back]}>{children}</Animated.View>;
 }

@@ -5,11 +5,15 @@ import { scheduleOnRN } from 'react-native-worklets';
 import Svg, { Path } from 'react-native-svg';
 import { useReducedMotion } from './calm';
 import type { Fit } from './fit';
-import { gain, penOf, useTheme } from './theme';
+import { gain, penOf, toned, useTheme, type Theme } from './theme';
+import { lettersOf, runs } from './way';
 import { Text } from './words';
 
 /** A change of light only. It stays when motion is turned off, everything that travels does not. */
 export const fade = (duration: number) => ({ duration, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never });
+
+/** Your red as words. One that is too dark at night, or too light by day, takes on some of the text until it can be read. `on` is what they stand on, if that is not the page. */
+export const redOf = (t: Theme, on = t.surface) => toned({ ...t, surface: on }, 'danger', 'plain').ink;
 
 type One<T> = T & { id: number; on: boolean };
 /** What is there now, and what is still on its way out. Something that comes back while it leaves turns round. */
@@ -46,7 +50,7 @@ const NUMBER = /(\d+(?:[.,\u2019\u00a0\u202f]\d+)*)/;
 const bones = (x: string) => x.split(NUMBER).map((y, i) => (i % 2 ? '#' : y)).join('');
 const value = (x: string) => Number((x.match(NUMBER)?.[0] ?? '').replace(/\D/g, ''));
 
-type TurnTextProps = { children: string; style?: TextStyle; color?: string; /** It holds on to the right edge. */ right?: boolean; /** It may take more than one line. */ wrap?: boolean; /** Set in from the left, for a sign in front. */ inset?: number; /** The next words are just there, for a number that counts along. */ still?: boolean };
+type TurnTextProps = { children: string; style?: TextStyle; color?: string; /** It holds on to the end of the line. */ right?: boolean; /** It may take more than one line. */ wrap?: boolean; /** Set in from the start, for a sign in front. */ inset?: number; /** The next words are just there, for a number that counts along. */ still?: boolean };
 /**
  * Words that turn into other words in the same place. When only a number in them has changed, the
  * words stay where they are and the digits that are different roll. All of it can be turned round halfway.
@@ -58,7 +62,7 @@ export function TurnText({ children, style, color, right, wrap, still, inset = 0
     <View style={{ flexShrink: 1, minWidth: 0, alignItems: right ? 'flex-end' : 'stretch' }}>
       {list.map((x) => (
         <Turn key={x.id} on={x.on} first={x.id === 0} far={6} late={24} over={right ? s.overRight : wrap ? s.overWide : s.over} gone={() => gone(x.id)}>
-          <Words text={x.text} still={still} wrap={wrap} right={right} face={[s.text, { fontFamily: t.font }, style, { color: x.color, marginLeft: x.inset }]} />
+          <Words text={x.text} still={still} wrap={wrap} right={right} face={[s.text, { fontFamily: t.font }, style, { color: x.color, marginStart: x.inset }]} />
         </Turn>
       ))}
     </View>
@@ -77,9 +81,9 @@ function Words({ text, face, wrap, right, still }: { text: string; face: any; wr
     <View>
       <Text numberOfLines={wrap ? undefined : 1} maxFontSizeMultiplier={1.4} onLayout={wrap ? (e) => setTall(e.nativeEvent.layout.height > line * 1.5) : undefined} style={[face, rolls && { opacity: 0 }]}>{text}</Text>
       {rolls && (
-        <View aria-hidden style={[s.row, right ? { right: 0 } : { left: 0 }]}>
-          {text.split(NUMBER).map((x, i) => (i % 2 ? <Digits key={i} text={x} from={was.from.split(NUMBER)[i] ?? x} up={was.up} face={[face, s.bare]} line={line} /> : x ? <Text key={i} maxFontSizeMultiplier={1.4} style={[face, i > 0 && s.bare]}>{x.replace(/^ | $/g, '\u00a0')}</Text> : null))}
-        </View>
+        <View aria-hidden style={[s.roll, right ? { end: 0 } : { start: StyleSheet.flatten(face).marginStart as number }]}><View {...runs(lettersOf(text), s.row)}>
+          {text.split(NUMBER).map((x, i) => (i % 2 ? <Digits key={i} text={x} from={was.from.split(NUMBER)[i] ?? x} up={was.up} face={[face, s.bare]} line={line} /> : x ? <Text key={i} maxFontSizeMultiplier={1.4} style={[face, s.bare]}>{x.replace(/^ | $/g, '\u00a0')}</Text> : null))}
+        </View></View>
       )}
     </View>
   );
@@ -117,7 +121,7 @@ function Slot({ char, on, first, up, face, line, gone }: { char: string; on: boo
 
 const Line = Animated.createAnimatedComponent(Path);
 /** One small solid sign. The mark in it is redrawn when wrong turns into right, the sign itself stays. */
-function Mark({ on, right }: { on: boolean; right: boolean }) {
+function Mark({ on, right, red }: { on: boolean; right: boolean; red: string }) {
   const t = useTheme(), calm = useReducedMotion();
   const there = useSharedValue(on ? 1 : 0), good = useSharedValue(right ? 1 : 0), beat = useSharedValue(1);
   const [last, setLast] = useState(right), [seen, setSeen] = useState(on);
@@ -128,7 +132,7 @@ function Mark({ on, right }: { on: boolean; right: boolean }) {
     good.value = withTiming(last ? 1 : 0, fade(220));
     if (last && !calm) { beat.value = 0.86; beat.value = withSpring(1, t.bounce); }
   }, [last, good, beat, calm, t.bounce]);
-  const { danger, good: green } = t, cap = t.ends === 'sharp' ? 'square' : 'round', pen = Math.min(2.8, Math.max(2.4, penOf(t, 16)));
+  const { good: green } = t, cap = t.ends === 'sharp' ? 'square' : 'round', pen = Math.min(2.8, Math.max(2.4, penOf(t, 16)));
   // The new colour fills the sign from its middle. Red blended into green would be brown on the way.
   const fill = useAnimatedStyle(() => ({ opacity: calm ? good.value : good.value > 0 ? 1 : 0, transform: [{ scale: calm ? 1 : Math.min(1, good.value * 1.6) }] }));
   const disc = useAnimatedStyle(() => ({ opacity: Math.min(1, there.value * 1.4), transform: [{ scale: calm ? 1 : (0.5 + there.value * 0.5) * beat.value }] }));
@@ -136,7 +140,7 @@ function Mark({ on, right }: { on: boolean; right: boolean }) {
   const tick = useAnimatedProps(() => ({ strokeDashoffset: calm ? 0 : 13 * (1 - Math.max(0, good.value * 1.5 - 0.5)), strokeOpacity: good.value > 0.34 ? (calm ? good.value : 1) : 0 }));
   if (!seen) return null;
   return (
-    <Animated.View aria-hidden style={[s.mark, { backgroundColor: danger }, disc]}>
+    <Animated.View aria-hidden style={[s.mark, { backgroundColor: red }, disc]}>
       <Animated.View style={[s.fill, { backgroundColor: green }, fill]} />
       <Svg width={16} height={16} viewBox="0 0 24 24" fill="none" style={s.ink}>
         <Line animatedProps={call} d="M12 7v5.500M12 16.600h.010" stroke={t.surface} strokeWidth={pen} strokeLinecap={cap} />
@@ -169,12 +173,13 @@ type Props = Fit & {
 export function FieldError({ children, hint, good, lines = 1, sign = true, gap = 0, nativeID, testID }: Props) {
   const t = useTheme();
   const kind = children ? 'bad' : good ? 'good' : 'hint', text = children || good || hint || '';
-  const marked = sign && kind !== 'hint', { size, weight } = t.hintText, line = size + 6;
+  // The sign wears the red of the words, so the two are one. Only a red that gives up in favour of the text stays in the sign.
+  const marked = sign && kind !== 'hint', { size, weight } = t.hintText, line = size + 6, red = redOf(t);
   return (
     <View testID={testID} nativeID={nativeID} accessibilityLiveRegion={children ? 'polite' : 'none'} style={s.box}>
       <Room style={{ minHeight: lines * (line + gain(t, line)), paddingTop: text ? gap : 0 }}>
-        <TurnText wrap style={{ fontSize: size, lineHeight: line, fontWeight: weight }} inset={marked ? 21 : 0} color={kind === 'bad' ? t.danger : kind === 'good' ? t.goodText : t.quiet}>{text}</TurnText>
-        {sign && <View aria-hidden style={[s.sign, { top: gap, height: line + gain(t, line) }]}><Mark on={marked} right={kind === 'good'} /></View>}
+        <TurnText wrap style={{ fontSize: size, lineHeight: line, fontWeight: weight }} inset={marked ? 21 : 0} color={kind === 'bad' ? red : kind === 'good' ? t.goodText : t.quiet}>{text}</TurnText>
+        {sign && <View aria-hidden style={[s.sign, { top: gap, height: line + gain(t, line) }]}><Mark on={marked} right={kind === 'good'} red={red === t.text ? t.danger : red} /></View>}
       </Room>
     </View>
   );
@@ -194,13 +199,14 @@ export function Room({ children, style, clip, still }: { children: React.ReactNo
 const s = StyleSheet.create({
   box: { flexShrink: 1, minWidth: 0 },
   text: { fontSize: 14, lineHeight: 20, fontVariant: ['tabular-nums'] },
-  row: { position: 'absolute', top: 0, flexDirection: 'row' },
-  bare: { marginLeft: 0 },
-  over: { position: 'absolute', left: 0, top: 0 },
+  roll: { position: 'absolute', top: 0 },
+  row: { flexDirection: 'row' },
+  bare: { marginStart: 0 },
+  over: { position: 'absolute', start: 0, top: 0 },
   overWide: { position: 'absolute', left: 0, right: 0, top: 0 },
-  overRight: { position: 'absolute', right: 0, top: 0 },
-  sign: { position: 'absolute', left: 0, justifyContent: 'center', pointerEvents: 'none' },
+  overRight: { position: 'absolute', end: 0, top: 0 },
+  sign: { position: 'absolute', start: 0, justifyContent: 'center', pointerEvents: 'none' },
   fill: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: 7 },
   ink: { position: 'relative' },
-  mark: { width: 14, height: 14, marginLeft: 0.5, borderRadius: 7, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  mark: { width: 14, height: 14, marginStart: 0.5, borderRadius: 7, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
 });

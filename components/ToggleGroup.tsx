@@ -2,8 +2,9 @@ import React, { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { within, type Fit } from './fit';
-import { Sign, useRove } from './parts';
+import { SIDE, Sign, useRove } from './parts';
 import { ground, Press, roomy, tallOf, tick, useTheme, webKeys, type Look } from './theme';
+import { useWay } from './way';
 import { Text } from './words';
 
 type Item = { id: string; label: string; /** Without it the word is shown. */ icon?: string; disabled?: boolean };
@@ -12,7 +13,7 @@ const GAP = 4;
 
 /** Several can be on. Neighbours that are both on grow together into one shape. */
 export function ToggleGroup({ label, items, value, onChange, words, small, look, testID }: Props) {
-  const t = useTheme(look);
+  const t = useTheme(look), way = useWay();
   const s = styles(t);
   const rove = useRove(items.length);
   const on = (i: number) => i >= 0 && i < items.length && value.includes(items[i].id);
@@ -26,7 +27,7 @@ export function ToggleGroup({ label, items, value, onChange, words, small, look,
         };
         return (
           <View key={it.id} style={s.cell}>
-            <Patch on={on(i)} left={on(i - 1)} right={on(i + 1)} look={look} asleep={it.disabled} />
+            <Patch on={on(i)} before={on(i - 1)} after={on(i + 1)} look={look} asleep={it.disabled} />
             <Press
               ref={rove.hold(i)}
               testID={within(testID, it.id)}
@@ -41,7 +42,7 @@ export function ToggleGroup({ label, items, value, onChange, words, small, look,
               disabled={it.disabled}
               onFocus={() => rove.setAt(i)}
               onPress={flip}
-              {...webKeys({ ' ': flip, ArrowRight: () => rove.go(i + 1), ArrowLeft: () => rove.go(i - 1), Home: () => rove.go(0), End: () => rove.go(items.length - 1) }, false)}
+              {...webKeys({ ' ': flip, ArrowRight: () => rove.go(i + 1), ArrowLeft: () => rove.go(i - 1), Home: () => rove.go(0), End: () => rove.go(items.length - 1) }, false, way)}
               style={[s.press, small && { height: tallOf(t, 40) - GAP * 2 }, words || !it.icon ? (small ? s.tight : s.wide) : { width: small ? 40 : 48 }, on(i) && t.look !== 'plain' && !it.disabled && { outlineColor: t.onAccent }]}
             >
               <Lit d={it.icon} word={words || !it.icon ? it.label : undefined} small={small} look={look} on={on(i)} asleep={it.disabled} />
@@ -54,19 +55,19 @@ export function ToggleGroup({ label, items, value, onChange, words, small, look,
 }
 
 // The ground of one cell. Toward a neighbour that is on it loses its corners and closes the gap.
-function Patch({ on, left, right, look, asleep }: { look?: Look; on: boolean; left: boolean; right: boolean; asleep?: boolean }) {
+function Patch({ on, before, after, look, asleep }: { look?: Look; on: boolean; before: boolean; after: boolean; asleep?: boolean }) {
   const t = useTheme(look);
   const s = styles(t);
   const r = Math.max(4, t.radius - 4);
-  const p = useSharedValue(on ? 1 : 0), l = useSharedValue(on && left ? 1 : 0), e = useSharedValue(on && right ? 1 : 0);
+  const p = useSharedValue(on ? 1 : 0), l = useSharedValue(on && before ? 1 : 0), e = useSharedValue(on && after ? 1 : 0);
   useEffect(() => {
     p.value = on ? withSpring(1, t.bounce) : withTiming(0, { duration: 130 });
-    l.value = withSpring(on && left ? 1 : 0, t.spring);
-    e.value = withSpring(on && right ? 1 : 0, t.spring);
-  }, [on, left, right, p, l, e, t.bounce, t.spring]);
+    l.value = withSpring(on && before ? 1 : 0, t.spring);
+    e.value = withSpring(on && after ? 1 : 0, t.spring);
+  }, [on, before, after, p, l, e, t.bounce, t.spring]);
   const style = useAnimatedStyle(() => {
     const a = r * (1 - Math.min(1, Math.max(0, l.value))), b = r * (1 - Math.min(1, Math.max(0, e.value)));
-    return { opacity: Math.min(1, p.value * 2), left: (-GAP / 2 - 0.5) * l.value, right: (-GAP / 2 - 0.5) * e.value, borderTopLeftRadius: a, borderBottomLeftRadius: a, borderTopRightRadius: b, borderBottomRightRadius: b, transform: [{ scaleX: l.value > 0.5 || e.value > 0.5 ? 1 : 0.7 + p.value * 0.3 }, { scaleY: 0.7 + p.value * 0.3 }] };
+    return { opacity: Math.min(1, p.value * 2), [SIDE.start]: (-GAP / 2 - 0.5) * l.value, [SIDE.end]: (-GAP / 2 - 0.5) * e.value, [SIDE.topStart]: a, [SIDE.bottomStart]: a, [SIDE.topEnd]: b, [SIDE.bottomEnd]: b, transform: [{ scaleX: l.value > 0.5 || e.value > 0.5 ? 1 : 0.7 + p.value * 0.3 }, { scaleY: 0.7 + p.value * 0.3 }] } as object;
   });
   return <Animated.View aria-hidden style={[s.patch, { backgroundColor: t.look === 'plain' ? t.muted : asleep ? `${t.text}26` : t.accent }, style]} />;
 }

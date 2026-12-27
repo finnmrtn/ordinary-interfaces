@@ -14,6 +14,7 @@ const g = globalThis as any;
 export const document: Of<'document'> = g.document;
 export const window: Of<'window'> = g.window;
 export const IntersectionObserver: Of<'IntersectionObserver'> = g.IntersectionObserver;
+export const MutationObserver: Of<'MutationObserver'> = g.MutationObserver;
 /** Without a browser it is empty, so asking it for its name is safe. */
 export const navigator: Of<'navigator'> = g.navigator ?? {};
 /** Without a browser nothing matches. */

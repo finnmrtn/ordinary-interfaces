@@ -1,29 +1,33 @@
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import type { Fit } from './fit';
 import { Drawn, SIGNS, Spin } from './parts';
-import { hem, light, markColor, Press, roomy, rowType, tick, useTheme, webKeys, type Look } from './theme';
+import { apart, hem, light, markColor, onColor, Press, roomy, rowType, tick, useTheme, webKeys, type Look } from './theme';
+import { useWay } from './way';
 import { Text } from './words';
 
-type Props = Fit & { value: boolean; onValueChange: (value: boolean) => void; label: string; /** Writes the label in front of it. The whole line is the target then. */ row?: boolean; /** A second line under the label, in a row. */ note?: string; /** While your server thinks about it. It has moved already, and a ring turns in the knob. */ busy?: boolean; /** A tick in the knob while it is on, for those who cannot tell by the colour. */ mark?: boolean; /** Filled, only an outline until it is on, or a thin rail. Without it, the one from your theme. */ look?: Look; disabled?: boolean };
+type Props = Fit & { value: boolean; onValueChange: (value: boolean) => void; label: string; /** What is read out, when that is not the words that are drawn. It stands for the note as well. */ says?: string; /** Writes the label in front of it. The whole line is the target then. */ row?: boolean; /** A second line under the label, in a row. */ note?: string; /** While your server thinks about it. It has moved already, and a ring turns in the knob. */ busy?: boolean; /** A tick in the knob while it is on, for those who cannot tell by the colour. */ mark?: boolean; /** Filled, only an outline until it is on, or a thin rail. Without it, the one from your theme. */ look?: Look; disabled?: boolean };
 
 const WIDTH = 46;
 const KNOB = 22;
 const WAY = WIDTH - 6 - KNOB;
 // Three to one on white. For the thin parts, and for everything under `strict`.
 const GREY = '#85858d';
+// As far as white and a colour have to stand apart for a knob in it to be seen. A strong yellow is above it, a pastel below.
+const PALE = 1.7;
 
 /** On or off, at once. Tap it anywhere, or slide the knob. */
-export function Switch({ value, onValueChange, label, row, note, busy, mark, look, disabled, testID, accessibilityHint }: Props) {
-  const t = useTheme(look);
+export function Switch({ value, onValueChange, label, says, row, note, busy, mark, look, disabled, testID, accessibilityHint }: Props) {
+  const t = useTheme(look), way = useWay();
   const s = styles(t);
   const slim = t.look === 'plain', open = t.look === 'outline';
   // A large grey shape weighs more than a thin line, so off is lighter than the ring of a checkbox. Strict holds it at three to one.
-  // Out of reach it keeps a little of its colour, or nobody could tell on from off. A knob on a pale accent is dark.
-  const lit = `${t.accent}${disabled ? '80' : ''}`, bright = light(t.accent) > 0.75, white = bright ? t.onAccent : '#ffffff';
+  // Out of reach it keeps a little of its colour, or nobody could tell on from off. A knob nobody would see
+  // in white on your accent takes the colour of the words on it, and one of its own if those can not be seen there either.
+  const lit = `${t.accent}${disabled ? '80' : ''}`, bright = apart('#ffffff', t.accent) < PALE, white = !bright ? '#ffffff' : apart(t.onAccent, t.accent) < PALE ? onColor(t.accent) : t.onAccent;
   // With only an outline, off is a pale track in a line and a white knob in the same line. Empty with a dark dot in it, it was a frame and no switch.
   const paper = [open ? `${t.text}1f` : slim ? `${t.text}33` : t.strict ? GREY : `${t.text}4d`, slim ? `${t.accent}73` : lit];
   const edge = [t.line ? markColor(t) : t.strict ? GREY : `${t.text}80`, lit], face = [slim ? GREY : '#ffffff', slim ? t.accent : white];
@@ -42,7 +46,7 @@ export function Switch({ value, onValueChange, label, row, note, busy, mark, loo
   // While held, the knob stretches toward the side it is about to go to.
   const knob = useAnimatedStyle(() => {
     const width = KNOB + press.value * 6;
-    return { width, backgroundColor: interpolateColor(on.value, [0, 1], face), transform: [{ translateX: Math.min(1.04, Math.max(-0.04, on.value)) * (WIDTH - 6 - width) }] };
+    return { width, backgroundColor: interpolateColor(on.value, [0, 1], face), transform: [{ translateX: way * Math.min(1.04, Math.max(-0.04, on.value)) * (WIDTH - 6 - width) }] };
   });
 
   // On your colour the knob needs no line, and at night white shows by itself.
@@ -76,7 +80,7 @@ export function Switch({ value, onValueChange, label, row, note, busy, mark, loo
       scheduleOnRN(slide);
     })
     .onUpdate((e) => {
-      on.value = Math.min(1, Math.max(0, from.value + e.translationX / WAY));
+      on.value = Math.min(1, Math.max(0, from.value + (way * e.translationX) / WAY));
     })
     .onEnd(() => {
       const next = on.value > 0.5;
@@ -102,7 +106,7 @@ export function Switch({ value, onValueChange, label, row, note, busy, mark, loo
       accessibilityHint={accessibilityHint}
       radius={row ? Math.min(12, t.radius) : 14}
       accessibilityRole="switch"
-      accessibilityLabel={row && note ? `${label}. ${note}` : label}
+      accessibilityLabel={says ?? (row && note ? `${label}. ${note}` : label)}
       accessibilityState={{ checked: value, disabled, busy }}
       aria-busy={busy}
       aria-checked={value}

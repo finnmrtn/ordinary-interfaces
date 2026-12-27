@@ -7,32 +7,50 @@ import { Sign, SIGNS } from './parts';
 import { card, penOf, Press, roomOf, roomy, rowType, tick, useTheme } from './theme';
 import { Text } from './words';
 
-type Item = { /** For the test id. Without it, its place in the list. */ id?: string; title: string; body: string };
+type Item = { /** What stays the same when the list or the words change, so an open one stays open. Without it, that is the title. In a test id it stands in place of the number. */ id?: string; title: string; body: string };
 type Props = Fit & { items: Item[]; /** The one that is open at the start. `null` for none. */ initial?: number | null; /** Someone opened or closed one: a place to count or to load. When another one closes for it, that is told first. Nothing is said for the one that is open at the start. */ onOpen?: (index: number, open: boolean) => void; /** Let several stay open. */ many?: boolean; /** Cards with air between, the same with only an outline, or one list with fine lines. Without it, what fits your theme. */ look?: 'cards' | 'outline' | 'lines'; /** What turns on the right. */ mark?: 'cross' | 'arrow' };
+
+/** What tells one from the others: its id, or its title. The second one with the same title is the second. */
+const namesOf = (items: Item[]) => { const seen = new Map<string, number>(); return items.map((x) => { const name = x.id ?? x.title, n = (seen.get(name) ?? 0) + 1; seen.set(name, n); return n > 1 ? `${name}/${n}` : name; }); };
 
 export function Accordion({ items, initial = 0, onOpen, many = false, look: said, mark = 'cross', testID }: Props) {
   const theme = useTheme();
   const look = said ?? ({ filled: 'cards', outline: 'outline', plain: 'lines' } as const)[theme.look];
-  const [open, setOpen] = useState<number[]>(initial === null ? [] : [initial]);
+  const names = namesOf(items), next = useRef(0);
+  const start = () => { const keys = names.map(() => next.current++); return { names, keys, open: initial === null || keys[initial] === undefined ? [] : [keys[initial]] }; };
+  const [held, setList] = useState(start);
+  let list = held;
+  // The list is another one. What was open stays open wherever it stands now. With nothing left of the old list it starts anew.
+  if (list.names.join('\n') !== names.join('\n')) {
+    const was = list, long = names.length === was.names.length;
+    // Without an id, one that stands in the same place with other words is still the same: Filters (2), Filters (3).
+    const same = (i: number) => long && !items[i].id && !names.includes(was.names[i]);
+    if (names.some((x) => was.names.includes(x)) || (names.length === 1 && same(0))) {
+      const keys = names.map((x, i) => was.keys[was.names.indexOf(x)] ?? (same(i) ? was.keys[i] : next.current++));
+      list = { names, keys, open: was.open.filter((x) => keys.includes(x)) };
+    } else list = start();
+    setList(list);
+  }
+  const { keys, open } = list, setOpen = (to: (open: number[]) => number[]) => setList((l) => ({ ...l, open: to(l.open) }));
   useEffect(() => {
-    if (!many) setOpen((o) => o.slice(-1));
+    if (!many) setOpen((o) => (o.length > 1 ? o.slice(-1) : o));
   }, [many]);
   return (
     <View testID={testID} style={{ gap: roomOf(theme, look === 'lines' ? 0 : 6) }}>
       {items.map((item, i) => (
         <Row
-          key={i}
+          key={keys[i]}
           testID={within(testID, item.id ?? i)}
           item={item}
-          open={open.includes(i)}
+          open={open.includes(keys[i])}
           look={look}
           last={i === items.length - 1}
           mark={mark}
           onPress={() => {
-            const on = !open.includes(i);
+            const me = keys[i], on = !open.includes(me);
             tick();
-            setOpen(!on ? open.filter((x) => x !== i) : many ? [...open, i] : [i]);
-            if (on && !many) open.forEach((x) => onOpen?.(x, false));
+            setOpen(() => (!on ? open.filter((x) => x !== me) : many ? [...open, me] : [me]));
+            if (on && !many) open.forEach((x) => onOpen?.(keys.indexOf(x), false));
             onOpen?.(i, on);
           }}
         />
@@ -92,12 +110,12 @@ function Row({ testID, item, open, look, last, mark, onPress }: { testID?: strin
 const styles = roomy((r, h, g) => ({
   row: { overflow: 'hidden' },
   head: { minHeight: h(52), paddingVertical: r(15), flexDirection: 'row', justifyContent: 'space-between' },
-  mark: { marginLeft: r(16) },
+  mark: { marginStart: r(16) },
   // The veil reaches out to both sides, the words do not.
   wider: { marginHorizontal: -r(12) },
   title: { flexShrink: 1 },
   // An arrow leaves air in its box. Without this it stops short of the line above it.
-  flush: { marginRight: -5 },
+  flush: { marginEnd: -5 },
   // As tall as a line of text, so the mark sits on the first line of a long question.
   icon: { width: 14, height: 22 + g(22), justifyContent: 'center' },
   bar: { position: 'absolute', width: 14, height: 1.75, borderRadius: 1 },

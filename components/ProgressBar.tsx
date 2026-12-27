@@ -5,7 +5,7 @@ import { useReducedMotion } from './calm';
 import type { Fit } from './fit';
 import { useSeen } from './glance';
 import { TurnText } from './FieldError';
-import { Drawn, SIGNS } from './parts';
+import { Drawn, SIDE, SIGNS } from './parts';
 import { roomOf, roomy, useTheme } from './theme';
 import { Text } from './words';
 
@@ -52,7 +52,7 @@ export function ProgressBar({ label, value, says, done, exact, bare, tall = 8, c
   const bar = useAnimatedStyle(() => {
     const k = Math.min(1, Math.max(0, lost.value)), from = still ? 0.3 : run.value * 1.4 - 0.4;
     const a = Math.max(0, from) * k, b = Math.min(1, from + 0.4) * k + p.value * (1 - k);
-    return { left: a * wide, width: b - a > 0.001 ? Math.max(Math.min(1, (b - a) * 40) * tall, (b - a) * wide) : 0 };
+    return { [SIDE.start]: a * wide, width: b - a > 0.001 ? Math.max(Math.min(1, (b - a) * 40) * tall, (b - a) * wide) : 0 } as object;
   });
   const words = full ? end : says ?? (known ? `${Math.floor(at * 100)}%` : '');
   // A number that counts along stays plain. One that changes now and then rolls, and the last word always does.
@@ -69,7 +69,7 @@ export function ProgressBar({ label, value, says, done, exact, bare, tall = 8, c
     <View ref={box} testID={testID} accessibilityHint={accessibilityHint} accessible accessibilityRole="progressbar" accessibilityLabel={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={known ? Math.round(at * 100) : undefined} aria-valuetext={words || t.words.unknown} accessibilityValue={known ? { min: 0, max: 100, now: Math.round(at * 100), text: words } : { text: t.words.unknown }} style={{ gap: roomOf(t, 10) }}>
       {!bare && (
         <View aria-hidden style={s.top}>
-          <Text maxFontSizeMultiplier={1.4} style={{ flex: 1, marginRight: roomOf(t, 8), fontSize: 16, lineHeight: 22, fontWeight: '500', color: t.text, fontFamily: t.font }}>{label}</Text>
+          <Text maxFontSizeMultiplier={1.4} style={{ flex: 1, marginEnd: roomOf(t, 8), fontSize: 16, lineHeight: 22, fontWeight: '500', color: t.text, fontFamily: t.font }}>{label}</Text>
           {/* Its place is always there, so the label never breaks anew at the very end. */}
           <Drawn d={SIGNS.check} on={there} size={18} color={t.text} />
           <TurnText right still={count.current.still} style={s.says} color={full ? t.text : t.quiet}>{words}</TurnText>

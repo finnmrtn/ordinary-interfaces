@@ -3,8 +3,9 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useReducedMotion } from './calm';
 import { within, type Fit } from './fit';
-import { Drawn, Sign, SIGNS } from './parts';
+import { Drawn, SIDE, Sign, SIGNS } from './parts';
 import { gain, ground, Press, resting, roomOf, tick, useTheme, webKeys, wordOf, type Look } from './theme';
+import { useWay } from './way';
 import { clearTimeout } from './web';
 import { AnimatedText } from './words';
 
@@ -17,7 +18,7 @@ export type Way = { hold: (el: unknown) => void; stop: boolean; keys: Record<str
 
 /** A small word you can choose, or take away. */
 export function Chip({ label, selected = false, onPress, onRemove, icon, mark = !icon, role = 'button', count, small, look, disabled, way, testID, accessibilityHint }: Props) {
-  const t = useTheme(look);
+  const t = useTheme(look), run = useWay();
   const on = useSharedValue(selected ? 1 : 0);
   const room = useSharedValue(selected && mark ? 1 : 0);
   const left = useSharedValue(1);
@@ -41,10 +42,10 @@ export function Chip({ label, selected = false, onPress, onRemove, icon, mark = 
   const lit = useAnimatedStyle(() => ({ opacity: on.value }));
   const dim = useAnimatedStyle(() => ({ opacity: 1 - on.value }));
   // The tick moves in from the edge, so there is as much room before it as after the word.
-  const slot = useAnimatedStyle(() => ({ width: Math.max(0, room.value) * 22, marginLeft: Math.max(0, room.value) * -6, opacity: Math.min(1, Math.max(0, room.value)) }));
+  const slot = useAnimatedStyle(() => ({ width: Math.max(0, room.value) * 22, [SIDE.marginStart]: Math.max(0, room.value) * -6, opacity: Math.min(1, Math.max(0, room.value)) }) as object);
   // It folds up before it goes, so the ones after it close the gap in the same movement. Without motion it only fades,
   // or the next cross would jump under a finger that taps twice.
-  const fold = useAnimatedStyle(() => (left.value === 1 ? {} : still ? { opacity: left.value } : { width: Math.max(0, left.value) * wide, marginRight: (left.value - 1) * GAP, opacity: Math.max(0, left.value * 1.6 - 0.6), transform: [{ scale: 0.7 + left.value * 0.3 }] }));
+  const fold = useAnimatedStyle(() => (left.value === 1 ? {} : still ? { opacity: left.value } : { width: Math.max(0, left.value) * wide, [SIDE.marginEnd]: (left.value - 1) * GAP, opacity: Math.max(0, left.value * 1.6 - 0.6), transform: [{ scale: 0.7 + left.value * 0.3 }] }) as object);
   const remove = () => {
     if (leaving || disabled) return;
     tick('drop');
@@ -74,11 +75,11 @@ export function Chip({ label, selected = false, onPress, onRemove, icon, mark = 
   );
   const high = roomOf(t, small ? 32 : 38) + gain(t, 14), radius = Math.min(t.radius, 20), reach = Math.max(0, (44 - high) / 2);
   const side = roomOf(t, plain || small ? 12 : 15);
-  const inside = [s.inside, { height: high, paddingLeft: icon && !plain ? side - 3 : plain && !onPress ? 0 : side, paddingRight: onRemove ? 0 : side }];
+  const inside = [s.inside, { height: high, paddingStart: icon && !plain ? side - 3 : plain && !onPress ? 0 : side, paddingEnd: onRemove ? 0 : side }];
   return (
     <Animated.View onLayout={(e) => !leaving && setWide(e.nativeEvent.layout.width)} style={[s.chip, { height: high, borderRadius: radius, opacity: disabled ? (plain ? 0.66 : t.look === 'outline' && !selected ? t.faint : 0.8) : 1 }, !selected && ground(t), leaving && { overflow: 'hidden' }, face, fold]}>
       {onPress ? (
-        <Press ref={way?.hold} {...(way ? { tabIndex: way.stop ? 0 : -1 } : null)} testID={testID} accessibilityHint={accessibilityHint} hitSlop={{ top: reach, bottom: reach }} radius={radius} accessibilityRole={role} accessibilityLabel={count === undefined ? label : `${label}, ${count}`} {...state} disabled={disabled} onPress={press} {...webKeys({ ' ': press, ...way?.keys, ...(onRemove ? { Delete: remove, Backspace: remove } : {}) }, false)} style={inside}>{words}</Press>
+        <Press ref={way?.hold} {...(way ? { tabIndex: way.stop ? 0 : -1 } : null)} testID={testID} accessibilityHint={accessibilityHint} hitSlop={{ top: reach, bottom: reach }} radius={radius} accessibilityRole={role} accessibilityLabel={count === undefined ? label : `${label}, ${count}`} {...state} disabled={disabled} onPress={press} {...webKeys({ ' ': press, ...way?.keys, ...(onRemove ? { Delete: remove, Backspace: remove } : {}) }, false, run)} style={inside}>{words}</Press>
       ) : (
         <View testID={testID} style={inside}>{words}</View>
       )}
@@ -95,9 +96,9 @@ export function Chip({ label, selected = false, onPress, onRemove, icon, mark = 
 const s = StyleSheet.create({
   chip: { flexDirection: 'row', maxWidth: '100%', alignSelf: 'flex-start', flexShrink: 0 },
   inside: { gap: 0, flexDirection: 'row', alignItems: 'center', flexShrink: 1 },
-  sign: { marginRight: 6 },
+  sign: { marginEnd: 6 },
   slot: { height: 20, overflow: 'hidden' },
   word: { fontSize: 15, fontWeight: '500', flexShrink: 1 },
-  count: { fontSize: 15, fontWeight: '500', marginLeft: 6, fontVariant: ['tabular-nums'] },
+  count: { fontSize: 15, fontWeight: '500', marginStart: 6, fontVariant: ['tabular-nums'] },
   x: { width: 33, alignItems: 'center', justifyContent: 'center' },
 });
