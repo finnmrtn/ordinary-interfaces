@@ -46,8 +46,9 @@ Thirty-six basic components are in here and free for React Native: `dialog`, `co
 `segmented`, `stepper`, `slider`, `accordion` and `skeleton`. For SwiftUI there are four so far:
 `segmented`, `switch`, `accordion` and `stepper`. `list` shows the rest, which come with
 Ordinary Pro, for now in React Native only: add them with `--from`
-and the path to your download. Files you changed are never overwritten unless you say
-`--force`. Needs Node 18.
+and the path to your download, once on each computer. `show` prints what would come and every prop
+without copying, `remove` takes a component out again. Files you changed are never overwritten or
+removed unless you say `--force`. Needs Node 18.
 
 ## Start here
 

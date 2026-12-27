@@ -47,6 +47,13 @@ set:
   a line looks switched off when it is.
 - **The installer finds the folder your components live in**, proposes the nearest name for one it does not know,
   keeps files you changed and says so.
+- **Look first, and take things out again.** `show <name>` prints the files that would come, the packages and
+  every prop, and copies nothing. `remove <name>` takes out a component with everything nothing else needs. It
+  stops while your app still uses it, and files you changed stay unless you say `--force`.
+- **`--from` once is enough.** Where your Pro folder lies is noted for this computer only, in
+  `node_modules/.cache/ordinary`, and never in a file that goes into git.
+- **An install leaves the rest of your `package.json` as it was**, its indentation and its last line too, and
+  `add` says when a package with native code came along: then the app has to be built anew.
 - The registry lists 16 parts for charts, trading and tables. They come with Pro.
 
 ## [3.12.0] / 2026-12-26
