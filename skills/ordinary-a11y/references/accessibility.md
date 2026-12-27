@@ -12,7 +12,7 @@ Run in this order, a failure high in the list makes the ones below it moot.
 | 1 | Text contrast 4.5:1 / 3:1 | 1.4.3, 1.4.11 | `color.md → wcag-contrast` |
 | 2 | Information never by color alone | 1.4.1 | `color.md → wcag-contrast`, `red-green-color-blindness` |
 | 3 | Text alternatives on all non-text content | 1.1.1 | `interaction.md → wcag-images` |
-| 4 | Pointer targets ≥24×24, primary 44×44 | 2.5.8, 2.5.5 | `interaction.md → touch-target` |
+| 4 | Pointer targets ≥24×24, 44×44 for a finger, none on another | 2.5.8, 2.5.5 | `interaction.md → touch-target` |
 | 5 | Visible focus, 2px/2px, 3:1 | 2.4.11 | `interaction.md → button-design` |
 | 6 | Flashing ≤3/s; motion disableable | 2.3.1, 2.3.3 | `interaction.md → wcag-motion` |
 | 7 | Reflow at 320px, no 2D scroll | 1.4.10 | `spacing-layout.md → wcag-layout` |
@@ -65,7 +65,7 @@ in code, ordered by severity.
 | Focus outline removed | **2.4.7** | `outline: none` or `outline-none` where no `:focus-visible` style follows |
 | Missing keyboard handler | 2.1.1 | a custom control that answers the pointer but not Enter, Space or arrows |
 | Color-only information | 1.4.1 | a status dot, border or text colour with no word or icon beside it |
-| Touch target under 44×44 | 2.5.5 | see the note below |
+| Touch target under 44×44, or two that overlap | 2.5.5 | see the note below |
 
 **Moderate:**
 
@@ -77,9 +77,9 @@ in code, ordered by severity.
 
 **A note on the 44×44 line.** SC 2.5.5 is **AAA**; the AA floor is 24×24
 (SC 2.5.8). Treating 44×44 as a "serious" finding is a stricter house standard
-than WCAG AA requires, a defensible one, since 44 is also the Apple HIG minimum,
-but report it as a house standard rather than as an AA violation. See
-`interaction.md → touch-target`.
+than WCAG AA requires. A defensible one: 44 is Apple's default for iPhone and iPad
+(28 is its minimum), and Android asks for 48. But report it as a house standard and
+not as an AA violation. The size for each device: `interaction.md → touch-target`.
 
 ## Baseline facts worth stating in an audit
 

@@ -3,7 +3,7 @@ import { StyleSheet } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { within, type Fit } from './fit';
 import { SwapSign } from './parts';
-import { asleep, buttonLook, ground, loudVeil, missOf, Press, tallOf, toned, useTheme } from './theme';
+import { asleep, buttonLook, ground, loudVeil, Press, tallOf, toned, useTheme } from './theme';
 import { useWay } from './way';
 import { Text } from './words';
 
@@ -37,7 +37,7 @@ export function IconButton({ icon, label, onPress, kind = 'quiet', tone, strong,
       give={0.06}
       // The corners of the small Button, so the two match next to each other.
       radius={Math.min(size / 2, small && t.radius > 10 ? t.radius * 0.78 : t.radius)}
-      hitSlop={missOf(t, small)}
+      reach
       veil={disabled ? undefined : shade ? `${ink}12` : kind === 'main' ? loudVeil(t) : undefined}
       accessibilityRole="button"
       accessibilityLabel={count > 0 ? `${label}, ${count} ${says}` : label}

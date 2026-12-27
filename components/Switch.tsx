@@ -111,7 +111,7 @@ export function Switch({ value, onValueChange, label, says, row, note, busy, mar
       aria-busy={busy}
       aria-checked={value}
       disabled={disabled}
-      hitSlop={row ? undefined : 9}
+      reach={!row}
       veil={row ? undefined : 'rgba(0,0,0,0.05)'}
       onPressIn={() => {
         press.value = withSpring(1, t.spring);

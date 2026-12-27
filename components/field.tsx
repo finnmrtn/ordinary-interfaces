@@ -5,6 +5,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { useReducedMotion } from './calm';
 import { fade, FieldError } from './FieldError';
 import { within, type Fit } from './fit';
+import { useNeighbour } from './reach';
 import { lineColor, mix, roomOf, tallOf, ThemeProvider, tick, useTheme, wordOf, type Look, type Theme } from './theme';
 import { useWay } from './way';
 import { clearTimeout, document, getComputedStyle, window, type Element, type HTMLElement, type HTMLInputElement } from './web';
@@ -258,6 +259,8 @@ export function Shell({ f, filled, label, hint, good, place = 'above', look, sma
   const on = useSharedValue(0), over = useSharedValue(0), bad = useSharedValue(f.wrong ? 1 : 0);
   const up = useSharedValue(f.focus || filled ? 1 : 0);
   const lifted = f.focus || filled;
+  // What stands next to a field leaves it its half of the gap.
+  useNeighbour(f.box);
   useEffect(() => { on.value = withTiming(f.focus ? 1 : 0, fade(130)); }, [f.focus, on]);
   useEffect(() => { up.value = withTiming(lifted ? 1 : 0, { duration: 170 }); }, [lifted, up]);
   useEffect(() => { bad.value = withTiming(f.wrong ? 1 : 0, fade(200)); }, [f.wrong, bad]);

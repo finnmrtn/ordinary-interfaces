@@ -107,7 +107,7 @@ function Button({ testID, by, off, name, move, start, stop, high, look }: Button
       give={0.06}
       radius={radius}
       veil={off ? 'transparent' : undefined}
-      hitSlop={(48 - size) / 2}
+      reach
       accessibilityRole="button"
       accessibilityLabel={name}
       aria-disabled={off}

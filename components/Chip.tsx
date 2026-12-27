@@ -73,19 +73,19 @@ export function Chip({ label, selected = false, onPress, onRemove, icon, mark = 
       {count !== undefined && <AnimatedText testID={within(testID, 'count')} maxFontSizeMultiplier={1.4} style={[s.count, { fontFamily: t.font }, more]}>{count}</AnimatedText>}
     </>
   );
-  const high = roomOf(t, small ? 32 : 38) + gain(t, 14), radius = Math.min(t.radius, 20), reach = Math.max(0, (44 - high) / 2);
+  const high = roomOf(t, small ? 32 : 38) + gain(t, 14), radius = Math.min(t.radius, 20);
   const side = roomOf(t, plain || small ? 12 : 15);
   const inside = [s.inside, { height: high, paddingStart: icon && !plain ? side - 3 : plain && !onPress ? 0 : side, paddingEnd: onRemove ? 0 : side }];
   return (
     <Animated.View onLayout={(e) => !leaving && setWide(e.nativeEvent.layout.width)} style={[s.chip, { height: high, borderRadius: radius, opacity: disabled ? (plain ? 0.66 : t.look === 'outline' && !selected ? t.faint : 0.8) : 1 }, !selected && ground(t), leaving && { overflow: 'hidden' }, face, fold]}>
       {onPress ? (
-        <Press ref={way?.hold} {...(way ? { tabIndex: way.stop ? 0 : -1 } : null)} testID={testID} accessibilityHint={accessibilityHint} hitSlop={{ top: reach, bottom: reach }} radius={radius} accessibilityRole={role} accessibilityLabel={count === undefined ? label : `${label}, ${count}`} {...state} disabled={disabled} onPress={press} {...webKeys({ ' ': press, ...way?.keys, ...(onRemove ? { Delete: remove, Backspace: remove } : {}) }, false, run)} style={inside}>{words}</Press>
+        <Press ref={way?.hold} {...(way ? { tabIndex: way.stop ? 0 : -1 } : null)} testID={testID} accessibilityHint={accessibilityHint} reach radius={radius} accessibilityRole={role} accessibilityLabel={count === undefined ? label : `${label}, ${count}`} {...state} disabled={disabled} onPress={press} {...webKeys({ ' ': press, ...way?.keys, ...(onRemove ? { Delete: remove, Backspace: remove } : {}) }, false, run)} style={inside}>{words}</Press>
       ) : (
         <View testID={testID} style={inside}>{words}</View>
       )}
       {onRemove && (
         // Nothing to press beside it: then the cross reaches a little into the word.
-        <Press testID={within(testID, 'remove')} hitSlop={{ top: reach, bottom: reach, right: GAP / 2, left: onPress ? 0 : 8 }} inset radius={radius} accessibilityRole="button" accessibilityLabel={wordOf(t, 'remove', label)} disabled={disabled} onPress={remove} style={[s.x, { height: high }, !!onPress && { width: 40 }]}>
+        <Press testID={within(testID, 'remove')} reach={{ start: 8 }} inset radius={radius} accessibilityRole="button" accessibilityLabel={wordOf(t, 'remove', label)} disabled={disabled} onPress={remove} style={[s.x, { height: high }, !!onPress && { width: 40 }]}>
           <Sign d={SIGNS.cross} size={18} color={selected || disabled ? ink : t.quiet} />
         </Press>
       )}

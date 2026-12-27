@@ -46,8 +46,12 @@ browser about the pointer:
 
 ```css
 @media (hover: hover) and (pointer: fine) { /* hover styles, denser rows */ }
-@media (pointer: coarse) { /* larger targets, always-visible row actions */ }
+@media (any-pointer: coarse) { /* 44px targets, always-visible row actions */ }
 ```
+
+`pointer` asks about the main one only. A laptop with a touch screen says `fine` there,
+so size targets by `any-pointer`. The size for each device, from a phone to a car, is in
+`interaction.md → touch-target`.
 
 Anything shown on hover needs a second way in. Anything dragged needs buttons that
 do the same (WCAG 2.5.7) `[spec]`.
@@ -67,7 +71,8 @@ do the same (WCAG 2.5.7) `[spec]`.
 |---|---|
 | **Print** | Remove navigation and controls, use black on white, print link targets, stop rows splitting with `break-inside: avoid`. Physical values are in `beyond-screen.md` |
 | **Email** | One column near 600px, simple tables, styles inline, real text and not an image of text. Must read well with images blocked |
-| **Large screen at a distance** | Size from viewing distance (`viewing-distance`), few items, focus that can be seen across a room |
+| **Large screen at a distance** | Size from viewing distance (`viewing-distance`), few items, focus that can be seen across a room, 66pt for what takes the focus on Apple TV |
+| **Watch, glasses, car** | One task, few words, and targets of the device (`touch-target`) |
 | **Embedded in another site** | Assume nothing about width, fonts or background. Do not trap scroll |
 
 ## Check

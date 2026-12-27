@@ -4,7 +4,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 import type { Fit } from './fit';
 import { useSeen } from './glance';
 import { InkedSign, Spin, SwapText } from './parts';
-import { asleep, buttonLook, buttonType, ground, light, loudVeil, missOf, Press, roomy, sideOf, toned, useTheme, useTwice, type Theme } from './theme';
+import { asleep, buttonLook, buttonType, ground, light, loudVeil, Press, roomy, sideOf, toned, useTheme, useTwice, type Theme } from './theme';
 import { clearTimeout } from './web';
 import { grownBy, leastOf, pieces, useLongest } from './words';
 
@@ -103,7 +103,7 @@ export function Button({ label, onPress, says, icon, end, quiet, kind = quiet ? 
       soft
       give={small ? 0.04 : 0.02}
       radius={small && t.radius > 10 ? Math.min(18, t.radius * 0.78) : t.radius}
-      hitSlop={missOf(t, small)}
+      reach
       veil={disabled ? undefined : shade ? `${ink}12` : loud ? loudVeil(t, kind === 'danger') : undefined}
       accessibilityRole="button"
       accessibilityLabel={busy && busyLabel ? busyLabel : says ?? label}

@@ -32,7 +32,7 @@ export function ToggleGroup({ label, items, value, onChange, words, small, look,
               ref={rove.hold(i)}
               testID={within(testID, it.id)}
               inset
-              hitSlop={{ top: small ? 6 : 4, bottom: small ? 6 : 4, left: GAP / 2, right: GAP / 2 }}
+              reach
               radius={Math.max(4, t.radius - 4)}
               tabIndex={i === rove.at ? 0 : -1}
               accessibilityRole="button"

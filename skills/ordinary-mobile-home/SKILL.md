@@ -58,7 +58,7 @@ below it stay put, so people keep their habits.
 
 | Part | Do |
 |---|---|
-| Targets | 44pt on iOS, 48dp on Android (`touch-target`) |
+| Targets | 44pt on iOS, 48dp on Android, however small the sign is. Two never overlap (`touch-target`) |
 | Side margin | 16 to 20pt, the same for everything (`align-to-shared-edges`) |
 | Greeting | Small, or none. It is never the largest text |
 | Text | System text styles, so it grows with the user's setting (`wcag-typography`) |

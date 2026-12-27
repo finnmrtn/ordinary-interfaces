@@ -15,13 +15,21 @@ Interface Guidelines and Material guidance before treating a detail here as fina
 
 | | iOS | Android |
 |---|---|---|
-| Smallest comfortable target | 44×44pt `[spec]` | 48×48dp `[spec]` |
+| Area of everything you press | 44×44pt `[spec]` | 48×48dp `[spec]` |
+| The sign in it | 24pt | 24dp |
+| Between two areas | 12pt around a button with a ground, 24pt around a bare sign | 8dp |
+| How it grows without the sign | `frame` and `contentShape` | `minimumInteractiveComponentSize` |
 | Going back | swipe from the edge, button at the top left | system back gesture, everywhere |
 | Top-level places | tab bar | navigation bar, or a rail on wide screens |
 | Main action | in the toolbar or in the content | may be a floating button |
 | Text sizes | Dynamic Type styles | `sp` units, non-linear scaling |
 | Feedback on press | dim or scale | ripple |
 | Light and depth | materials and blur | tonal surfaces |
+
+In React Native `hitSlop` does it on both. A sign in the corner of a parent that clips
+loses the outer half of its area, so give the parent the room. Code for all three is in
+`a11y-implementation.md → hit-area-extension`, watch, glasses, TV and car are in
+`interaction.md → touch-target`.
 
 **Keep the same on both:** names, information, order of steps, colour roles, icons
 that carry the brand. **Let differ:** navigation, back, dialogs, pickers, switches,

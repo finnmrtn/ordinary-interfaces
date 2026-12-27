@@ -41,6 +41,7 @@ export function Select({ options, onChange, need, placeholder: hold, ...p }: Pro
           onFocus={() => f.wires.onFocus()}
           onBlur={() => f.wires.onBlur()}
           onPress={show}
+          reach
           {...webKeys({ ArrowDown: show, ArrowUp: show, Enter: show, ' ': show })}
           style={[seat(p, t), { justifyContent: 'center', outlineWidth: 0 }]}
         >

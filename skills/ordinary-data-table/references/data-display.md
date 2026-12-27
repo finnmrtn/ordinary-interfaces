@@ -83,9 +83,9 @@ produces a column whose digits still shift, which looks like a rendering fault.
 | Default | **40px** | the normal case |
 | Compact | **32px** | scanning and comparing many rows |
 
-Below 32px the row is shorter than the 40px desktop target, see
-`interaction.md → touch-target`, so a compact table's rows must not be the
-click target for navigation. Put the action on a cell, not the row.
+A mouse can press a row of 32px. A finger cannot, it needs 44px, see
+`interaction.md → touch-target`. So on touch use the comfortable height, or put the
+action somewhere else than on the row.
 
 **Why it holds.** The number of rows visible at once decides whether comparison
 happens in the eye or in memory. For scanning tasks more rows beat more padding,

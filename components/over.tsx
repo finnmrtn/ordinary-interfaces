@@ -1,6 +1,7 @@
 import React from 'react';
 import { Dimensions, Modal, Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { Floor } from './reach';
 import { runs, useWay } from './way';
 
 type Props = { /** Android's back. */ onBack: () => void; /** What it holds is on its way out. In a browser the page behind can be pressed at once. */ away?: boolean; children: React.ReactNode };
@@ -17,4 +18,4 @@ export function Window({ onBack, children }: Props) {
 }
 
 /** On Android a window has to say once more that it listens to pulls. For what stands in a Modal already. And in every window things run the way they do in the app. */
-export const Pulls = ({ children }: { children: React.ReactNode }) => <GestureHandlerRootView {...runs(useWay(), { flex: 1 })}>{children}</GestureHandlerRootView>;
+export const Pulls = ({ children }: { children: React.ReactNode }) => <GestureHandlerRootView {...runs(useWay(), { flex: 1 })}><Floor>{children}</Floor></GestureHandlerRootView>;

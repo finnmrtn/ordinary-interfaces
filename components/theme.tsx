@@ -1,6 +1,7 @@
-import React, { createContext, forwardRef, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, forwardRef, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Dimensions, PixelRatio, Platform, Pressable, StyleSheet, View, type ImageStyle, type PressableProps, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming, type AnimatedStyle } from 'react-native-reanimated';
+import { targetOf, useReach, type Reach } from './reach';
 import { keyOf, Turned, useWay, type Dir, type Way } from './way';
 import { document } from './web';
 
@@ -68,6 +69,8 @@ export const defaultTheme = {
   titleText: { size: 20, weight: '600' as Weight },
   /** How high things stand in regular room: buttons, small buttons, and fields. The same number twice, and a button lines up with the field beside it. */
   heights: { button: 48, small: 36, field: 52 },
+  /** How large the area is that answers to a finger, at least, however small the thing looks. Nothing gets larger to the eye. Without it the device says so: 44 on iPhone, iPad and for a finger in a browser, 48 on Android, 60 on Vision Pro, 28 for a mouse. */
+  target: undefined as number | undefined,
   /** The room left and right in buttons, in small ones and in fields, in regular room. Without a number it goes with the corners. */
   sides: { button: undefined as number | undefined, small: undefined as number | undefined, field: undefined as number | undefined },
   /** The words parts say by themselves, most of them only read out. The star is the name of the thing, `#` its place or how many. What you hand to a part itself counts more. */
@@ -203,8 +206,6 @@ export const wordOf = (t: Theme, key: keyof Theme['words'], name: string | numbe
 export const sideOf = (t: Theme, small?: boolean) => roomOf(t, small ? t.sides.small ?? Math.max(14, Math.min(17, t.radius * 0.6)) : t.sides.button ?? Math.max(20, Math.min(25, t.radius * 0.9)));
 /** How dark the page behind a layer gets: as much as the layer says, or all of a colour that has its own strength. */
 export const dimOf = (t: Theme, much: number) => (/^#(\w{4}|\w{8})$|^(rgb|hsl)a\(|\//.test(t.shade) ? 1 : much);
-/** How far a finger may miss a button that is lower than 44. */
-export const missOf = (t: Theme, small?: boolean) => { const n = Math.ceil((44 - tallOf(t, small ? 'small' : 'button')) / 2); return small ? Math.max(4, n) : n > 0 ? n : undefined; };
 /** Size and weight for the words of a row. `line` is how high a line of them is at 16. */
 export const rowType = (t: Theme, line: number) => ({ fontSize: t.rowText.size, lineHeight: line + t.rowText.size - 16, fontWeight: t.rowText.weight });
 /** For a box or a circle that stands in the middle of its row, and not beside the first line. */
@@ -227,6 +228,7 @@ export function roomy<T extends Record<string, ViewStyle | TextStyle | ImageStyl
 }
 
 export { setHaptics, tick } from './haptics';
+export { targetOf } from './reach';
 
 /**
  * How fast the finger was when it let go: `mark` every place it comes to, then ask `of` with what the gesture says.
@@ -277,9 +279,10 @@ if (Platform.OS === 'web' && typeof document !== 'undefined') {
   document.addEventListener('pointerdown', () => (keys = false), true);
 }
 
-type PressProps = Omit<PressableProps, 'style' | 'children'> & { style?: StyleProp<ViewStyle>; radius?: number; /** Colour laid over it under a mouse, and about twice as much of it under a finger. */ veil?: string; /** What only a finger lays over it, for a part that answers a mouse in its own way. */ touch?: string; inset?: boolean; /** How far it gives under a finger. */ give?: number; /** Its ground and its ring change softly when `style` says another one. */ soft?: boolean; children?: React.ReactNode };
+type PressProps = Omit<PressableProps, 'style' | 'children'> & { style?: StyleProp<ViewStyle>; /** Its area grows to the `target` of the theme, on each side to the middle between it and its neighbour. A number says no further than that on this side. */ reach?: boolean | Reach; radius?: number; /** Colour laid over it under a mouse, and about twice as much of it under a finger. */ veil?: string; /** What only a finger lays over it, for a part that answers a mouse in its own way. */ touch?: string; inset?: boolean; /** How far it gives under a finger. */ give?: number; /** Its ground and its ring change softly when `style` says another one. */ soft?: boolean; children?: React.ReactNode };
 
-const reach = (s: NonNullable<PressableProps['hitSlop']>): ViewStyle => (typeof s === 'number' ? { position: 'absolute', left: -s, right: -s, top: -s, bottom: -s } : { position: 'absolute', left: -(s?.left ?? 0), right: -(s?.right ?? 0), top: -(s?.top ?? 0), bottom: -(s?.bottom ?? 0) });
+/** The same for a browser, which knows no hitSlop. */
+const skirt = (s: NonNullable<PressableProps['hitSlop']>): ViewStyle => (typeof s === 'number' ? { position: 'absolute', left: -s, right: -s, top: -s, bottom: -s } : { position: 'absolute', left: -(s?.left ?? 0), right: -(s?.right ?? 0), top: -(s?.top ?? 0), bottom: -(s?.bottom ?? 0) });
 
 /** What a finger reaches at the start is the right side when things run from right to left. */
 const slopOf = (way: Way, x: PressableProps['hitSlop']) => (way > 0 || !x || typeof x === 'number' || x.left === x.right ? x : { ...x, left: x.right, right: x.left });
@@ -352,8 +355,9 @@ const Soft = forwardRef<any, PressableProps>(function Soft({ style, children, ..
 });
 
 /** Every button in the collection. Gives under a finger and takes on some of the ink, answers a mouse with half as much, shows a ring for keys. */
-export const Press = forwardRef<any, PressProps>(function Press({ style, radius = 0, veil, touch, inset, give = 0, soft, children, disabled, onHoverIn, onHoverOut, onFocus, onBlur, onPressIn, onPressOut, onPress, hitSlop: far, ...rest }, ref) {
-  const t = useTheme(), hitSlop = slopOf(useWay(), far);
+export const Press = forwardRef<any, PressProps>(function Press({ style, radius = 0, veil, touch, inset, give = 0, soft, children, disabled, onHoverIn, onHoverOut, onFocus, onBlur, onPressIn, onPressOut, onPress, hitSlop: own, reach, ...rest }, ref) {
+  const t = useTheme(), way = useWay(), el = useRef<any>(null), hitSlop = useReach(el, targetOf(t), reach, way) ?? slopOf(way, own);
+  const hold = useCallback((x: any) => { el.current = x; if (typeof ref === 'function') return ref(x); if (ref) ref.current = x; }, [ref]);
   const [ring, setRing] = useState(false);
   const over = useSharedValue(0);
   const down = useSharedValue(0);
@@ -388,7 +392,7 @@ export const Press = forwardRef<any, PressProps>(function Press({ style, radius 
   const Body = soft ? Soft : Pressable;
   const face = (
       <Body
-        ref={ref}
+        ref={hold}
         disabled={disabled && !stay}
         onHoverIn={(e) => { over.value = withTiming(1, { duration: 120 }); onHoverIn?.(e); }}
         onHoverOut={(e) => { over.value = withTiming(0, { duration: 180 }); onHoverOut?.(e); }}
@@ -403,7 +407,7 @@ export const Press = forwardRef<any, PressProps>(function Press({ style, radius 
         style={[{ borderRadius: radius, outlineStyle: 'solid', outlineColor: t.focus, outlineOffset: inset ? -3 : 2, outlineWidth: ring ? 2 : 0 }, style]}
       >
         {/* On the web a small button would be as small to a thumb as it looks. This makes it reach as far as on a phone. */}
-        {Platform.OS === 'web' && !!hitSlop && <View aria-hidden style={reach(hitSlop)} />}
+        {Platform.OS === 'web' && !!hitSlop && <View aria-hidden style={skirt(hitSlop)} />}
         {children}
         <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: radius, backgroundColor: ink, pointerEvents: 'none' }, wash]} />
       </Body>

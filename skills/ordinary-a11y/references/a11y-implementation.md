@@ -77,34 +77,76 @@ the top of the document with no indication of where they were.
 
 ## `hit-area-extension`: Grow the Target, Not the Glyph · high
 
-**The spacing exception, stated precisely.** An undersized target passes when a
-24px circle centred on its bounding box intersects no other target and no other
-undersized target's circle. Concretely: **20px targets need a 4px gap**. Smaller
-controls are not automatic failures, check the spacing, equivalent-control,
-inline, user-agent and essential exceptions before reporting one.
+> The area grows to the size of the device. What you see stays as it is, and the areas
+> of two neighbours meet in the middle.
 
-**Extend with a pseudo-element**, on the wrapping `<label>` or `<button>`,
-**never on the `<input>`**, because replaced elements do not render
-`::before`/`::after` reliably.
+Which size on which device: `interaction.md → touch-target`.
+
+**CSS.** A pseudo-element on the `<button>` or the `<label>`, never on the `<input>`,
+because replaced elements do not draw `::before` and `::after` reliably.
 
 ```css
-.checkbox-label { position: relative; width: 20px; height: 20px; }
-.checkbox-label::after {
-  content: ""; position: absolute;
-  top: 50%; left: 50%; transform: translate(-50%, -50%);
-  width: 44px; height: 44px;
+.icon-button { position: relative; --target: 24px; --gap: 8px; }
+/* any-pointer, because a laptop with a touch screen says that its main pointer is fine */
+@media (any-pointer: coarse) { .icon-button { --target: 44px; } }
+.icon-button::after {
+  content: ""; position: absolute; top: 50%; left: 50%; translate: -50% -50%;
+  height: max(100%, var(--target));
+  width: max(100%, var(--target));
+}
+/* In a row each one goes to the middle of the gap and no further. */
+.row > .icon-button::after { width: min(max(100%, var(--target)), 100% + var(--gap)); }
+```
+
+**React Native.** `hitSlop` is what is missing, on each side.
+
+```tsx
+const target = Platform.select({ android: 48, default: 44 });
+<Pressable hitSlop={Math.max(0, (target - size) / 2)} />
+```
+
+The area ends where the parent ends, says the documentation, and something drawn later
+on top wins. So give the parent the room as padding. React Native Web leaves `hitSlop`
+out: there an empty `View` with `position: 'absolute'` inside the button does the same.
+
+**SwiftUI.** `frame` makes the room, `contentShape` makes the empty part of it answer.
+
+```swift
+Button(action: close) {
+  Image(systemName: "xmark")
+    .frame(minWidth: 44, minHeight: 44)
+    .contentShape(Rectangle())
 }
 ```
 
-**Two collision rules.** Never let extended hit areas overlap, an invisible 44px
-box around a 20px control will eat its neighbour. And give decorative layers
-`pointer-events: none`, so a glow or gradient never swallows clicks meant for the
-control beneath.
+**Compose.** Material buttons do it by themselves, and `clickable` answers in 48dp even
+when the thing is smaller. Then two can lie on each other, so keep the room in the
+layout too. It goes before anything that sets a size.
 
-**Anything that looks clickable is clickable across its whole visual extent**.
-No dead zones. A checkbox and its label share one target.
+```kotlin
+Icon(Icons.Default.Close, "Close",
+  Modifier.minimumInteractiveComponentSize().clickable { close() }.size(24.dp))
+```
 
-Sizes and standards: `interaction.md → touch-target`.
+**Two that are close.** Never let areas overlap: an invisible 44px box around a 20px
+control eats its neighbour. Three signs of 24px with a gap of 8px reach 32px across, and
+no trick makes that 44. What to do then is in `touch-target`.
+
+**The WCAG exception, exactly.** A target under 24px passes when a circle of 24px on its
+centre meets no other target and no circle of another small one. **20px targets need a
+4px gap.** So a small control is not a failure by itself: check the spacing, the equal
+control, inline, user-agent and essential exceptions first.
+
+**Nothing else catches the press.** Decorative layers get `pointer-events: none`, or a
+glow swallows clicks meant for the control under it. And what looks pressable is
+pressable all over: a checkbox and its label are one target.
+
+**Test it.** Ask the page from the middle outwards what lies there, with
+`document.elementFromPoint(x, y)`, and count how far the answer stays the same.
+
+Sources, read 27 December 2026:
+[hitSlop](https://reactnative.dev/docs/view#hitslop),
+[Compose](https://developer.android.com/develop/ui/compose/accessibility/api-defaults).
 
 ---
 

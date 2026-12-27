@@ -7,7 +7,7 @@ import { useReducedMotion } from './calm';
 import { unnamed, within, type Fit } from './fit';
 import { Pulls } from './over';
 import { Drawn, pointing, Scroll, SIDE, Sign, SIGNS, SwapText } from './parts';
-import { buttonType, ground, halo, light, missOf, Press, roomOf, roomy, sideOf, tick, useTheme, type Theme, type Weight } from './theme';
+import { buttonType, ground, halo, light, Press, roomOf, roomy, sideOf, tick, useTheme, type Theme, type Weight } from './theme';
 import { keyOf, lettersOf, runs, useWay } from './way';
 import { NO_FRAME, document, getComputedStyle, matchMedia, window, type HTMLElement, type KeyboardEvent, type Node, type PointerEvent, type TouchEvent } from './web';
 import { AnimatedText, Text } from './words';
@@ -384,7 +384,7 @@ export function Trigger({ label, pic, small = false, arrow, open, still, onPress
     said.current = label;
   };
   return (
-    <Press testID={testID} accessibilityHint={accessibilityHint} give={small ? 0.04 : 0.02} radius={roundOf(t, small)} hitSlop={missOf(t, small)} accessibilityRole="button" accessibilityLabel={label} onPress={onPress}>
+    <Press testID={testID} accessibilityHint={accessibilityHint} give={small ? 0.04 : 0.02} radius={roundOf(t, small)} reach accessibilityRole="button" accessibilityLabel={label} onPress={onPress}>
       <Animated.View style={[s.trigger, ground(t), { minHeight: small ? t.heights.small : t.heights.button, borderRadius: roundOf(t, small) }, wide]}>
         <View onLayout={(e) => lay(e.nativeEvent.layout.width)} style={[s.said, !free && { flexShrink: 0 }, { gap: roomOf(t, pic ? 10 : 8), paddingVertical: roomOf(t, 6), paddingStart: pic ? 8 : air, paddingEnd: arrow ? air - 4 : air }]}>
           {pic}

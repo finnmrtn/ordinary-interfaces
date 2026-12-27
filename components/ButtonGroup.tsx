@@ -28,7 +28,7 @@ export function ButtonGroup({ label, items, look, testID }: Props) {
             inset
             give={0.04}
             radius={Math.max(2, t.radius - GAP)}
-            hitSlop={{ top: GAP, bottom: GAP }}
+            reach
             veil={`${t.text}0b`}
             tabIndex={i === rove.at ? 0 : -1}
             accessibilityRole="button"

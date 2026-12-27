@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import type { Fit } from './fit';
 import { Drawn, SIDE, Sign, SIGNS, SwapText } from './parts';
-import { ground, missOf, Press, resting, roomOf, roomy, tallOf, tick, useTheme, webKeys, type Look } from './theme';
+import { ground, Press, resting, roomOf, roomy, tallOf, tick, useTheme, webKeys, type Look } from './theme';
 import { AnimatedText } from './words';
 
 type Props = Fit & { label: string; /** What is read out, when that is not the words that are drawn. */ says?: string; value: boolean; onChange: (value: boolean) => void; /** A path on a 24 grid. Without it there are only words. */ icon?: string; /** What it says while it is on, like Follow and Following. It never changes its width. */ onLabel?: string; /** Only the sign. The label is still read out. */ bare?: boolean; /** Fill the sign while it is on. For closed shapes. */ fill?: boolean; /** A tick that is drawn while it is on. */ mark?: boolean; small?: boolean; /** Its ground. Without it, the one from your theme. */ look?: Look; disabled?: boolean };
@@ -42,7 +42,7 @@ export function Toggle({ icon, label, says, onLabel, value, onChange, bare, fill
   };
   const s = styles(t), size = small ? 20 : 22, text = small ? 15 : 16, radius = small ? Math.round(t.radius * 0.75) : t.radius;
   return (
-    <Press testID={testID} accessibilityHint={accessibilityHint} give={0.04} radius={radius} hitSlop={missOf(t, small)} accessibilityRole="button" accessibilityLabel={says ?? label} accessibilityState={{ selected: value, disabled }} aria-pressed={value} disabled={disabled} onPress={flip} {...webKeys({ ' ': flip }, false)} style={{ gap: 0 }}>
+    <Press testID={testID} accessibilityHint={accessibilityHint} give={0.04} radius={radius} reach accessibilityRole="button" accessibilityLabel={says ?? label} accessibilityState={{ selected: value, disabled }} aria-pressed={value} disabled={disabled} onPress={flip} {...webKeys({ ' ': flip }, false)} style={{ gap: 0 }}>
       <Animated.View style={[s.box, small && s.small, only ? { width: tallOf(t, small ? 'small' : 'button') } : free ? s.free : icon ? (small ? s.tightSign : s.withSign) : small ? s.tight : s.wide, { borderRadius: radius, opacity: disabled ? (t.look === 'outline' && !value ? t.faint : 0.8) : 1 }, !value && ground(t), face]}>
         {icon && (
           <Animated.View style={[!only && { marginEnd: roomOf(t, small ? 6 : 8) }, sign]}>

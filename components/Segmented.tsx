@@ -104,7 +104,7 @@ export function Segmented({ items, ids, value, onChange, label, icons, bare = fa
               }}
               testID={within(testID, ids?.[i] ?? i)}
               inset
-              hitSlop={small ? { top: 6, bottom: 6 } : undefined}
+              reach
               radius={inner}
               veil={i === value ? 'transparent' : undefined}
               disabled={disabled}

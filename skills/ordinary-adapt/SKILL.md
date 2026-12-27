@@ -22,7 +22,8 @@ only a width problem: use `ordinary-responsive`.
 4. **Swap the text** for something 40% longer, then mirror it with `dir="rtl"`
    (`translation-growth`).
 5. **Drive it with the other input.** Everything on hover needs a way in by touch
-   and by keyboard.
+   and by keyboard. What you press takes the size of the new device: 44 for a finger, 48
+   on Android, 60 on Vision Pro, 66 on Apple TV, 76 in a car (`touch-target`).
 6. **Fix the structure** before individual values. A minimum width on a flex child
    is worth more than another media query.
 

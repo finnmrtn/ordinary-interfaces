@@ -23,8 +23,8 @@ pictures, no cartoons, no instructions paragraph. Check it against
 
 ## Build it
 
-1. **The line is 1px, the grip about 24px wide.** Invisible, but easy to hit
-   (`touch-target`).
+1. **The line is 1px, the grip 24px wide, 44px for a finger.** Invisible, but easy to
+   hit (`touch-target`).
 2. **Set one CSS variable** while dragging. Do not re-render the content.
 3. **Limits for both sides:** the smallest width at which the content still works. Stop
    there.

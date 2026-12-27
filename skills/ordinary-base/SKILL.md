@@ -26,7 +26,7 @@ one, and these rules underneath.
 | Line height | Tighter as text grows (`line-height`) | 1.5 body, 1.15 headline |
 | Colour | Greys do the work, one accent means "act" (`one-color-one-meaning`) | 1 accent, plus red for danger |
 | Contrast | 4.5:1 for text, 3:1 for control edges `[spec]` | Measure with `ordinary-contrast` |
-| Targets | 24px at least `[spec]`, 44px for fingers (`touch-target`) | 40px buttons, 44px on phones |
+| Targets | 24px at least `[spec]`, 44px for fingers, 48dp on Android (`touch-target`) | 40px buttons, 44px on phones |
 | Depth | Border or shadow, not both (`depth-strategy`) | 1px border |
 | Corners | Outside is inside plus padding (`concentric-radius`) | 8 controls, 12 cards |
 | Controls | Hover, focus, pressed, disabled, busy (`interactive-states`) | Visible focus, always |

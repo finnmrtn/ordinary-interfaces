@@ -70,7 +70,7 @@ export const BannerSign = forwardRef<BannerSpot, Fit & { tone?: Tone; /** It sta
   return (
     <View ref={box} collapsable={false} style={s.dot}>
       <Animated.View style={[style, { pointerEvents: on ? 'auto' : 'none' }]} aria-hidden={!on} {...(web ? { inert: !on } : {})}>
-        <Press testID={testID} accessibilityHint={accessibilityHint} radius={DOT / 2} hitSlop={11} give={0.08} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} disabled={!onPress}><Dot tone={tone} /></Press>
+        <Press testID={testID} accessibilityHint={accessibilityHint} radius={DOT / 2} reach give={0.08} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} disabled={!onPress}><Dot tone={tone} /></Press>
       </Animated.View>
     </View>
   );
@@ -160,10 +160,10 @@ export function Banner({ open = true, title, note, tone = 'info', action, onClos
                 <Swap k={says}><View style={beside && s.beside}>
                   <Text maxFontSizeMultiplier={1.4} style={[type, { fontWeight: '500' }, beside && { flexShrink: 1 }]}>{title}</Text>
                   {!!note && <Text maxFontSizeMultiplier={1.4} style={[type, { fontSize: 14, lineHeight: 20, marginTop: 1, color: t.look === 'filled' ? t.text : t.quiet }]}>{note}</Text>}
-                  {!!action && <View style={beside ? s.next : s.row}><Press testID={within(testID, 'action')} give={0.03} radius={Math.min(t.radius, 14)} hitSlop={4} accessibilityRole="button" accessibilityLabel={action.label} onPress={action.onPress} style={[s.act, { backgroundColor: t.look === 'filled' ? t.surface : t.muted }]}><Text maxFontSizeMultiplier={1.4} style={[type, { fontSize: 15, fontWeight: '500' }]}>{action.label}</Text></Press></View>}
+                  {!!action && <View style={beside ? s.next : s.row}><Press testID={within(testID, 'action')} give={0.03} radius={Math.min(t.radius, 14)} reach accessibilityRole="button" accessibilityLabel={action.label} onPress={action.onPress} style={[s.act, { backgroundColor: t.look === 'filled' ? t.surface : t.muted }]}><Text maxFontSizeMultiplier={1.4} style={[type, { fontSize: 15, fontWeight: '500' }]}>{action.label}</Text></Press></View>}
                 </View></Swap>
               </Animated.View>
-              {!!onClose && <Animated.View style={[words, { zIndex: 1 }]}><Press ref={cross} testID={within(testID, 'close')} radius={Math.min(t.radius, 14)} hitSlop={{ top: 7, bottom: 7, left: bare ? 28 : 20, right: 6 }} accessibilityRole="button" accessibilityLabel={t.words.close} onPress={onClose} style={s.close}><Sign d={SIGNS.cross} size={20} color={t.text} /></Press></Animated.View>}
+              {!!onClose && <Animated.View style={[words, { zIndex: 1 }]}><Press ref={cross} testID={within(testID, 'close')} radius={Math.min(t.radius, 14)} reach accessibilityRole="button" accessibilityLabel={t.words.close} onPress={onClose} style={s.close}><Sign d={SIGNS.cross} size={20} color={t.text} /></Press></Animated.View>}
             </View>
           </Animated.View>
           {!!into && <Animated.View style={[s.fly, flight]}><Dot tone={tone} /></Animated.View>}

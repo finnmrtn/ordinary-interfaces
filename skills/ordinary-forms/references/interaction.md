@@ -7,37 +7,62 @@ goes wrong.
 
 ## `touch-target`: Size the Hit Area, Not the Glyph · **critical** `[spec]`
 
-> 24×24 is the floor. 44×44 on touch and 40×40 on desktop is the target. Padding
-> counts.
+> The device decides how large the area is. The sign in it can stay small, and two
+> areas never lie on each other.
 
-**Numbers.**
+**Numbers.** The area counts, not what you see. On the web read 1pt and 1dp as 1px.
 
-| Value | Source |
-|---|---|
-| **24×24px** | WCAG 2.2 AA floor, SC 2.5.8 |
-| **44×44px** | WCAG 2.2 AAA (SC 2.5.5), and Apple HIG |
-| **48×48dp** | Material Design |
-| **8px** | minimum spacing between adjacent targets |
-| 76×76dp | driving and in-motion contexts (Google Design for Driving) |
+| Device | Area | Never under | The sign you see | Between two |
+|---|---|---|---|---|
+| **iPhone, iPad** | **44×44pt** | 28×28pt | 24pt `[convention]` | 12pt around a button with a ground, 24pt around one without |
+| **Android phone, tablet** | **48×48dp** | 48×48dp | 24dp | 8dp |
+| **Web, finger** | **44×44px** (SC 2.5.5, AAA) | 24×24px (SC 2.5.8, AA) | 24px `[convention]` | 8px `[convention]` |
+| **Mouse, trackpad** | **28×28pt** (Mac) | 24×24px on the web, 20×20pt on a Mac | 16 to 20px `[convention]` | nothing, as long as both reach 24px |
+| **Glasses, Vision Pro** | **60×60pt** | 28×28pt | a button of 44pt | 60pt from centre to centre |
+| **Glasses, Android XR** | **56×56dp** | 48×48dp | 48dp | 8dp |
+| **Glasses, Meta Quest** | **60×60dp** for the main thing | 48×48dp | no number given | no number given |
+| **Apple Watch** | **44×44pt** | 28×28pt | no number given | as on iPhone |
+| **Wear OS** | **48×48dp** | 40×40dp, in some cases | no number given | no number given |
+| **Apple TV** | **66×66pt** | 56×56pt | no number given | in a grid 40pt across, 100pt down |
+| **Car, Android** | **76×76dp** | 76×76dp | 44, 36 or 24dp by weight | 23dp |
 
-**Why it holds.** A finger pad is 10–14mm, which at the 96 DPI CSS reference
-pixel is roughly **38–53px** `[measured]`, the 44px recommendation sits at the
-low end of the range people actually present to the screen. Below it, error rates
-rise measurably, and they rise fastest for users with reduced motor precision.
-Touch accuracy declines about **15% per decade after 40**, so this degrades with
-the audience rather than staying fixed.
+Apple calls the first number the default and the second the minimum. A screen that
+both a finger and a mouse can reach takes the number for the finger. Android TV gives
+no size for a target: there the thing in focus has to be seen from the sofa
+(`viewing-distance`).
 
-**In code.** A 24px icon with 10px padding all round is a 44px hit zone, that is
-the correct construction, and the visible glyph stays small. Spacing can also
-substitute for size: an undersized target passes when 24px of clear space
-surrounds it.
+**Why it holds.** 48dp is about 9mm, and Android asks for 7 to 10mm for anything a
+finger touches. Eyes need more, because they wander while they look at one place. A
+driver needs most, because there is only time for a glance.
 
-**Where it doesn't.** Instagram's like button works small because of the spacing
-buffer around it, not because 20px is fine. The exception proves the spacing
-rule rather than the size one.
-
-Implementation, collision rules and the spacing exception in detail:
+**In code.** 24px of sign and 10px of room on every side make 44px. Growing the area
+without growing the sign, in CSS, React Native, SwiftUI and Compose:
 `a11y-implementation.md → hit-area-extension`.
+
+**When there is no room.** Two signs of 24px reach 44px each only when they stand 20px
+apart, target minus sign. If they stand closer:
+
+1. **Merge.** The sign and its words are one target, or the whole row is.
+2. **Move.** What is needed rarely goes to the next screen.
+3. **One menu in place of three signs.**
+4. **Then share.** Each area ends in the middle of the gap. Never let one win.
+
+**Where it doesn't.** WCAG leaves out a link inside a sentence, a control the browser
+draws, and a small one that has an equal of full size on the same page. For the 24px it
+also counts the space around. 40px is how high a button looks right on a desk, not a
+size that anybody asks for.
+
+**Sources, read 27 December 2026.** Apple, Human Interface Guidelines:
+[accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility),
+[buttons](https://developer.apple.com/design/human-interface-guidelines/buttons),
+[layout](https://developer.apple.com/design/human-interface-guidelines/layout).
+Android: [touch targets](https://support.google.com/accessibility/android/answer/7101858),
+[XR](https://developer.android.com/design/ui/xr/guides/visual-design),
+[Wear OS](https://developer.android.com/training/wearables/accessibility),
+[cars](https://docs.partner.android.com/drivingux/foundations/design-principles).
+Meta: [hit targets](https://developers.meta.com/horizon/design/styles_inputs_hit_targets/).
+WCAG 2.2: [2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html),
+[2.5.5](https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html).
 
 ---
 
@@ -72,8 +97,8 @@ Changing hue instead produces a state that reads as "different" rather than
 
 **Where it doesn't.** Dark mode inverts the hover direction, define both, do not
 assume. Destructive actions are always two-step: red plus a confirmation, never
-one irreversible click. Icon-only buttons need `aria-label` and a 44×44 target
-even at a 24px glyph. Ghost buttons over images need their border checked against
+one irreversible click. Icon-only buttons need `aria-label` and the full target of
+the device even at a 24px glyph (`touch-target`). Ghost buttons over images need their border checked against
 whatever sits behind it.
 
 **Tiers:** primary is a solid fill, one per section; secondary is outline or

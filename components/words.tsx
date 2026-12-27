@@ -1,6 +1,7 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useCallback, useContext, useRef, useState } from 'react';
 import { Platform, StyleSheet, Text as Plain, TextInput as Box, View, type StyleProp, type TextInputProps, type TextProps, type TextStyle } from 'react-native';
 import Animated from 'react-native-reanimated';
+import { useNeighbour } from './reach';
 import { faceOf, textScale, useTheme, wordOf, type Theme } from './theme';
 import { ALIGN, figures, useWay } from './way';
 import { document, getComputedStyle, type HTMLInputElement } from './web';
@@ -63,9 +64,12 @@ const toEnd = (e: any) => {
   const wide = c.measureText(el.value).width + n * (parseFloat(look.letterSpacing) || 0);
   if (e.nativeEvent.clientX < el.getBoundingClientRect().right - parseFloat(look.paddingRight) - wide) el.setSelectionRange(n, n);
 };
-export function TextInput(given: TextInputProps & Spot) {
+/** `airy`: its box is a good deal larger than its words, so what stands next to it may reach over its empty edge. */
+export function TextInput({ ref, airy, ...given }: TextInputProps & Spot & { airy?: boolean }) {
+  const el = useRef<any>(null), hold = useCallback((x: any) => { el.current = x; if (typeof ref === 'function') return ref(x); if (ref) ref.current = x; }, [ref]);
+  useNeighbour(el, !airy);
   const side = useSide(given.style, given.value), p = { ...given, ...side, ...(web && side ? ({ onClick: toEnd } as object) : {}) }, d = useDress(p);
-  return d ? <Box {...p} {...d.props} /> : <Box {...p} />;
+  return d ? <Box ref={hold} {...p} {...d.props} /> : <Box ref={hold} {...p} />;
 }
 
 // No word breaks in two. A part whose words may run out of room asks here how wide the longest one is.

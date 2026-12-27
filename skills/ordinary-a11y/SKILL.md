@@ -18,7 +18,7 @@ Read `references/accessibility.md` and `references/a11y-implementation.md`.
 |---|---|---|
 | 1. Contrast | `python3 "${CLAUDE_SKILL_DIR}/../ordinary-contrast/scripts/contrast.py" "#fg" "#bg"` on the rendered value, at the worst point of a gradient, in both themes. 4.5:1 text, 3:1 large text and components | `wcag-contrast` |
 | 2. Never colour alone | View in greyscale. Each state still tells itself apart | `red-green-color-blindness` |
-| 3. Hit areas | Measure including padding. 24×24px is the floor, 44×44 touch and 40×40 pointer the target | `touch-target` |
+| 3. Hit areas | Measure the area, not the sign. 24×24px is the floor. For a finger 44×44, on Android 48×48dp, other devices in the rule. No two areas overlap | `touch-target` |
 | 4. Text alternatives | Each informative image, icon button and chart has a name that says what it does | `alt-by-purpose` |
 | 5. Focus | Tab through all of it. Focus is always visible, in order, and never hidden behind something | `focus-visible` |
 | 6. Motion | Turn on reduced motion. Nothing flashes over three times a second, and each change leaves a static cue | `reduced-motion` |
@@ -26,7 +26,7 @@ Read `references/accessibility.md` and `references/a11y-implementation.md`.
 
 **Report** one line per gate: `PASS`, `FAIL` with the measured value and the fix, or
 `UNVERIFIED` with what you would need. A gate you could not test is never a pass.
-Under 44px but over 24px is a house target, not a WCAG AA failure.
+Under 44px but over 24px misses the size of the platform, not WCAG AA.
 
 **Done when** all seven have a line. Close with one sentence: all seven pass, or
 they do not. No score.
