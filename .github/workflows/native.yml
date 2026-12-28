@@ -49,7 +49,7 @@ jobs:
         run: |
           xcodegen
           set +e
-          xcodebuild test -project NativeTests.xcodeproj -scheme NativeTests -destination "id=$UDID" -derivedDataPath tests -resultBundlePath result.xcresult | tee test.log | grep -E "AUDIT|error:|passed|failed|Executed"
+          xcodebuild test -project NativeTests.xcodeproj -scheme NativeTests -destination "id=$UDID" -derivedDataPath tests -resultBundlePath result.xcresult | tee test.log | grep -E "AUDIT|CARET|error:|passed|failed|Executed"
           CODE=${PIPESTATUS[0]}
           xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true
           xcodebuild test -project NativeTests.xcodeproj -scheme NativeTests -destination "id=$UDID" -derivedDataPath tests -resultBundlePath calm.xcresult -only-testing:NativeTests/NativeTests/testLessMotion | tee calm.log | grep -E "error:|passed|failed|skipped|Executed"

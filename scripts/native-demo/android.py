@@ -154,7 +154,7 @@ def steps(p):
         'skeleton': lambda: (p.tap('#open'), p.see('The Long Room')),
         'slider': lambda: p.drag('#part', 0.3, 0.8),
         'spinner': None,
-        'stepper': lambda: p.tap('#part', 0.93),
+        'stepper': lambda: (p.tap('#part-plus'), p.see('9 chairs')),
         'switch': lambda: (p.tap('#part'), p.on('#part')),
         'tabbar': lambda: p.tap('Inbox'),
         'textarea': lambda: (p.tap('We arrive around nine.'), p.type(' See you then')),

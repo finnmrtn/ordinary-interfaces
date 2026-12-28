@@ -2,7 +2,7 @@
 // `-page switch` there, the address `ordinary://switch` here.
 // The components are not in here. `node ../../cli/index.mjs add ...` puts them next to this file, the way anybody gets them.
 import React, { useEffect, useRef, useState } from 'react';
-import { Linking, Platform, ScrollView, Settings, StyleSheet, View } from 'react-native';
+import { Linking, Platform, ScrollView, Settings, StyleSheet, TextInput, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Accordion } from './ordinary/Accordion';
 import { Avatar } from './ordinary/Avatar';
@@ -106,7 +106,9 @@ const PAGES: Record<string, () => React.ReactNode> = {
   switch: () => <Hold of={false}>{(v, set) => <Switch testID="part" row label="Quiet after ten" value={v} onValueChange={set} />}</Hold>,
   tabbar: () => <Hold of="home">{(v, set) => <View style={s.end}><TabBar testID="part" value={v} onChange={set} items={[{ id: 'home', label: 'Today', icon: SIGNS.star }, { id: 'mail', label: 'Inbox', icon: SIGNS.star, count: 3 }, { id: 'me', label: 'You', icon: SIGNS.star }]} /></View>}</Hold>,
   textarea: () => <Hold of="We arrive around nine.">{(v, set) => <TextArea testID="part" label="Message to the host" value={v} onChange={set} />}</Hold>,
-  textfield: () => <Hold of="">{(v, set) => <><TextField testID="part" label="Name" value={v} onChange={set} /><TextField testID="mail" label="Email" kind="email" value={v} onChange={set} check={(x) => (/@.+\../.test(x) ? undefined : 'The ending is missing')} /></>}</Hold>,
+  textfield: () => <><Hold of="">{(v, set) => <TextField testID="part" label="Name" value={v} onChange={set} />}</Hold><Hold of="">{(v, set) => <TextField testID="mail" label="Email" kind="email" value={v} onChange={set} check={(x) => (/@.+\../.test(x) ? undefined : 'The ending is missing')} />}</Hold></>,
+  /** Not one of ours: what an input does by itself, to compare. */
+  plain: () => <Hold of="We arrive around nine.">{(v, set) => <TextInput multiline scrollEnabled={false} value={v} onChangeText={set} style={s.plain} />}</Hold>,
   themepicker: () => <Hold of={'light' as ThemeChoice}>{(v, set) => <ThemePicker testID="part" value={v} onChange={set} />}</Hold>,
   toggle: () => <Hold of={false}>{(v, set) => <View style={s.row}><Toggle testID="part" label="Saved" value={v} onChange={set} /></View>}</Hold>,
   togglegroup: () => <Hold of={['one']}>{(v, set) => <ToggleGroup testID="part" label="Set in" items={rooms} value={v} onChange={set} />}</Hold>,
@@ -129,6 +131,6 @@ export default function App() {
 }
 
 const s = StyleSheet.create({
-  all: { flex: 1, backgroundColor: '#fff' }, page: { flexGrow: 1, gap: 16, paddingHorizontal: 16, paddingTop: 96, paddingBottom: 48, backgroundColor: '#fff' }, pad: { padding: 20, paddingTop: 96, gap: 12 }, row: { flexDirection: 'row', gap: 16 }, middle: { alignItems: 'center', paddingTop: 60 },
+  all: { flex: 1, backgroundColor: '#fff' }, page: { flexGrow: 1, gap: 16, paddingHorizontal: 16, paddingTop: 96, paddingBottom: 48, backgroundColor: '#fff' }, pad: { padding: 20, paddingTop: 96, gap: 12 }, row: { flexDirection: 'row', gap: 16 }, middle: { alignItems: 'center', paddingTop: 60 }, plain: { height: 90, padding: 10, fontSize: 16, lineHeight: 23, backgroundColor: '#f1f0ef' },
   end: { flex: 1, justifyContent: 'flex-end' }, box: { width: 44, height: 44, borderRadius: 12, backgroundColor: '#f1f0ef' }, picture: { height: 180, borderRadius: 16, backgroundColor: '#4dafff' },
 });

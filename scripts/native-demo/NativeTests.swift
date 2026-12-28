@@ -103,9 +103,9 @@ final class NativeTests: XCTestCase {
             }),
             ("segmented", { [self] in
                 any("Month").tap()
-                XCTAssertTrue(any("Month").isSelected, "segmented: tap")
+                XCTAssertTrue(chosen("Month"), "segmented: tap")
                 middle(any("Month")).press(forDuration: 0.05, thenDragTo: middle(any("Day")), withVelocity: .slow, thenHoldForDuration: 0.1)
-                XCTAssertTrue(any("Day").isSelected, "segmented: drag")
+                XCTAssertTrue(chosen("Day"), "segmented: drag")
             }),
             ("select", { [self] in
                 part.tap()
@@ -123,9 +123,10 @@ final class NativeTests: XCTestCase {
             }),
             ("spinner", {}),
             ("stepper", { [self] in
-                let more = part.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5)).withOffset(CGVector(dx: -24, dy: 0)), was = part.value as? String
-                more.tap()
-                XCTAssertNotEqual(was, part.value as? String, "stepper: tap")
+                let was = part.label
+                named("part-plus").tap()
+                sleep(1)
+                XCTAssertNotEqual(was, part.label, "stepper: tap")
             }),
             ("switch", { [self] in turns(part) }),
             ("tabbar", { [self] in button("Inbox", start: true).tap() }),
@@ -170,6 +171,22 @@ final class NativeTests: XCTestCase {
     }
 
     /// The largest words but the ones for people who hardly see: every part once, only to look at.
+    /// Where the caret lands when a finger comes down below the words. Written down for ours and for a bare input beside it.
+    func testCaret() {
+        for page in ["textarea", "plain"] {
+            for y in [0.25, 0.5, 0.8] {
+                open(page)
+                let box = app.textViews.firstMatch
+                guard box.waitForExistence(timeout: 12) else { XCTFail("\(page): no input"); return }
+                sleep(1)
+                box.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: y)).tap()
+                sleep(1)
+                box.typeText("X")
+                print("CARET \(page) at \(y): \(box.value as? String ?? "")")
+            }
+        }
+    }
+
     func testLargeText() {
         for (name, _) in pages {
             open(name, ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"])
@@ -183,6 +200,8 @@ final class NativeTests: XCTestCase {
     private func button(_ label: String, start: Bool = false) -> XCUIElement { start ? app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", label)).firstMatch : app.buttons[label].firstMatch }
     private func middle(_ x: XCUIElement) -> XCUICoordinate { x.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)) }
     private func says(_ text: String) -> Bool { app.staticTexts.matching(NSPredicate(format: "identifier == 'said' AND label == %@", text)).firstMatch.waitForExistence(timeout: 5) }
+    /// React Native says "checked" in words: an iPhone has no trait for a radio button.
+    private func chosen(_ label: String) -> Bool { let x = any(label); return x.isSelected || ((x.value as? String) ?? "").split(separator: " ").contains { $0.hasPrefix("checked") } }
     private func turns(_ x: XCUIElement) {
         let was = x.value as? String, chosen = x.isSelected
         x.tap()
