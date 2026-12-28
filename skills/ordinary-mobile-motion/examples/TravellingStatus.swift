@@ -19,7 +19,7 @@ struct TravellingStatusDemo: View {
                     .font(.system(size: 28, weight: .bold))
                     .contentTransition(.opacity)
                 Text(phase == .done ? "Find it under Activity." : "To the shared album, Lisbon.")
-                    .font(.system(size: 17))
+                    .font(.body)
                     .foregroundStyle(.black.opacity(0.6))
                     .contentTransition(.opacity)
             }
@@ -31,7 +31,7 @@ struct TravellingStatusDemo: View {
                 case .idle:
                     Button(action: start) {
                         Text("Send")
-                            .font(.system(size: 18, weight: .semibold))
+                            .font(.body.weight(.semibold))
                             .foregroundStyle(.white)
                             .frame(maxWidth: .infinity)
                             .frame(height: 52)
@@ -83,7 +83,7 @@ struct TravellingStatusDemo: View {
                             .accessibilityLabel("One new item")
                     }
                 }
-            Text(label).font(.system(size: 11, weight: .medium))
+            Text(label).font(.caption2.weight(.medium))
         }
         .frame(maxWidth: .infinity)
         .frame(height: 49)

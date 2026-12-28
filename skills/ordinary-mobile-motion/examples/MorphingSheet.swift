@@ -51,7 +51,7 @@ struct MorphingSheetDemo: View {
                 Spacer(minLength: 0)
                 Button(action: advance) {
                     Text(step == .confirm ? "Done" : "Continue")
-                        .font(.system(size: 18, weight: .semibold))
+                        .font(.body.weight(.semibold))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
                         .frame(height: 50)
@@ -68,7 +68,7 @@ struct MorphingSheetDemo: View {
 
     private var content: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(step.title).font(.system(size: 20, weight: .semibold))
+            Text(step.title).font(.title3.weight(.semibold))
             ForEach(0..<rows, id: \.self) { _ in
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .fill(Color(white: 0.95))

@@ -22,10 +22,10 @@ struct ChartScrubDemo: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Resting heart rate").font(.system(size: 17)).foregroundStyle(.black.opacity(0.6))
+            Text("Resting heart rate").font(.body).foregroundStyle(.black.opacity(0.6))
             HStack(alignment: .firstTextBaseline) {
                 Text("\(Int(shown.rounded())) bpm")
-                    .font(.system(size: 34, weight: .bold))
+                    .font(.largeTitle.weight(.bold))
                     .monospacedDigit()
                     .contentTransition(.numericText(value: shown))
                     .animation(roll, value: shown)
@@ -50,8 +50,8 @@ struct ChartScrubDemo: View {
             .padding(.top, 4)
 
             Text(index.map { "Day \($0 + 1)" } ?? "Last 48 days")
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(.black.opacity(0.5))
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(.black.opacity(0.6))
                 .padding(.top, 2)
 
             chart.frame(height: 220).padding(.top, 28)

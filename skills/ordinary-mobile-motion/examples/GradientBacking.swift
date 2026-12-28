@@ -114,7 +114,7 @@ struct GradientBackingDemo: View {
             VStack(spacing: 0) {
                 Spacer()
                 Text(hints[hint])
-                    .font(.system(size: 15, weight: .medium))
+                    .font(.subheadline.weight(.medium))
                     .padding(.horizontal, 14)
                     .frame(height: 36)
                     .background(.white.opacity(0.9), in: Capsule())
@@ -139,9 +139,9 @@ struct GradientBackingDemo: View {
                 Spacer()
 
                 VStack(spacing: 10) {
-                    Text("Meet your guide").font(.system(size: 28, weight: .bold))
+                    Text("Meet your guide").font(.title.weight(.bold))
                     Text("A short line that says what it does for you.")
-                        .font(.system(size: 17))
+                        .font(.body)
                         .foregroundStyle(.black.opacity(0.6))
                         .multilineTextAlignment(.center)
                 }
@@ -151,7 +151,7 @@ struct GradientBackingDemo: View {
                     Haptic.step()
                 } label: {
                     Text("Continue")
-                        .font(.system(size: 18, weight: .semibold))
+                        .font(.body.weight(.semibold))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
                         .frame(height: 52)

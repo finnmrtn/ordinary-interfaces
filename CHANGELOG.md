@@ -25,6 +25,8 @@ set:
 - The README shows a hook, so that Claude Code sees its own mistakes after each edit, and a check for pull requests
   in GitHub Actions.
 - `/ordinary-review` and `/ordinary-polish` run the checker first, when Node is there.
+- The checker found its first flaws in our own motion examples: fixed text sizes that did not grow with the reader and
+  one grey that was too light. Both are repaired.
 
 ## [3.14.0] / 2026-12-27
 

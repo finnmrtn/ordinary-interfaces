@@ -37,7 +37,7 @@ struct SharedElementDemo: View {
                 Button { open(asset) } label: {
                     HStack(spacing: 12) {
                         badge(asset)
-                        Text(asset.name).font(.system(size: 17, weight: .medium))
+                        Text(asset.name).font(.body.weight(.medium))
                         Spacer()
                     }
                     .padding(.horizontal, 20)

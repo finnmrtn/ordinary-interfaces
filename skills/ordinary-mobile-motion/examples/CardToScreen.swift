@@ -111,7 +111,7 @@ struct CardToScreenDemo: View {
                     .frame(width: max(width, 1), height: expanded ? max(width, 1) : max(slot.height, 1))
                     .clipped()
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("FIELD NOTES").font(.system(size: 12, weight: .semibold)).opacity(0.7)
+                    Text("FIELD NOTES").font(.caption.weight(.semibold)).opacity(0.7)
                     Text("A slower morning").font(.system(size: 26, weight: .bold))
                 }
                 .foregroundStyle(.white)
@@ -120,9 +120,9 @@ struct CardToScreenDemo: View {
             // Content the card never showed arrives as a passenger.
             VStack(alignment: .leading, spacing: 16) {
                 Text("Start with one thing you can finish before the kettle boils.")
-                    .font(.system(size: 19, weight: .semibold))
+                    .font(.title3.weight(.semibold))
                 Text("The rest of the day tends to follow the first ten minutes. Keep them small, keep them yours, and leave the phone where it is until the cup is empty.")
-                    .font(.system(size: 17))
+                    .font(.body)
                     .foregroundStyle(.black.opacity(0.6))
             }
             .foregroundStyle(.black)
@@ -134,7 +134,7 @@ struct CardToScreenDemo: View {
     private func feed(top: CGFloat) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                Text("Today").font(.system(size: 34, weight: .bold))
+                Text("Today").font(.largeTitle.weight(.bold))
                 Button(action: open) {
                     Color.clear
                         .frame(height: 300)
@@ -151,7 +151,7 @@ struct CardToScreenDemo: View {
                         .frame(height: 120)
                         .overlay(alignment: .leading) {
                             Text(["Evening list", "Weekend walk", "Small repairs"][index])
-                                .font(.system(size: 17, weight: .semibold))
+                                .font(.body.weight(.semibold))
                                 .padding(20)
                         }
                 }

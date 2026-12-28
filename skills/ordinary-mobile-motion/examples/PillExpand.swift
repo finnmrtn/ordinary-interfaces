@@ -39,7 +39,7 @@ struct PillExpandDemo: View {
                 }
 
                 Text(selected.map { items[$0].name } ?? "How is your energy?")
-                    .font(.system(size: 18, weight: .medium))
+                    .font(.body.weight(.medium))
                     .foregroundStyle(.white.opacity(0.85))
                     .id(selected)
                     .transition(.opacity)

@@ -14,7 +14,7 @@ struct TextAndNumbersDemo: View {
     var body: some View {
         VStack(spacing: 0) {
             Text("Dinner budget")
-                .font(.system(size: 17))
+                .font(.body)
                 .foregroundStyle(.black.opacity(0.6))
                 .padding(.top, 24)
 
@@ -34,7 +34,7 @@ struct TextAndNumbersDemo: View {
             ZStack {
                 if over {
                     Text("The most you can set is \(limit.formatted(.currency(code: "EUR").precision(.fractionLength(0))))")
-                        .font(.system(size: 15, weight: .medium))
+                        .font(.subheadline.weight(.medium))
                         .foregroundStyle(Color(red: 0.75, green: 0.15, blue: 0.12))
                         .transition(.opacity.combined(with: .offset(y: reduceMotion ? 0 : 8)))
                 }
@@ -42,11 +42,11 @@ struct TextAndNumbersDemo: View {
             .frame(height: 22)
 
             HStack(spacing: 16) {
-                Text("Split between").font(.system(size: 17))
+                Text("Split between").font(.body)
                 Spacer()
                 stepButton("minus", label: "Fewer people") { change(-1) }.disabled(people <= 1)
                 Text("\(people)")
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.body.weight(.semibold))
                     .monospacedDigit()
                     .contentTransition(.numericText(value: Double(people)))
                     .frame(minWidth: 24)
@@ -73,7 +73,7 @@ struct TextAndNumbersDemo: View {
                         .monospacedDigit()
                         .contentTransition(.numericText(value: Double(people)))
                 }
-                .font(.system(size: 18, weight: .semibold))
+                .font(.body.weight(.semibold))
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
                 .frame(height: 52)

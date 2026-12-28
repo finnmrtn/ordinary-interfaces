@@ -29,7 +29,7 @@ struct CollectionsDemo: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 HStack {
-                    Text("Notebooks").font(.system(size: 28, weight: .bold))
+                    Text("Notebooks").font(.title.weight(.bold))
                     Spacer()
                     Button {
                         Haptic.step()
@@ -37,7 +37,7 @@ struct CollectionsDemo: View {
                     } label: {
                         // The label keeps its words; only the icon state changes.
                         Label("Group", systemImage: grouped ? "checkmark" : "square.grid.2x2")
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.subheadline.weight(.semibold))
                             .contentTransition(.symbolEffect(.replace))
                             .padding(.horizontal, 14)
                             .frame(height: 44)
@@ -50,7 +50,7 @@ struct CollectionsDemo: View {
                 if grouped {
                     ForEach(["Home", "Studio"], id: \.self) { name in
                         Text(name)
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.black.opacity(0.6))
                             .transition(.opacity.combined(with: .offset(y: reduceMotion ? 0 : -6)))
                         grid(cards.filter { $0.group == name })
@@ -73,7 +73,7 @@ struct CollectionsDemo: View {
                     .frame(height: 96)
                     .overlay(alignment: .bottomLeading) {
                         Text(card.title)
-                            .font(.system(size: 17, weight: .semibold))
+                            .font(.body.weight(.semibold))
                             .foregroundStyle(.white)
                             .padding(14)
                     }
