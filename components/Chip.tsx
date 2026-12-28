@@ -41,7 +41,8 @@ export function Chip({ label, selected = false, onPress, onRemove, icon, mark = 
   // With nothing behind them, the chosen one gets the only ground and the others are quiet.
   const plain = t.look === 'plain';
   const rest = disabled || (plain && onPress) ? t.quiet : t.text, ink = disabled ? t.quiet : plain ? t.text : t.onAccent;
-  const face = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(on.value, [0, 1], [resting(t), plain ? t.muted : disabled ? `${t.text}26` : t.accent]) }));
+  const bare = resting(t);
+  const face = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(on.value, [0, 1], [bare, plain ? t.muted : disabled ? `${t.text}26` : t.accent]) }));
   const word = useAnimatedStyle(() => ({ color: interpolateColor(on.value, [0, 1], [rest, ink]) }));
   const more = useAnimatedStyle(() => ({ color: interpolateColor(on.value, [0, 1], [t.quiet, ink]) }));
   const lit = useAnimatedStyle(() => ({ opacity: on.value }));

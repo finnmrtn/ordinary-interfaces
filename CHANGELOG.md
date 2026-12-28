@@ -25,6 +25,9 @@ set:
   changed. Without that, an old part could ask a new file for something that had moved.
 - Movements start where they belong: a drawer, a popover or a tooltip may stand open from the start without taking the
   focus, and closing a dialog in the middle of its way no longer loses it.
+- **Fixed: `Chip` ended the app on a phone**, and so did `Drawer` for people who asked for less motion. Both called something inside
+  an animation that only exists outside of it. A browser forgives that, so it never showed there. Every free component is now
+  opened and used on an iPhone in the simulator with each change.
 - The greys are a little warmer and the quiet ground is lighter (`quiet`, `muted`), and `heart` is a red for a like that does not read as a
   warning. `pop.grape` is gone: name your own colour if you used it.
 

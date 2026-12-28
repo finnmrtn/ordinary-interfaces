@@ -38,7 +38,7 @@ type Props = Fit & {
 type Place = { x: SharedValue<number>; wide: number; dir: number; open: boolean; over: boolean; /** In a window of its own, so not over the sign on the page. */ own: boolean; inside: boolean; still: boolean; label: string; onChange: (open: boolean) => void };
 const Way = createContext<Place | null>(null);
 /** Without movement things still fade, so nobody has to look for what changed. */
-const soft = (duration: number) => ({ duration, reduceMotion: ReduceMotion.Never });
+const soft = (duration: number) => { 'worklet'; return { duration, reduceMotion: ReduceMotion.Never }; };
 
 /** A menu at the side. It stays under the finger the whole way, and a throw counts. */
 export function Drawer({ open, onChange, menu, children, label, side = 'left', width = 290, kind = 'over', edge = 28, over, testID, accessibilityHint }: Props) {

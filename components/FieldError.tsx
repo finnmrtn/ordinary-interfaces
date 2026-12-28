@@ -10,7 +10,7 @@ import { lettersOf, runs } from './way';
 import { Text } from './words';
 
 /** A change of light only. It stays when motion is turned off, everything that travels does not. */
-export const fade = (duration: number) => ({ duration, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never });
+export const fade = (duration: number) => { 'worklet'; return { duration, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.Never }; };
 
 /** Your red as words. One that is too dark at night, or too light by day, takes on some of the text until it can be read. `on` is what they stand on, if that is not the page. */
 export const redOf = (t: Theme, on = t.surface) => toned({ ...t, surface: on }, 'danger', 'plain').ink;

@@ -19,16 +19,32 @@ jobs:
           node ../../cli/index.mjs init --path ordinary --no-install
           node ../../cli/index.mjs add $(node -p "require('../../components/registry.json').items.filter((x) => !x.shared && require('fs').existsSync('../../components/' + x.file)).map((x) => x.id).join(' ')") --no-install
           npx tsc --noEmit -p .
-      - name: Build the app
-        env: { CI: "1", RCT_NO_LAUNCH_PACKAGER: "1" }
+      # The app itself only changes with the packages. What we write is in the bundle, and that is made anew each time.
+      - uses: actions/cache/restore@v4
+        id: app
+        with: { path: scripts/native-demo/built, key: "native-app-${{ hashFiles('scripts/native-demo/package.json', 'scripts/native-demo/app.json') }}" }
+      - name: Start an iPhone
         run: |
           xcodebuild -version
-          npx expo prebuild --platform ios
           UDID=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone 17") or startswith("iPhone 16"))][0].udid')
           echo "UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID"
+      - name: Build the app
+        if: steps.app.outputs.cache-hit != 'true'
+        env: { CI: "1", RCT_NO_LAUNCH_PACKAGER: "1" }
+        run: |
+          npx expo prebuild --platform ios
           xcodebuild -workspace ios/Demo.xcworkspace -scheme Demo -configuration Release -destination "id=$UDID" -derivedDataPath out -quiet CODE_SIGNING_ALLOWED=NO
-          xcrun simctl install "$UDID" out/Build/Products/Release-iphonesimulator/Demo.app
+          mkdir -p built && cp -R out/Build/Products/Release-iphonesimulator/Demo.app built/
+      - uses: actions/cache/save@v4
+        if: steps.app.outputs.cache-hit != 'true'
+        with: { path: scripts/native-demo/built, key: "native-app-${{ hashFiles('scripts/native-demo/package.json', 'scripts/native-demo/app.json') }}" }
+      - name: Put our bundle into it
+        env: { CI: "1" }
+        run: |
+          npx expo export --platform ios --output-dir bundle
+          cp bundle/_expo/static/js/ios/*.hbc built/Demo.app/main.jsbundle
+          xcrun simctl install "$UDID" built/Demo.app
       - name: Use every component in the simulator
         run: |
           xcodegen

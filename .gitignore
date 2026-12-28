@@ -10,3 +10,5 @@ scripts/native-demo/*.xcodeproj/
 scripts/native-demo/node_modules/
 scripts/native-demo/ios/
 scripts/native-demo/.expo/
+scripts/native-demo/built/
+scripts/native-demo/bundle/

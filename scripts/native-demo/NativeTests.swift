@@ -146,7 +146,7 @@ final class NativeTests: XCTestCase {
             use()
             sleep(1)
             XCTAssertEqual(app.state, .runningForeground, "\(name): the app is gone")
-            shot("\(name)-used")
+            if app.state == .runningForeground { shot("\(name)-used") }
         }
     }
 
@@ -178,7 +178,7 @@ final class NativeTests: XCTestCase {
         let there = part.waitForExistence(timeout: 12) || named("open").exists
         XCTAssertTrue(there, "\(name): nothing on the page")
         sleep(1)
-        if !there { shot("\(name)-empty") }
+        if !there, app.state == .runningForeground { shot("\(name)-empty") }
         return there
     }
     private func shot(_ name: String) {
