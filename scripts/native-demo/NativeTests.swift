@@ -132,7 +132,7 @@ final class NativeTests: XCTestCase {
             ("tabbar", { [self] in button("Inbox", start: true).tap() }),
             ("textarea", { [self] in
                 let box = app.textViews.firstMatch
-                box.tap()
+                middle(box).tap() // A finger. `box.tap()` asks for the element's own point, and that sets the caret before the first word.
                 sleep(1)
                 box.typeText(" See you then")
                 XCTAssertEqual(box.value as? String, "We arrive around nine. See you then", "textarea: goes on where the words end")
