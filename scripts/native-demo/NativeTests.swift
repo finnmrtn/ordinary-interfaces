@@ -130,7 +130,13 @@ final class NativeTests: XCTestCase {
             }),
             ("switch", { [self] in turns(part) }),
             ("tabbar", { [self] in button("Inbox", start: true).tap() }),
-            ("textarea", { [self] in app.textViews.firstMatch.tap(); app.textViews.firstMatch.typeText(" See you then") }),
+            ("textarea", { [self] in
+                let box = app.textViews.firstMatch
+                box.tap()
+                sleep(1)
+                box.typeText(" See you then")
+                XCTAssertEqual(box.value as? String, "We arrive around nine. See you then", "textarea: goes on where the words end")
+            }),
             ("textfield", { [self] in
                 let name = app.textFields.element(boundBy: 0), mail = app.textFields.element(boundBy: 1)
                 name.tap(); name.typeText("Ada")
@@ -171,22 +177,6 @@ final class NativeTests: XCTestCase {
     }
 
     /// The largest words but the ones for people who hardly see: every part once, only to look at.
-    /// Where the caret lands when a finger comes down below the words. Written down for ours and for a bare input beside it.
-    func testCaret() {
-        for page in ["textarea", "plain"] {
-            for y in [0.25, 0.5, 0.8] {
-                open(page)
-                let box = app.textViews.firstMatch
-                guard box.waitForExistence(timeout: 12) else { XCTFail("\(page): no input"); return }
-                sleep(1)
-                box.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: y)).tap()
-                sleep(1)
-                box.typeText("X")
-                print("CARET \(page) at \(y): \(box.value as? String ?? "")")
-            }
-        }
-    }
-
     func testLargeText() {
         for (name, _) in pages {
             open(name, ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"])
