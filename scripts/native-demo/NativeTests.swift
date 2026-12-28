@@ -85,7 +85,7 @@ final class NativeTests: XCTestCase {
             }),
             ("numberfield", { [self] in app.textFields.firstMatch.tap() }),
             ("password", { [self] in
-                button("Show").tap()
+                button("Show password").tap()
                 XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 3), "password: shows")
             }),
             ("popover", { [self] in part.tap(); XCTAssertTrue(app.staticTexts["Two of them"].waitForExistence(timeout: 4), "popover: opens") }),
@@ -194,7 +194,7 @@ final class NativeTests: XCTestCase {
         app.launch()
     }
     private func here(_ name: String) -> Bool {
-        let there = part.waitForExistence(timeout: 12) || named("open").exists
+        let there = part.waitForExistence(timeout: name.hasPrefix("tooltip") ? 2 : 12) || named("open").exists || named("tipped").waitForExistence(timeout: 2)
         XCTAssertTrue(there, "\(name): nothing on the page")
         sleep(1)
         if !there, app.state == .runningForeground { shot("\(name)-empty") }

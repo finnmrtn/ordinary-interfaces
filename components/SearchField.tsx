@@ -113,6 +113,8 @@ export function SearchField({ value, onChange, find, onPick, recent = [], wait =
         <View style={{ flex: 1 }}>
           <TextField
             {...p}
+            // With its name hidden and no hint there would be nothing but a glass.
+            placeholder={p.placeholder ?? (place === 'hidden' ? p.label : undefined)}
             ref={input}
             place={place}
             lines={0}
