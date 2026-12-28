@@ -9,6 +9,8 @@ import { Text } from './words';
 
 type Props = Fit & { /** A few words. The thing itself still needs its own label. */ text: string; /** Keys that do the same. */ keys?: string; side?: 'top' | 'bottom'; /** Milliseconds before the first one. */ wait?: number; /** Stands there without a pointer, for as long as you say. It lies where the thing itself lies, not over the whole page. */ open?: boolean; children: React.ReactNode };
 const web = Platform.OS === 'web';
+/** As wide as it may get. */
+const MOST = 260;
 // Once one was open, the next ones answer at once. Shared by all of them.
 let left = 0;
 let hide: (() => void) | null = null;
@@ -87,6 +89,20 @@ export function Tooltip({ text, keys, side = 'top', wait = 500, open = false, ch
   const y = at ? (up ? at.y - size.h - 8 : at.y + at.h + 8) : 0;
   const look = useAnimatedStyle(() => ({ opacity: p.value, transform: [{ translateY: (1 - p.value) * (up ? 4 : -4) }, { scale: 0.97 + p.value * 0.03 }] }));
   const dark = light(t.surface) < 0.2, ground = dark ? '#f4f4f3' : '#232322', ink = dark ? '#1b1b1d' : '#ffffff';
+  const spot = at && { start: way > 0 ? x - at.x : at.x + at.w - x - size.w, top: y - at.y };
+  const name = at && (
+    <Animated.View
+      ref={tip}
+      testID={testID}
+      accessibilityHint={accessibilityHint}
+      role="tooltip"
+      onLayout={(e) => { const { width: w, height: h } = e.nativeEvent.layout; setSize((o) => (o.w === w && o.h === h ? o : { w, h })); }}
+      style={[s.tip, { backgroundColor: ground, borderRadius: Math.min(11, t.radius) }, !web ? s.hugs : open ? [spot, { width: 'max-content' as never, maxWidth: MOST }] : ({ position: 'fixed', inset: 'auto', left: x, top: y, width: 'max-content', maxWidth: MOST } as object), !size.w && { opacity: 0 }, look]}
+    >
+      <Text maxFontSizeMultiplier={1.4} style={{ flexShrink: 1, fontSize: 14, lineHeight: 19, fontWeight: '500', color: ink, fontFamily: t.font }}>{text}</Text>
+      {!!keys && <Text maxFontSizeMultiplier={1.4} style={{ fontSize: 14, lineHeight: 19, color: ink, opacity: 0.7, fontFamily: t.font }}>{keys}</Text>}
+    </Animated.View>
+  );
   return (
     <View style={{ flexDirection: 'row', alignItems: 'flex-start', maxWidth: '100%' }}><View
       ref={box}
@@ -102,21 +118,14 @@ export function Tooltip({ text, keys, side = 'top', wait = 500, open = false, ch
       {...(web ? ({ onFocus: () => byKey && show(0), onBlur: () => { if (!open) close.current(); } } as object) : {})}
     >
       {children}
-      {at && (
-        <Animated.View
-          ref={tip}
-          testID={testID}
-          accessibilityHint={accessibilityHint}
-          role="tooltip"
-          onLayout={(e) => { const { width: w, height: h } = e.nativeEvent.layout; setSize((o) => (o.w === w && o.h === h ? o : { w, h })); }}
-          style={[s.tip, { backgroundColor: ground, borderRadius: Math.min(11, t.radius) }, web && !open ? ({ position: 'fixed', inset: 'auto', left: x, top: y, width: 'max-content', maxWidth: 260 } as object) : { start: way > 0 ? x - at.x : at.x + at.w - x - (size.w || 260), top: y - at.y, width: web ? 'max-content' as never : size.w || 260, maxWidth: 260 }, !size.w && { opacity: 0 }, look]}
-        >
-          <Text maxFontSizeMultiplier={1.4} style={{ flexShrink: 1, fontSize: 14, lineHeight: 19, fontWeight: '500', color: ink, fontFamily: t.font }}>{text}</Text>
-          {!!keys && <Text maxFontSizeMultiplier={1.4} style={{ fontSize: 14, lineHeight: 19, color: ink, opacity: 0.7, fontFamily: t.font }}>{keys}</Text>}
-        </Animated.View>
-      )}
+      {/* A phone knows no width that hugs its words, so there it stands in a lane as wide as it may get. */}
+      {web ? name : name && <View style={[s.lane, spot]}>{name}</View>}
     </View></View>
   );
 }
 
-const styles = roomy((r) => ({ tip: { position: 'absolute', zIndex: 10, paddingHorizontal: r(11), paddingVertical: r(6), flexDirection: 'row', gap: r(8), pointerEvents: 'none', overflow: 'visible' } }));
+const styles = roomy((r) => ({
+  tip: { position: 'absolute', zIndex: 10, paddingHorizontal: r(11), paddingVertical: r(6), flexDirection: 'row', gap: r(8), pointerEvents: 'none', overflow: 'visible' },
+  lane: { position: 'absolute', zIndex: 10, width: MOST, flexDirection: 'row', alignItems: 'flex-start', pointerEvents: 'none' },
+  hugs: { position: 'relative', flexShrink: 1, maxWidth: '100%' },
+}));

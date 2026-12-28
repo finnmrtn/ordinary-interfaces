@@ -15,10 +15,12 @@ type Spot = { ref?: React.Ref<any> };
 type Said = Held & { style?: unknown; maxFontSizeMultiplier?: number | null; allowFontScaling?: boolean };
 /** How heavy the words around these are, for a piece in the middle of them that does not say it. */
 const Around = createContext<TextStyle['fontWeight']>(undefined);
+/** Whether these words stand inside others. Then they take over their size. */
+const Inside = createContext(false);
 
 /** What the theme adds, or nothing. A part that holds its words to 1 has cells of its own and grows them itself, by `grown`. */
 function useDress({ style, maxFontSizeMultiplier: own, allowFontScaling, held: fixed }: Said) {
-  const t = useTheme(), around = useContext(Around), scale = textScale();
+  const t = useTheme(), around = useContext(Around), inside = useContext(Inside), scale = textScale();
   // A browser never lets words grow. Only a test that plays a phone with large text does. And Android keeps the words to their limit but not the lines they stand on, so there both are worked out here.
   const played = scale !== 1 && (textScale.played || android);
   if (!t.fonts && t.grow === undefined && !played) return null;
@@ -27,8 +29,9 @@ function useDress({ style, maxFontSizeMultiplier: own, allowFontScaling, held: f
   // A family of yours that the theme does not know stays.
   if (t.fonts && (!flat.fontFamily || flat.fontFamily === t.font) && ('fontFamily' in flat || flat.fontWeight !== undefined || around === undefined)) Object.assign(add, faceOf(t, weight));
   if (played && own !== 1 && allowFontScaling !== false) {
-    const own1 = android ? textScale(flat.fontSize) : scale, k = limit ? Math.min(own1, limit) : own1;
-    if (flat.fontSize) add.fontSize = flat.fontSize * k;
+    // Without a size of their own they are 14, or as large as what they stand in.
+    const size = flat.fontSize ?? (inside ? undefined : 14), own1 = android ? textScale(size) : scale, k = limit ? Math.min(own1, limit) : own1;
+    if (size) add.fontSize = size * k;
     if (flat.lineHeight) add.lineHeight = flat.lineHeight * k;
   }
   return { weight: t.fonts ? weight ?? '400' : undefined, props: { style: [style, add] as any, maxFontSizeMultiplier: limit ?? undefined, ...(played && android ? { allowFontScaling: false } : null) } };
@@ -49,11 +52,15 @@ export function Text({ held, ...given }: TextProps & Spot & Held) {
   const p = { ...given, ...useSide(given.style, given.children) }, d = useDress({ ...p, held });
   if (!d) return <Plain {...p} />;
   const words = <Plain {...p} {...d.props} />;
-  return d.weight === undefined || alone(p.children) ? words : <Around.Provider value={d.weight}>{words}</Around.Provider>;
+  if (alone(p.children)) return words;
+  const all = <Inside.Provider value>{words}</Inside.Provider>;
+  return d.weight === undefined ? all : <Around.Provider value={d.weight}>{all}</Around.Provider>;
 }
 export function AnimatedText({ held, ...given }: React.ComponentProps<typeof Animated.Text> & Spot & Held) {
   const p = { ...given, ...useSide(given.style, given.children as React.ReactNode) }, d = useDress({ ...(p as Said), held });
-  return d ? <Animated.Text {...p} {...d.props} /> : <Animated.Text {...p} />;
+  if (!d) return <Animated.Text {...p} />;
+  const words = <Animated.Text {...p} {...d.props} />;
+  return alone(p.children as React.ReactNode) ? words : <Inside.Provider value>{words}</Inside.Provider>;
 }
 /** From right to left the free room of a field lies before a number or a foreign word, and a browser puts the cursor there. A press on it means the end, as it does from left to right. */
 const toEnd = (e: any) => {

@@ -34,6 +34,7 @@ set:
   lets large words grow less than small ones. The parts now work out both, so a box stands beside its word and a
   number in the middle of its dot.
 - `NumberField` takes its `decimals` from `step`: with a step of 0.5 it no longer rounds 82.5 to 83.
+- `Tooltip` is as wide as its words on a phone, not always 260. `SearchField` shows its name while it has no other hint.
 - The greys are a little warmer and the quiet ground is lighter (`quiet`, `muted`), and `heart` is a red for a like that does not read as a
   warning. `pop.grape` is gone: name your own colour if you used it.
 
