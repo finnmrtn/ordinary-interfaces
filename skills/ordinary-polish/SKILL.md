@@ -2,7 +2,7 @@
 name: ordinary-polish
 description: 'Goes over a finished screen: removes what is not needed, then fixes alignment, radius, icons, press states and other small details.'
 argument-hint: '[screen or component]'
-allowed-tools: Read Glob Grep Bash(python3 *)
+allowed-tools: Read Glob Grep Bash(python3 *) Bash(npx --yes github:finnmrtn/ordinary-interfaces check *)
 ---
 
 # Polish
@@ -15,7 +15,8 @@ it, and stop.
 
 1. **Subtract.** Go through every border, icon, caption, shadow, badge and
    animation, and ask what is lost without it. If nothing is, delete it.
-2. **Run the cues in `../ordinary-review/references/ai-tells.md`** over the files.
+2. **Run the cues in `../ordinary-review/references/ai-tells.md`** over the files. With Node, first
+   `npx --yes github:finnmrtn/ordinary-interfaces check <files>`, and take its findings as measured.
 3. **Then fix, in this order:**
 
    | Look for | Rule |

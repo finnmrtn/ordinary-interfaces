@@ -50,6 +50,96 @@ and the path to your download, once on each computer. `show` prints what would c
 without copying, `remove` takes a component out again. Files you changed are never overwritten or
 removed unless you say `--force`. Needs Node 18.
 
+## Check
+
+A skill tells an agent what good is. `check` reads the code afterwards and says, with a number, where it is
+not: React Native, SwiftUI and the web in one command. Nothing to install, nothing to set up, and your code
+stays on your computer. Needs Node 18.
+
+```bash
+npx github:finnmrtn/ordinary-interfaces check
+```
+
+```text
+src/Player.tsx
+  ! touch-target
+     10  32 by 32. A finger needs 44.
+         → hitSlop={6}
+  ! alt-by-purpose
+     13  Only an icon. A screen reader cannot say what a tap does.
+         → accessibilityRole="button" accessibilityLabel="Play"
+  ! wcag-contrast
+     24  The text is 2.8 to 1 on #ffffff. Text needs 4.5.
+         #999999 → #767676
+    interactive-states
+     10  Shows nothing while a finger is on it.
+         → style={({ pressed }) => [your styles, pressed && { opacity: 0.6 }]}
+         Also in line 13
+
+3 to fix, 2 to look at, in 1 file. 0.1 s
+
+For your agent:
+/ordinary-a11y fix src/Player.tsx:10 and src/Player.tsx:13
+```
+
+`!` breaks for somebody and has to be fixed. The rest is worth a look. Where the code does not say it for
+certain, the checker stays silent, so nothing found does not mean nothing wrong. `/ordinary-review` looks at
+the whole screen.
+
+Name files or folders to read only those. In an old project, begin with what you changed: only the lines
+that differ from the last commit, or from the point where you left a branch.
+
+```bash
+npx github:finnmrtn/ordinary-interfaces check --changed
+npx github:finnmrtn/ordinary-interfaces check --changed main
+```
+
+`--rules` lists everything it can check, `--only touch-target,wcag-contrast` runs just those, `--all` prints
+every finding and `--json` is for machines. To silence one, write a comment on its line or the one above, and say why:
+
+```tsx
+{/* ordinary-ignore touch-target: the row itself is the target */}
+```
+
+It ends with 1 when something has to be fixed, with 2 when it could not run, otherwise with 0.
+
+**In Claude Code**, a hook lets the agent see its own mistakes right after each edit. In `.claude/settings.json`:
+
+```json
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "npx --yes github:finnmrtn/ordinary-interfaces check --changed >&2; [ $? -ne 1 ] || exit 2",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+Claude reads what a hook says when it ends with 2, so the last part turns "something has to be fixed" into that.
+
+**In GitHub Actions**, only what a pull request changes:
+
+```yaml
+on: pull_request
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - run: npx --yes github:finnmrtn/ordinary-interfaces check --changed HEAD^
+```
+
 ## Start here
 
 Say what you are working on. `ordinary` picks one skill, tells you why, and runs it.

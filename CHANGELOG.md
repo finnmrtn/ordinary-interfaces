@@ -11,6 +11,21 @@ set:
 
 ## [Unreleased]
 
+## [3.15.0] / 2026-12-28
+
+- **`check` reads the code of an interface and says, with a number, where it breaks a rule.** React Native, SwiftUI
+  and the web in one command: `npx github:finnmrtn/ordinary-interfaces check`. Nothing to install, nothing to set
+  up, and your code stays on your computer.
+- **Every finding speaks the names of our rules**: the line, the id, what it measured, what is needed, the smallest
+  fix, and one line to hand to your agent. What breaks for somebody ends with exit code 1, the rest is worth a look.
+- **Where the code does not say it for certain, it stays silent.** Nothing found does not mean nothing wrong.
+- `--changed` looks only at the lines that differ from the last commit or from a branch, for old projects and for
+  agents. `--only`, `--all`, `--json` and `--rules` do the rest, and `// ordinary-ignore touch-target: why`
+  silences one line.
+- The README shows a hook, so that Claude Code sees its own mistakes after each edit, and a check for pull requests
+  in GitHub Actions.
+- `/ordinary-review` and `/ordinary-polish` run the checker first, when Node is there.
+
 ## [3.14.0] / 2026-12-27
 
 - **What you press has the size of the device.** `touch-target` is one table now, from phone to car, with the sign,

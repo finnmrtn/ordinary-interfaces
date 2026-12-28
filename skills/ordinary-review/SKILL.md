@@ -2,7 +2,7 @@
 name: ordinary-review
 description: 'Full review of a screen, component, diff or screenshot. Findings are ordered by harm, each with a rule id, a measured value and the fix.'
 argument-hint: '[file, component, diff or screenshot]'
-allowed-tools: Read Glob Grep Bash(python3 *)
+allowed-tools: Read Glob Grep Bash(python3 *) Bash(npx --yes github:finnmrtn/ordinary-interfaces check *)
 ---
 
 # Review
@@ -13,15 +13,20 @@ ask.
 **Gate.** Say what you can see: running page, code only, or screenshot only. It
 limits what you may claim. This command does not edit code.
 
-1. **Scan.** `python3 "${CLAUDE_SKILL_DIR}/../ordinary-scan/scripts/project-system.py" .` and read `DESIGN.md`.
+1. **Run the checker** when the target is code and Node is there:
+   `npx --yes github:finnmrtn/ordinary-interfaces check <files or folder>`, with
+   `--changed` in their place for uncommitted changes. Take its findings as measured: `!`
+   breaks for somebody, the others are worth a look. It is silent where the code is not
+   certain, so nothing found is no pass. If it cannot run, say so and go on.
+2. **Scan.** `python3 "${CLAUDE_SKILL_DIR}/../ordinary-scan/scripts/project-system.py" .` and read `DESIGN.md`.
    A finding is first "this breaks the project's own system".
-2. **Check the seven gates** in `../ordinary-a11y/SKILL.md`.
-3. **Run the cues in `references/ai-tells.md`** when the target is a codebase.
-4. **Open the one skill for this surface,** such as `ordinary-dashboard`, and check
+3. **Check the seven gates** in `../ordinary-a11y/SKILL.md`.
+4. **Run the cues in `references/ai-tells.md`** when the target is a codebase.
+5. **Open the one skill for this surface,** such as `ordinary-dashboard`, and check
    against its table of what usually goes wrong.
-5. **Measure.** Contrast through `contrast.py`, spacing through `spacing.py`. A
+6. **Measure.** Contrast through `contrast.py`, spacing through `spacing.py`. A
    value you did not measure is marked inferred.
-6. **Read the exemption** in each rule before flagging. Full-bleed media, dense
+7. **Read the exemption** in each rule before flagging. Full-bleed media, dense
    tables, disabled controls and decoration have real ones.
 
 **Severity**
