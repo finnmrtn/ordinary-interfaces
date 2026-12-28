@@ -12,6 +12,11 @@ type Props = Fit & { label: string; value: number; onChange: (value: number) => 
 
 const HOP = { duration: 240, dampingRatio: 0.9 };
 const KNOB = 20;
+/** Where the two words fill the bar there is nothing to step aside for. Then the edge just passes under them. */
+const full = (wide: number, a: number, b: number) => {
+  'worklet';
+  return wide < 46 + a + b + Math.max(a, b);
+};
 
 /** The whole bar is the handle. The words step over its edge, so it never cuts through one. */
 export function Slider({ label, value, onChange, min = 0, max = 100, step = 1, format: own, marks = false, small = false, disabled = false, look, testID, accessibilityHint }: Props) {
@@ -119,8 +124,7 @@ export function Slider({ label, value, onChange, min = 0, max = 100, step = 1, f
     () => {
       if (slim || !width || !word.value || !num.value) return -1;
       const edge = p.value * width, a = word.value, b = num.value;
-      // Where the two words fill the bar there is nothing to step aside for. Then the edge just passes under them.
-      const free = width >= pad * 2 + 46 + a + b + Math.max(a, b);
+      const free = !full(width - pad * 2, a, b);
       const slack = nameIn.value > 0.5 ? 6 : 0, back = numIn.value > 0.5 ? 6 : 0;
       return (free && edge < pad + a + TAIL - slack ? 0 : 1) + (free && edge > width - pad - b - AHEAD - back ? 2 : 0);
     },
@@ -141,7 +145,12 @@ export function Slider({ label, value, onChange, min = 0, max = 100, step = 1, f
   const count = useAnimatedStyle(() => ({ transform: [{ translateX: way * numIn.value * Math.min(0, p.value * width - TAIL - width + pad) }] }));
 
   // A small grip at the edge says where to take hold. It grows while you do. At nothing there is no edge to hold, so it stands on the ground in front of it.
-  const grip = useAnimatedStyle(() => ({ opacity: Math.min(1, Math.max(0, (p.value * width - 14) / 8)), transform: [{ scaleY: 1 + grow.value * 0.5 }] }));
+  // And where the edge passes under a word it fades, or it would read as one more letter.
+  const grip = useAnimatedStyle(() => {
+    const edge = p.value * width, a = word.value, b = num.value, off = (from: number, to: number) => Math.max(from - edge + 8, edge - 11 - to);
+    const clear = full(width - pad * 2, a, b) ? Math.min(off(pad, pad + a), off(width - pad - b, width - pad)) - 1 : 8;
+    return { opacity: Math.min(1, Math.max(0, Math.min(edge - 14, clear * 2) / 8)), transform: [{ scaleY: 1 + grow.value * 0.5 }] };
+  });
   const rest = useAnimatedStyle(() => ({ opacity: (1 - Math.min(1, Math.max(0, nameIn.value))) * Math.min(1, Math.max(0, (22 - p.value * width) / 8)), transform: [{ translateX: way * Math.max(0, p.value * width - 3) }, { scaleY: 1 + grow.value * 0.5 }] }));
   const knob = useAnimatedStyle(() => ({ transform: [{ translateX: way * p.value * Math.max(0, width - KNOB) }, { scale: 1 + grow.value * 0.2 }] }));
 
