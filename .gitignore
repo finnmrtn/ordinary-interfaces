@@ -12,3 +12,9 @@ scripts/native-demo/ios/
 scripts/native-demo/.expo/
 scripts/native-demo/built/
 scripts/native-demo/bundle/
+scripts/native-demo/built-android/
+scripts/native-demo/shots-android/
+scripts/native-demo/android/
+scripts/native-demo/put/
+scripts/native-demo/*.apk
+scripts/native-demo/*.log

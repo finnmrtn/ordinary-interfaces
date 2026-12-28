@@ -1,7 +1,8 @@
-// Every free component on a page of its own, for a real iPhone. NativeTests.swift opens them one by one: `-page switch` when the app starts says which.
+// Every free component on a page of its own, for a real phone. NativeTests.swift opens them one by one on an iPhone, android.py on Android. When the app starts it is told which:
+// `-page switch` there, the address `ordinary://switch` here.
 // The components are not in here. `node ../../cli/index.mjs add ...` puts them next to this file, the way anybody gets them.
-import React, { useRef, useState } from 'react';
-import { ScrollView, Settings, StyleSheet, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Linking, Platform, ScrollView, Settings, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Accordion } from './ordinary/Accordion';
 import { Avatar } from './ordinary/Avatar';
@@ -113,7 +114,9 @@ const PAGES: Record<string, () => React.ReactNode> = {
 };
 
 export default function App() {
-  const page = useRef<string>(Settings.get('page') ?? 'switch').current, Page = PAGES[page];
+  const [page, set] = useState<string>(Platform.OS === 'ios' ? Settings.get('page') ?? 'switch' : ''), Page = PAGES[page];
+  useEffect(() => { if (Platform.OS !== 'ios') void Linking.getInitialURL().then((x) => set(x?.split('//')[1] ?? 'switch')); }, []);
+  if (!Page) return null;
   return (
     <GestureHandlerRootView style={s.all}>
       <ThemeProvider>
