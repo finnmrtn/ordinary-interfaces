@@ -7,6 +7,9 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, wri
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+// The checker is a command of its own: it needs no ordinary.json and none of what follows.
+if (process.argv[2] === 'check') process.exit(await (await import('./check.mjs')).run(process.argv.slice(3)));
+
 const HOME = join(dirname(fileURLToPath(import.meta.url)), '..', 'components');
 const CONFIG = 'ordinary.json';
 const paint = (n) => (s) => (process.stdout.isTTY && !process.env.NO_COLOR ? `\x1b[${n}m${s}\x1b[0m` : s);
@@ -23,6 +26,7 @@ ${bold('Ordinary components')}
   show <name...>          what would come with it, the packages and the props. Copies nothing
   remove <name...>        take components out again, with everything nothing else needs
   list                    show what there is
+  check [paths]           read the interface you have, and say where it breaks a rule. More with check --help
 
   --swift                 SwiftUI. Found by itself next to an Xcode project or Package.swift
   --path <folder>         where they go. Without it, next to the components you have
