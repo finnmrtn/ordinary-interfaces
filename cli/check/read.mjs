@@ -72,6 +72,7 @@
 //   words(doc, it)             { text, sure }: what one can read in a tag or a view. sure: false when more may come
 //   up(it, 'Modal', …)         the nearest parent with one of these names (as `is` or `name`), or for which a function says yes
 //   inside(it, 'Text', …)      every element or view in it, however deep. Without names all of them
+//   pieced(doc, x)             true when it is a sentence put together with + around something that changes
 //   mods(view, 'frame', …)     its modifiers of these names, from the inside to the outside. Without names all of them
 //   arg(call, 'width')         an argument of a swift view, call or modifier by its label. arg(call, 0) by its number
 import { css, inline, HOLE } from './read-css.mjs';
@@ -81,7 +82,7 @@ import { swift } from './read-swift.mjs';
 import { tw } from './tailwind.mjs';
 import { colour, lines, ms, px, split } from './tools.mjs';
 
-export const KINDS = { tsx: 'jsx', jsx: 'jsx', js: 'jsx', ts: 'jsx', mjs: 'jsx', mts: 'jsx', cjs: 'jsx', css: 'css', scss: 'css', less: 'css', pcss: 'css', html: 'html', htm: 'html', vue: 'html', svelte: 'html', swift: 'swift' };
+export const KINDS = { __proto__: null, tsx: 'jsx', jsx: 'jsx', js: 'jsx', ts: 'jsx', mjs: 'jsx', mts: 'jsx', cjs: 'jsx', css: 'css', scss: 'css', less: 'css', pcss: 'css', html: 'html', htm: 'html', vue: 'html', svelte: 'html', swift: 'swift' };
 const NATIVE = /^(react-native|react-native-gesture-handler|react-native-reanimated|react-native-web)$/;
 const ICONS = /(^|[/-])(icons?|lucide|heroicons|phosphor|feather|tabler|ionicons|hugeicons|iconoir|fontawesome|vector-icons|symbols)([/-]|$)/i;
 const MOTION = /^(motion|framer-motion|@react-spring\/web|react-spring)(\/|$)/;
@@ -344,6 +345,7 @@ function follow(doc, v, deep) {
   if (!c?.fixed || bound.get(head) !== 1 || deep > 8) return undefined;
   let t = look(doc, parse(doc, c.at, c.end), deep + 1);
   if (t.kind === 'call' && /(^|\.)(create|freeze)$/.test(t.name) && t.args.length === 1) t = look(doc, t.args[0], deep + 1);
+  if (rest.length && (t.kind === 'call' || t.kind === 'function')) t = sheet(doc, t, deep) ?? t;
   for (const key of rest) {
     if (t.kind !== 'object') return undefined;
     const n = t.entries.findLastIndex?.((e) => e.key === key) ?? t.entries.map((e) => e.key).lastIndexOf(key);
@@ -352,6 +354,24 @@ function follow(doc, v, deep) {
     t = look(doc, t.entries[n].value, deep + 1);
   }
   return t.kind === 'code' ? undefined : t;
+}
+/** The sheet behind `useStyles()`, `getStyles(theme)`, `makeStyles((theme) => ({ … }))` and `useMemo(() => …)`. Only when every part of it is an object. */
+function sheet(doc, t, deep) {
+  const { consts, bound, pairs } = doc.got;
+  for (let n = 0; t && n < 8; n++) {
+    if (t.kind === 'object') return t.entries.length && t.entries.every((e) => e.key && e.value.kind === 'object') ? t : undefined;
+    if (t.kind === 'function') { t = t.body && look(doc, t.body, deep + 1); continue; }
+    if (t.kind !== 'call') return undefined;
+    const first = t.args[0], c = consts.get(t.name);
+    if (/(^|\.)(create|freeze)$/.test(t.name) || ((t.name === 'useMemo' || /style/i.test(t.name)) && first?.kind === 'function')) t = first && look(doc, first, deep + 1);
+    else if (c) t = c.fixed && bound.get(t.name) === 1 ? look(doc, parse(doc, c.at, c.end), deep + 1) : undefined;
+    else {
+      const m = /^\w+$/.test(t.name) ? [...doc.code.matchAll(new RegExp(`\\bfunction\\s+${t.name}\\s*\\(`, 'g'))] : [], end = m.length === 1 ? pairs.get(m[0].index + m[0][0].length - 1) : undefined, open = end && /^\s*(?::[\s\w.<>[\]|]+)?\{/.exec(doc.code.slice(end + 1, end + 200));
+      t = open ? giveBack(doc, end + open[0].length, doc.code.length) : undefined;
+      if (t) t = look(doc, t, deep + 1);
+    }
+  }
+  return undefined;
 }
 /** The number, string, true, false or null behind it. undefined when it is not certain. */
 export function certain(doc, x) {
@@ -597,6 +617,37 @@ export function words(doc, it) {
   };
   if (it.kind === 'view') view(it); else tag(it);
   return { text: out.join(' ').replace(/\s+/g, ' ').trim(), sure };
+}
+/** "5 \(unit(n))" → "5 \u0001": what is put into a string, however deep its brackets go. */
+function holes(t) {
+  let out = '';
+  for (let i = 0; i < t.length; i++) {
+    const open = t.startsWith('\\(', i) ? '(' : t.startsWith('${', i) ? '{' : '';
+    if (!open) { out += t[i]; continue; }
+    let deep = 0;
+    for (i++; i < t.length; i++) if (t[i] === open) deep++; else if (t[i] === (open === '(' ? ')' : '}') && !--deep) break;
+    out += '\u0001';
+  }
+  return out;
+}
+/** Whether a sentence is put together with + around something that changes: "You have " + n + " new messages". */
+export function pieced(doc, x) {
+  const parts = [], a = x.from ?? x.at, b = x.to ?? x.end;
+  let deep = 0, from = a;
+  for (let i = a; i <= b; i++) {
+    const c = doc.code[i];
+    if (i === b || (c === '+' && !deep && doc.code[i + 1] !== '+' && doc.code[i - 1] !== '+')) { parts.push(doc.text.slice(from, i).trim()); from = i + 1; }
+    else if ('([{'.includes(c)) deep++; else if (')]}'.includes(c)) deep--;
+    // Not a sum, but a choice or a comparison with a sum in it.
+    else if (!deep && ((c === '?' && doc.code[i + 1] !== '.') || c === '<' || c === '>' || c === '&' || c === '|')) return false;
+  }
+  if (parts.length < 2 || parts.some((p) => !p)) return false;
+  const bits = parts.map((p) => { const t = /^(["'`])([\s\S]*)\1$/.exec(p)?.[2]; return { text: t, plain: t && holes(t), told: /^(NSLocalizedString|String\(\s*localized|i18n\.t|t|_|gettext|\$t)\s*\(|\bformatMessage\(|\.localized\w*(\(.*\))?$|^L10n\.|^Localizations\./.test(p) }; });
+  const speaks = (p) => p?.text !== undefined && /\p{L}{2}/u.test(p.plain) && !/\\n|<\/?\w|:\/\//.test(p.text), name = (t) => !t.includes(',') && t.trim().split(/\s+/).every((w) => /^[^\p{Ll}]/u.test(w)), room = (p) => p?.text !== undefined && /^\s+$/.test(p.plain);
+  // A space at the seam: it goes on as a sentence. "Name: " + name and "Version " + number are a word and its value.
+  return bits.some((p, i) => { const l = bits[i - 1], r = bits[i + 1]; return p.text === undefined
+    && ((speaks(l) && /\s$/.test(l.plain) && !/[:：]\s*$/.test(l.plain) && (r || !name(l.plain))) || (speaks(r) && /^\s/.test(r.plain))
+      || (p.told && ((room(r) && bits[i + 2] && bits[i + 2].text === undefined) || (room(l) && bits[i - 2] && bits[i - 2].text === undefined) || (l?.text !== undefined && /\u0001\s+$/.test(l.plain) && !/\p{L}/u.test(l.plain))))); });
 }
 export const mods = (view, ...names) => view.modifiers.filter((m) => !names.length || names.includes(m.name));
 export const arg = (call, which) => (typeof which === 'number' ? call.args[which] : call.args.find((a) => a.label === which));

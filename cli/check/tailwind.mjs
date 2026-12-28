@@ -163,7 +163,8 @@ function utility(name, app) {
     return undefined;
   };
   const paint = (v) => {
-    const m = /^(.+?)(?:\/(\d+(?:\.\d+)?|\[[^\]]*\]|\([^)]*\)))?$/.exec(v), a = arbitrary(m[1]);
+    const m = /^(.+?)(?:\/(\d+(?:\.\d+)?|\[[^\]]*\]|\([^)]*\)))?$/.exec(v), a = m && arbitrary(m[1]);
+    if (!m) return undefined;
     let c;
     if (a) { if (a.hint && a.hint !== 'color') return undefined; if (!certain(a.value)) return a.hint === 'color' || /^var/.test(a.value) ? null : undefined; c = a.value; if (!colour(c)) return undefined; } else if (/^(black|white|transparent)$/.test(m[1])) c = own('color', m[1]) ? null : m[1];
     else if (/^(current|inherit)$/.test(m[1])) return m[2] ? null : m[1] === 'current' ? 'currentColor' : 'inherit';
@@ -179,7 +180,7 @@ function utility(name, app) {
 
   for (let cutAt = plus.length; cutAt > 0; cutAt = plus.lastIndexOf('-', cutAt - 1)) {
     const kind = plus.slice(0, cutAt), v = plus.slice(cutAt + 1);
-    if (!v || !Object.hasOwn(ROOM, kind)) { if (cutAt === 0) break; continue; }
+    if (!v || !Object.hasOwn(ROOM, kind)) continue;
     const [rank, ...keys] = ROOM[kind], n = room(v, kind);
     if (n === undefined) break;
     return some(all(keys, minus ? (typeof n === 'number' ? -n : n === null ? null : `-${n}`) : n), rank);
@@ -204,7 +205,10 @@ function utility(name, app) {
       if (b?.hint === 'length') return some({ fontSize: certain(b.value) });
       const c = paint(v);
       if (c !== undefined) return some(b && c === null && !b.hint ? { color: null, fontSize: null } : { color: c });
-      return b ? some({ fontSize: certain(b.value) }) : some({ color: null, fontSize: null }); // a name of the project: a size or a colour
+      if (b) return some({ fontSize: certain(b.value) });
+      // A name of the project: a size or a colour. Both, unless its theme says which.
+      const mine = v.replace(/\/.*$/, ''), hue = own('color', mine), big = own('text', mine);
+      return some(hue && !big ? { color: null } : big && !hue ? { fontSize: null } : { color: null, fontSize: null });
     }
     case 'font':
       if (v in WEIGHT) return some({ fontWeight: own('fontWeight', v) ? null : WEIGHT[v] });

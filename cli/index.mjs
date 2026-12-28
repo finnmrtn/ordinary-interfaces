@@ -26,7 +26,7 @@ ${bold('Ordinary components')}
   show <name...>          what would come with it, the packages and the props. Copies nothing
   remove <name...>        take components out again, with everything nothing else needs
   list                    show what there is
-  check [paths]           read the interface you have, and say where it breaks a rule. More with check --help
+  check [paths]           read your interface and say where it breaks a rule. More with check --help
 
   --swift                 SwiftUI. Found by itself next to an Xcode project or Package.swift
   --path <folder>         where they go. Without it, next to the components you have

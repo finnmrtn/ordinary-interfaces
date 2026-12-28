@@ -1,7 +1,7 @@
 // ordinary check: reads the code of an interface and says, with a number, where it breaks one of our rules.
 // No dependencies, no config, nothing is sent anywhere. The rules stand in check/web.mjs, native.mjs and swift.mjs.
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import native from './check/native.mjs';
@@ -18,22 +18,24 @@ export const PLATFORMS = [
 const HELP = `
 ordinary check
 
-  check [paths]           read the interface here, or only in these files and folders
+  check [paths]        read the interface here, or only these files and folders
 
-  --changed [ref]         only what differs from the last commit, or from a branch: --changed main
-  --only <id,id>          only these rules
-  --all                   every finding, also when a file has many of one kind
-  --json                  the same for a machine
-  --rules                 what it can check, and how to silence one line
+  --changed [branch]   only the lines that differ from the last commit, or from
+                       the point where you left a branch: --changed main
+  --only <id,id>       only these rules
+  --all                every finding, also when a file has many of one kind
+  --json               the same for a machine
+  --rules              what it can check, and how to silence one line
 
-It ends with 1 when something has to be fixed, with 2 when it could not run, otherwise with 0.
+Exit code 1: something has to be fixed. 2: it could not run. 0: all the rest.
 `;
 
 // ---- Which files
-const DIRS = /(^|\/)(node_modules|bower_components|jspm_packages|build|dist|out|coverage|vendor|vendored|third[-_]?party|Pods|Carthage|DerivedData|SourcePackages|fixtures|tests?|specs?|e2e|cypress|playwright|storybook|__\w+__|[\w ]*(UI)?Tests|\.[^/]+)\//;
+const DIRS = /(^|\/)(node_modules|bower_components|jspm_packages|build|dist|out|coverage|[Vv]endor(ed)?|[Tt]hird[-_]?[Pp]arty|Pods|Carthage|DerivedData|SourcePackages|[Ff]ixtures|[Tt]est[-_]?[Dd]ata|[Tt]ests?|specs?|e2e|cypress|playwright|[Ss]torybook|__\w+__|[\w ]*(UI)?Tests|\.[^/]+)\//;
 const FILES = /(\.(min|bundle|test|tests|spec|e2e|stories|story|generated|gen|g|pb|cy|d)\.\w+|(Tests?|Spec|Mocks?)\.swift|^\.[^/]*)$/;
 const MADE = /@generated\b|\bdo not (edit|modify)\b|\bauto-?generated\b|\bautomatically generated\b/i;
 const FACTS = /(^|\/)(package\.json|tailwind\.config\.\w+)$/;
+const READS = 'tsx, jsx, css, html, vue, svelte and swift';
 const kind = (f) => KINDS[f.slice(f.lastIndexOf('.') + 1).toLowerCase()];
 const slash = (p) => (sep === '\\' ? p.replace(/\\/g, '/') : p);
 const git = (cwd, ...args) => { const r = spawnSync('git', ['-c', 'core.quotePath=false', ...args], { cwd, encoding: 'utf8', maxBuffer: 1 << 29 }); return r.status === 0 ? r.stdout : undefined; };
@@ -63,27 +65,39 @@ function home(from) {
   }
   return near ?? at;
 }
+/** The text of a file. null: it cannot be read. undefined: there is none, as with a link, or a file git still lists. */
 function text(file) {
-  try { const s = statSync(file); if (!s.isFile() || s.size > 2_000_000) return null; const t = readFileSync(file, 'utf8'); return t.includes('\0') ? null : t; } catch { return null; }
+  try { const s = lstatSync(file); if (!s.isFile()) return undefined; if (s.size > 2_000_000) return null; const t = readFileSync(file, 'utf8'); return t.includes('\0') ? null : t; } catch (e) { return e.code === 'ENOENT' ? undefined : null; }
 }
-const made = (path, t) => MADE.test(t.slice(0, 600)) || (/\.(m?js|cjs|css)$/.test(path) && t.length > 5000 && t.length / t.split('\n').length > 300);
+/** Written by a machine, or a story: a file that imports from Storybook shows a component, nobody uses it. */
+const made = (path, t) => MADE.test(t.slice(0, 600)) || /\bfrom\s*['"]@storybook\//.test(t) || (/\.(m?js|cjs|css)$/.test(path) && t.length > 5000 && t.length / t.split('\n').length > 300);
+
+/** Git puts a name with quotes, tabs or line breaks in it into quotes. */
+const ESCAPED = { a: 7, b: 8, t: 9, n: 10, v: 11, f: 12, r: 13 };
+const plain = (name) => (name.startsWith('"') ? name.slice(1, -1).replace(/\\(?:([0-7]{3})|(.))/g, (_, code, c) => (code ? String.fromCharCode(parseInt(code, 8)) : ESCAPED[c] ? String.fromCharCode(ESCAPED[c]) : c)) : name);
 
 /** Lines that differ: path → [[from, to]], or true for a new file. A line taken out counts as the gap between two. */
 function changes(root, ref) {
   const top = git(root, 'rev-parse', '--show-toplevel')?.trim();
-  if (!top) throw new Error('--changed needs a git repository, and this is none.');
+  if (!top) {
+    const r = spawnSync('git', ['rev-parse'], { cwd: root, encoding: 'utf8' });
+    if (r.error) throw new Error('--changed needs git, and there is none on this computer.');
+    if (r.stderr.includes('dubious')) throw new Error(`Git does not trust this folder, because it belongs to another user. If you do:\n  git config --global --add safe.directory ${root}`);
+    throw new Error('--changed needs a git repository, and this is none.');
+  }
   let base = git(root, 'rev-parse', '-q', '--verify', 'HEAD^{commit}')?.trim();
   if (ref) {
-    if (!git(root, 'rev-parse', '-q', '--verify', `${ref}^{commit}`)) throw new Error(`Git knows no "${ref}".`);
+    const knows = (r) => git(root, 'rev-parse', '-q', '--verify', `${r}^{commit}`);
+    if (!knows(ref)) throw new Error(`Git knows no "${ref}" here, and no file has that name.${knows(`origin/${ref}`) ? ` There is origin/${ref}.` : git(root, 'rev-parse', '--is-shallow-repository')?.trim() === 'true' ? ' This clone is shallow, so it may have to be fetched first.' : ''}`);
     base = git(root, 'merge-base', ref, 'HEAD')?.trim() ?? ref;
   }
   const map = new Map();
   for (const f of (git(top, 'ls-files', '-o', '--exclude-standard', '-z') ?? '').split('\0').filter(Boolean)) map.set(join(top, f), true);
   if (!base) { for (const f of (git(top, 'ls-files', '-z') ?? '').split('\0').filter(Boolean)) map.set(join(top, f), true); return map; }
-  const diff = (git(top, 'diff', '--unified=0', '--no-color', '--no-ext-diff', '--no-textconv', '--no-renames', '--src-prefix=a/', '--dst-prefix=b/', base) ?? '').split('\n');
+  const diff = (git(top, 'diff', '--unified=0', '--no-color', '--no-ext-diff', '--no-textconv', '--inter-hunk-context=0', '-M', '--src-prefix=a/', '--dst-prefix=b/', base) ?? '').split('\n');
   let list;
   for (let i = 0; i < diff.length; i++) {
-    if (diff[i].startsWith('+++ ')) { const p = diff[i].slice(4).replace(/\t$/, ''); list = []; if (p.startsWith('b/')) map.set(join(top, p.slice(2)), list); continue; }
+    if (diff[i].startsWith('+++ ')) { const p = plain(diff[i].slice(4).replace(/\t$/, '')); list = []; if (p.startsWith('b/')) map.set(join(top, p.slice(2)), list); continue; }
     const m = /^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(diff[i]);
     if (!m) continue;
     const out = +(m[1] ?? 1), at = +m[2], n = +(m[3] ?? 1);
@@ -127,17 +141,20 @@ const preview = (doc, at) => doc.kind === 'swift' && (doc.views.some((v) => v.na
 export function judge(project, { only, scope = () => true, changed, strict } = {}) {
   const found = [], docs = project.docs.filter(scope), failed = new Set();
   const pick = PLATFORMS.map((p) => ({ ...p, rules: p.rules.filter((r) => !only || only.includes(r.id)) })), whole = pick.some((p) => p.rules.some((r) => r.whole));
+  const said = new Set();
   const note = (doc, rule, f) => {
     if (!(f.at >= 0 && f.at <= doc.text.length)) throw new Error(`${rule.id} names no place`);
-    if (!found.some((x) => x.doc === doc && x.rule.id === rule.id && x.f.at === f.at)) found.push({ doc, rule, f });
+    const key = `${f.at} ${rule.id} ${doc.path}`;
+    if (!said.has(key)) { said.add(key); found.push({ doc, rule, f }); }
   };
   const attempt = (doc, what) => { try { what(); } catch (e) { if (strict) throw e; if (doc) failed.add(doc); } };
+  let next = 0;
   const keep = () => {
-    for (const x of found) {
-      if (x.done) continue;
-      const { doc, rule, f } = x, at = place(doc.lines, f.at);
-      x.done = true;
-      x.quiet = silent(doc).has(`${at.line} ${rule.id}`) || preview(doc, f.at);
+    let last, hushed;
+    for (; next < found.length; next++) {
+      const x = found[next], { doc, rule, f } = x, at = place(doc.lines, f.at);
+      if (doc !== last) { last = doc; hushed = silent(doc); }
+      x.quiet = hushed.has(`${at.line} ${rule.id}`) || preview(doc, f.at);
       if (!x.quiet && changed) { const c = changed(doc); x.quiet = c !== true && !(c && span(doc, f).some(([a, b]) => c.some(([p, q]) => p <= b && q >= a))); }
       Object.assign(x, at);
     }
@@ -151,12 +168,19 @@ export function judge(project, { only, scope = () => true, changed, strict } = {
   if (whole) for (const p of pick) for (const r of p.rules) if (r.whole) attempt(null, () => { for (const f of r.whole(project) ?? []) if (scope(f.doc) && p.takes(f.doc)) note(f.doc, r, f); });
   keep();
   const findings = found.filter((x) => !x.quiet).map(({ doc, rule, f, line, column }) => ({ file: doc.path, line, column, id: rule.id, must: rule.must, say: f.say, fix: f.fix ?? null, skill: rule.skill }));
-  return { files: docs.length, skipped: failed.size, findings: order(findings) };
+  return { files: docs.length - failed.size, skipped: failed.size, lost: [...failed].map((d) => d.path), findings: order(findings) };
 }
 /** Files with something to fix first. In each the same. */
 function order(list) {
   const heavy = new Set(list.filter((f) => f.must).map((f) => f.file));
   return list.sort((a, b) => heavy.has(b.file) - heavy.has(a.file) || (a.file < b.file ? -1 : a.file > b.file ? 1 : b.must - a.must || a.line - b.line || a.column - b.column || (a.id < b.id ? -1 : 1)));
+}
+
+/** The ids that share a word with one nobody knows. */
+function near(id, known) {
+  const words = id.toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 2), share = (k) => k.split('-').filter((a) => words.some((b) => a.startsWith(b) || b.startsWith(a))).length;
+  const most = Math.max(...[...known].map(share)), got = [...known].filter((k) => most && share(k) === most);
+  return got.length && got.length < 4 ? ` Did you mean ${list(got, 'or')}?` : '';
 }
 
 /**
@@ -166,117 +190,139 @@ function order(list) {
 export function check(root, { paths = [], changed, only, strict } = {}) {
   const start = performance.now();
   const known = new Set(PLATFORMS.flatMap((p) => p.rules.map((r) => r.id)));
-  for (const id of only ?? []) if (!known.has(id)) throw new Error(`There is no check for "${id}". See all of them with --rules.`);
-  const here = realpathSync(resolve(root)), asked = (paths.length ? paths : ['.']).map((p) => { const f = resolve(root, p); if (!existsSync(f)) throw new Error(`There is no ${p} here.`); return realpathSync(f); });
+  for (const id of only ?? []) if (!known.has(id)) throw new Error(`There is no check for "${id}".${near(id, known)} See all of them with --rules.`);
+  const here = realpathSync(resolve(root)), asked = (paths.length ? paths : ['.']).map((p) => { const f = resolve(root, p); if (!existsSync(f)) throw new Error(`There is no file or folder ${p} here.`); return realpathSync(f); });
   const inOf = (dir, f) => f === dir || f.startsWith(dir.endsWith(sep) ? dir : dir + sep);
   let base = home(isDir(asked[0]) ? asked[0] : dirname(asked[0]));
   while (!asked.every((a) => inOf(base, a))) base = dirname(base);
   // What somebody names is read, whatever it is called. Below that the usual folders are left out.
   const named = new Set(asked.filter((a) => !isDir(a))), dirs = asked.filter((a) => isDir(a)), wanted = new Map();
-  for (const f of named) { if (!kind(f)) throw new Error(`${relative(here, f) || f} is no file this can read.`); wanted.set(f, true); }
+  for (const f of named) { if (!kind(f)) throw new Error(`${relative(here, f) || f} is no file it can read. It reads ${READS}.`); wanted.set(f, true); }
   const all = dirs.length === 1 && dirs[0] === base ? undefined : walk(base);
   for (const d of dirs) for (const f of all && !DIRS.test(`${slash(relative(base, d))}/`) ? all.filter((p) => inOf(d, join(base, p))).map((p) => slash(relative(d, join(base, p)))) : walk(d)) if (ours(f) && kind(f)) wanted.set(join(d, f), !FACTS.test(f));
   const diff = changed ? changes(here, changed === true ? undefined : changed) : undefined;
-  const whole = PLATFORMS.some((p) => p.rules.some((r) => r.whole && (!only || only.includes(r.id))));
-  const files = new Map(), scope = new Set(), lost = [];
+  const files = new Map(), scope = new Set(), lost = [], from = (p) => slash(relative(here, join(base, p)));
   const take = (f, asks) => {
     const p = slash(relative(base, f));
     if (files.has(p)) return;
     const t = text(f);
-    if (t === null) { if (asks) lost.push(p); return; }
+    if (t === null && asks) lost.push(p);
+    if (t == null) return;
     if (!FACTS.test(p) && !named.has(f) && made(p, t)) return;
     files.set(p, t);
     if (asks) scope.add(p);
   };
   for (const [f, asks] of wanted) if (!diff || diff.has(f)) take(f, asks);
-  // Facts about the project, and the rest of it when a rule wants to see all.
-  for (const p of all ?? walk(base)) if (ours(p) && (whole || FACTS.test(p) || kind(p) === 'css')) take(join(base, p), false);
+  if (!scope.size) return { files: 0, skipped: lost.length, lost: lost.map(from), findings: [], none: !wanted.size, ms: performance.now() - start };
+  // The rest of the project, because what is right in one file may hang on another. So a part gets the same answer as the whole.
+  for (const p of all ?? walk(base)) if (ours(p)) take(join(base, p), false);
   const above = [];
   for (let d = dirname(base); existsSync(d) && dirname(d) !== d && d !== homedir(); d = dirname(d)) { const t = existsSync(join(d, 'package.json')) && text(join(d, 'package.json')); if (t) above.push(t); if (existsSync(join(d, '.git'))) break; }
   const out = judge(build(files, { root: base, above }), { only, strict, scope: (d) => scope.has(d.path), changed: diff && ((d) => diff.get(join(base, d.path))) });
-  for (const f of out.findings) f.file = slash(relative(here, join(base, f.file)));
-  return { ...out, skipped: out.skipped + lost.length, none: !wanted.size, ms: performance.now() - start };
+  for (const f of out.findings) f.file = from(f.file);
+  lost.push(...out.lost);
+  return { ...out, skipped: lost.length, lost: lost.map(from), ms: performance.now() - start };
 }
 
 // ---- What one sees
-const paint = (n) => (s) => (process.stdout.isTTY && !process.env.NO_COLOR ? `\x1b[${n}m${s}\x1b[0m` : s);
+const paint = (n) => (s) => (process.stdout.isTTY && !process.env.NO_COLOR && process.env.TERM !== 'dumb' ? `\x1b[${n}m${s}\x1b[0m` : s);
 const bold = paint(1), dim = paint(2), red = paint(31);
+const LEAD = 9, HERE = 'npx github:finnmrtn/ordinary-interfaces check';
+/** What comes out of a file may not steer the terminal. */
+const tame = (s) => s.replace(/[\x00-\x1f\x7f-\x9f]/g, '?');
 /** Breaks between words. One that is longer than the line stays whole. */
 function wrap(s, wide) {
   const out = [''];
   for (const w of s.split(' ')) if (!out.at(-1)) out[out.length - 1] = w; else if (out.at(-1).length + 1 + w.length <= wide) out[out.length - 1] += ` ${w}`; else out.push(w);
   return out;
 }
-const several = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
-const list = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l.at(-1)}` : l[0]);
-function show({ files, skipped, findings, ms }, every, changed) {
-  const wide = Math.min(Math.max(process.stdout.columns || 80, 60), 100), col = Math.max(0, ...findings.map((f) => f.id.length)), lead = 9 + col + 2, out = [];
-  const time = `${(ms / 1000).toFixed(1)} s`, tail = skipped ? ` ${several(skipped, 'file')} could not be read.` : '';
-  for (const file of new Set(findings.map((f) => f.file))) {
-    out.push('', bold(file));
-    const mine = findings.filter((f) => f.file === file), seen = new Map();
-    for (const f of mine) {
-      const n = (seen.get(f.id) ?? 0) + 1;
-      seen.set(f.id, n);
-      const more = mine.filter((x) => x.id === f.id).length - 5;
-      if (!every && n > 5) { if (n === 6) out.push(' '.repeat(9) + dim(`${f.id.padEnd(col)}  and ${more} more`)); continue; }
-      const [first, ...rest] = wrap(f.say, wide - lead);
-      out.push(`${String(f.line).padStart(5)}  ${f.must ? red('!') : ' '} ${f.must ? bold(f.id.padEnd(col)) : f.id.padEnd(col)}  ${first}`, ...rest.map((r) => ' '.repeat(lead) + r));
-      if (f.fix) out.push(...wrap(f.fix, wide - lead).map((r) => ' '.repeat(lead) + dim(r)));
-    }
+const count = (n) => n.toLocaleString('en');
+const several = (n, one) => `${count(n)} ${one}${n === 1 ? '' : 's'}`;
+const list = (l, and = 'and') => (l.length > 1 ? `${l.slice(0, -1).join(', ')} ${and} ${l.at(-1)}` : String(l[0]));
+const group = (l, by) => { const map = new Map(); for (const x of l) { const k = by(x), g = map.get(k); if (g) g.push(x); else map.set(k, [x]); } return map; };
+/** One rule in one file: the id, below it each line with what stands there and what to do. The same twice is said once. */
+function block(all, every, wide) {
+  const { id, must } = all[0], shown = every ? all : all.slice(0, 5), more = all.length - shown.length, gap = ' '.repeat(LEAD);
+  const out = [`  ${must ? red('!') : ' '} ${must ? bold(id) : id}`], same = [...group(shown, (f) => `${f.say}\n${f.fix}`).values()];
+  for (const [f, ...others] of same) {
+    const [first, ...rest] = wrap(tame(f.say), wide - LEAD), lines = [...new Set(others.map((x) => x.line))].filter((n) => n !== f.line).map(String), here = others.filter((x) => x.line === f.line).length;
+    out.push(`${dim(String(f.line).padStart(LEAD - 2))}  ${first}`, ...rest.map((r) => gap + r));
+    // A fix that says "this → that" has its arrow already.
+    const arrow = f.fix?.includes('→') ? ['', ''] : ['→ ', '  '];
+    if (f.fix) out.push(...wrap(tame(f.fix), wide - LEAD - 2).map((r, i) => gap + dim(arrow[i ? 1 : 0] + r)));
+    if (here) out.push(`${gap}${here + 1} times in this line`);
+    if (more && same.length === 1 && lines.length) lines.push(`${count(more)} more`);
+    if (lines.length) out.push(...wrap(`Also in line${lines.length > 1 ? 's' : ''} ${list(lines)}`, wide - LEAD).map((r) => gap + r));
   }
-  const must = findings.filter((f) => f.must), where = `in ${several(files, changed ? 'changed file' : 'file')}`;
-  out.push('', findings.length ? `${must.length || 'Nothing'} to fix, ${findings.length - must.length || 'nothing'} to look at, ${where}. ${time}${tail && `.${tail}`}` : `Nothing found ${where}. ${time}${tail && `.${tail}`}`);
+  if (more && !/ more$/.test(out.at(-1))) out.push(`${gap}And ${count(more)} more`);
+  return out;
+}
+/** `again`: what somebody asked for, so that the line for an agent asks for the same. */
+function show({ files, lost, findings, ms }, { every, changed, again }) {
+  const wide = Math.min(Math.max(process.stdout.columns || 80, 40), 100), out = [];
+  for (const [file, mine] of group(findings, (f) => f.file)) out.push('', bold(tame(file)), ...[...group(mine, (f) => f.id).values()].flatMap((all) => block(all, every, wide)));
+  const must = findings.filter((f) => f.must), rest = findings.length - must.length, where = several(files, changed ? 'changed file' : 'file');
+  const said = findings.length ? `${must.length ? count(must.length) : 'Nothing'} to fix, ${rest ? count(rest) : 'nothing'} to look at, in ${where}.` : files ? `Nothing found in ${where}.` : changed && !lost.length ? 'Nothing changed that it reads.' : 'Nothing was read.';
+  out.push('', `${bold(said)} ${dim(`${(Math.ceil(ms / 100) / 10).toFixed(1)} s`)}`);
+  if (lost.length) out.push(...wrap(`${several(lost.length, 'file')} could not be read: ${list([...lost.slice(0, 3).map(tame), ...(lost.length > 3 ? [`${count(lost.length - 3)} more`] : [])])}`, wide));
   // One line for an agent: the skill with the most to do. The next run names the next one.
   if (must.length) {
-    const by = new Map();
-    for (const f of must) by.set(f.skill, [...(by.get(f.skill) ?? []), f]);
-    const [skill, all] = [...by].sort((a, b) => b[1].length - a[1].length)[0], places = [...new Set(all.map((f) => `${f.file}:${f.line}`))];
-    out.push(places.length <= 5 ? `/${skill} fix ${list(places)}` : `/${skill} fix what "npx github:finnmrtn/ordinary-interfaces check --only ${[...new Set(all.map((f) => f.id))].join(',')}" finds`);
+    const [skill, all] = [...group(must, (f) => f.skill)].sort((a, b) => b[1].length - a[1].length)[0], places = [...new Set(all.map((f) => word(`${f.file}:${f.line}`)))];
+    out.push('', dim('For your agent:'), places.length <= 5 ? `/${skill} fix ${list(places)}` : `/${skill} fix what "${HERE} --only ${[...new Set(all.map((f) => f.id))].join(',')}${again}" finds`);
   }
   return `${out.join('\n')}\n`;
 }
+/** A name with a space in it, in quotes. */
+const word = (s) => (/^[^\s'"`$\\&|;<>*?!]+$/.test(s) ? s : `'${tame(s).replace(/'/g, "'\\''")}'`);
+/** Every id once, with the platforms beside it. */
 function rules() {
-  const col = Math.max(...PLATFORMS.flatMap((p) => p.rules.map((r) => r.id.length)));
-  const parts = PLATFORMS.map((p) => `${bold(p.name)}\n${[...new Map(p.rules.map((r) => [r.id, r])).values()].sort((a, b) => b.must - a.must || (a.id < b.id ? -1 : 1)).map((r) => `  ${r.must ? red('!') : ' '} ${r.id.padEnd(col)}  ${dim(`/${r.skill}`)}`).join('\n')}`);
-  return `\n${parts.join('\n\n')}
+  const ids = [...group(PLATFORMS.flatMap((p) => p.rules.map((r) => ({ ...r, on: p.name }))), (r) => r.id)].sort(([a], [b]) => (a < b ? -1 : 1));
+  const col = Math.max(...ids.map(([id]) => id.length)), cell = (s, name, look = (x) => x) => look(s) + ' '.repeat(name.length + 2 - s.length);
+  const rows = ids.map(([id, all]) => `  ${id.padEnd(col)}  ${PLATFORMS.map(({ name }) => { const r = all.find((x) => x.on === name); return cell(!r ? ' ' : r.must ? '!' : '·', name, r?.must ? red : undefined); }).join('')}${dim([...new Set(all.map((r) => `/${r.skill}`))].join(' '))}`);
+  return `
+  ${' '.repeat(col)}  ${PLATFORMS.map((p) => bold(p.name)).join('  ')}
+${rows.join('\n')}
 
-! breaks for somebody and has to be fixed. The others are worth a look.
+  !  breaks for somebody and has to be fixed
+  ·  worth a look
+
 What a rule says and why: /ordinary-rule touch-target
 
-To silence one, on its line or the one above. Say why, so that the next one knows:
+To silence one, on its line or the one above. The reason is for the next reader:
   // ordinary-ignore touch-target: the row itself is the target
 `;
 }
 
 /** The command. Gives back the exit code. */
 export async function run(argv) {
-  const say = (s) => new Promise((done) => process.stdout.write(s, done));
-  const opt = { paths: [] }, flags = {};
+  const say = (s, to = process.stdout) => new Promise((done) => to.write(s, done));
+  // Whoever reads along may stop early, as head does.
+  process.stdout.on('error', (e) => process.exit(e.code === 'EPIPE' ? 0 : 2));
+  const opt = { paths: [] }, flags = {}, again = [];
   try {
     for (let i = 0; i < argv.length; i++) {
-      const [name, inline] = argv[i].split(/=(.*)/s);
-      if (!name.startsWith('-')) { opt.paths.push(argv[i]); continue; }
+      const [name, inline] = argv[i].split(/=(.*)/s), next = argv[i + 1];
+      if (!name.startsWith('-')) { opt.paths.push(argv[i]); again.push(word(argv[i])); continue; }
       if (name === '--only') {
         const v = inline ?? argv[++i];
         if (!v || v.startsWith('-')) throw new Error('--only needs the id of a rule. See all of them with --rules.');
         opt.only = [...(opt.only ?? []), ...v.split(',').map((s) => s.trim()).filter(Boolean)];
       } else if (name === '--changed') {
-        opt.changed = inline || true;
-        // The next word is a branch only when no file has that name.
-        const next = argv[i + 1];
-        if (!inline && next && !next.startsWith('-') && !existsSync(next) && git(process.cwd(), 'rev-parse', '-q', '--verify', `${next}^{commit}`)) { opt.changed = next; i++; }
+        // The next word is a branch when no file has that name.
+        opt.changed = inline || (next && !next.startsWith('-') && !existsSync(next) ? argv[++i] : true);
+        again.push(opt.changed === true ? name : `${name} ${word(opt.changed)}`);
       } else if (/^--(all|json|rules|help)$|^-h$/.test(name) && inline === undefined) flags[name.replace(/^-+/, '')] = true;
-      else throw new Error(`There is no ${name}. Try check --help.`);
+      else throw new Error(`There is no ${argv[i]}. See what there is with check --help.`);
     }
-    if (flags.help || flags.h) { await say(`${HELP}\n`); return 0; }
-    if (flags.rules) { await say(`${rules()}\n`); return 0; }
+    if (flags.help || flags.h || (argv[0] === 'help' && !existsSync('help'))) { await say(`${HELP}\n`); return 0; }
+    if (flags.rules) { await say(flags.json ? machine({ rules: PLATFORMS.flatMap((p) => p.rules.map((r) => ({ id: r.id, platform: p.name, must: r.must, skill: r.skill }))) }) : `${rules()}\n`); return 0; }
     const r = check(process.cwd(), opt);
-    if (r.none) throw new Error(`There is nothing here to read. It looks for ${[...new Set(Object.keys(KINDS))].filter((k) => /^(tsx|jsx|css|html|vue|svelte)$/.test(k)).join(', ')} and swift.`);
-    await say(flags.json ? `${JSON.stringify({ version: 1, files: r.files, skipped: r.skipped, findings: r.findings }, null, 2)}\n` : show(r, flags.all, !!opt.changed));
+    if (r.none) throw new Error(`There is nothing here to read. It reads ${READS}.\nRun it in your project, or name a folder: check src`);
+    await say(flags.json ? machine({ files: r.files, skipped: r.skipped, findings: r.findings }) : show(r, { every: flags.all, changed: !!opt.changed, again: again.map((a) => ` ${a}`).join('') }));
     return r.findings.some((f) => f.must) ? 1 : 0;
   } catch (e) {
-    console.error(`\n${process.env.DEBUG ? e.stack : e.message}\n`);
+    await say(`\n${process.env.DEBUG ? e.stack : e.message}\n\n`, process.stderr);
     return 2;
   }
 }
+const machine = (o) => `${JSON.stringify({ version: 1, ...o }, null, 2)}\n`;

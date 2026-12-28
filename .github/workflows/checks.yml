@@ -16,7 +16,12 @@ jobs:
         with:
           python-version: "3.10"
 
-      - name: Scripts compile, generated files current, contrast values hold
+      # The oldest one the commands promise to run on.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 18
+
+      - name: Scripts compile, generated files current, contrast values hold, the checker finds what it should
         run: python3 scripts/check.py
 
       - name: Every skill has frontmatter, and its name matches its directory

@@ -12,9 +12,12 @@ Checks:
   5. every skill has a gate, an end, a size limit and a place in the router
   6. every file, rule id, skill and count the text points at exists
   7. no skill depends on anything outside this repository
+  8. every rule of `ordinary check` finds its bad examples and leaves the good ones alone
 """
+import os
 import py_compile
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -212,6 +215,18 @@ print("\nself-contained")
 OUTSIDE = r"\.claude/skills/|design-engineering|frontend-design|sad-paths|mobile-native|stageshow|ordinary-craft|paid course"
 problems = [f"{d.name}: {m}" for d in docs for m in set(re.findall(OUTSIDE, d.read_text()))]
 report(not problems, "no dependency on another collection or an install path", "; ".join(problems))
+
+print("\nordinary check")
+# The one part that needs Node, so without it this is left out here, but never on the server.
+node = shutil.which("node")
+if node:
+    out = subprocess.run([node, str(ROOT / "cli" / "check" / "test.mjs")], cwd=ROOT, capture_output=True, text=True)
+    said = (out.stdout + out.stderr).strip()
+    report(out.returncode == 0, "cli/check/test.mjs", said.splitlines()[-1] if out.returncode == 0 else said)
+elif os.environ.get("CI"):
+    report(False, "cli/check/test.mjs", "there is no Node here")
+else:
+    print("  skip  cli/check/test.mjs  needs Node 18")
 
 print()
 if fails:

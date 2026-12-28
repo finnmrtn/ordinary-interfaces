@@ -1,7 +1,7 @@
 // node cli/check/test.mjs [id or word]
 // Every rule against its own examples, the readers against what is hard to read, and the command against a small project.
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -108,12 +108,23 @@ group('style', () => {
   same([s.get('width').value, s.get('height').value, s.edge('padding', 'left').value, s.edge('padding', 'top').value, s.get('fontSize').value, s.get('lineHeight').value, s.get('borderRadius').value, s.on('height')[0].variants], [24, 32, 16, 8, 14, '20px', 4, ['md']], 'classes');
   same([web('"rounded-sm h-13"', '', '^3.4.0')[0].get('borderRadius')?.value, web('"rounded-sm"', '', 'latest')[0].get('borderRadius')?.value], [undefined, undefined], 'a class that 3 does not have, and a version nobody knows');
   is(web('"h-6 card"')[0].get('height') === undefined && web('"h-6 h-8"')[0].get('height') === undefined, 'a class of the project, and two that fight');
+  for (const c of ['bg', 'text', 'border', 'bg-', 'text-[]', 'bg-red-500/[x]', 'h-[', '-', '!', 'hover:', '[&>a]:']) is(web(`"${c} h-6"`)[1].sure.some((x) => x.name === 'h-6'), `a class nobody means: ${c}`);
   is(web('"text-sm h-6"', '', '4.1.0', { 'a.css': '@import "tailwindcss"; @theme { --text-sm: 11px }' })[0].get('fontSize') === undefined, 'a size the project changed');
   const [t, c] = web('{cn("h-6", big && "h-10", { "w-3": on, "w-4": !on }, cls)}');
   same([t.get('height'), c.sure.map((x) => x.raw), c.maybe.map((l) => l.map((x) => x.raw)), c.open], [undefined, ['h-6'], [['h-10'], ['w-3'], ['w-4']], true], 'classes that may be there');
   const v = doc('a.tsx', "const v = cva('h-6', { variants: { size: { sm: 'h-8 px-2' } }, compoundVariants: [{ size: 'lg', class: 'w-4' }], defaultVariants: { size: 'sm' } }); const a = <a className={`p-${n} m-1 ${on ? 'x-1' : ''}`} />;", { 'package.json': '{"dependencies":{"tailwindcss":"4.0.0"}}' });
   same(v.classes.map((x) => x.raw).join(' '), 'h-6 h-8 px-2 w-4 m-1 x-1', 'every class in a file');
   same(v.classes.map((x) => v.text.slice(x.at, x.at + x.raw.length)).join(' '), 'h-6 h-8 px-2 w-4 m-1 x-1', 'and where it stands');
+});
+group('sheets behind a call', () => {
+  const width = (head, use, more = '') => { const d = doc('a.tsx', `import { View, StyleSheet } from 'react-native';\n${head}\nexport const A = (p) => { ${use} return <View style={s.row} />; };\n${more}`, { 'package.json': PACKAGE['React Native'] }); return style(d, d.tags[0]).get('width')?.value; };
+  is(width('const useStyles = () => { const c = useColors(); return StyleSheet.create({ row: { width: 24, color: c.ink } }); };', 'const s = useStyles();') === 24, 'useStyles()');
+  is(width('const useStyles = makeStyles((theme) => ({ row: { width: 24, color: theme.ink } }));', 'const s = useStyles();') === 24, 'makeStyles((theme) => ({ … }))');
+  is(width('', 'const s = getStyles(p.theme);', 'function getStyles(theme: Theme) { return StyleSheet.create({ row: { width: 24 } }); }') === 24, 'function getStyles(theme)');
+  is(width('', 'const s = useMemo(() => StyleSheet.create({ row: { width: 24 } }), []);') === 24, 'useMemo(() => …)');
+  is(width("import { useStyles } from './styles';", 'const s = useStyles();') === undefined, 'from another file: nobody can tell');
+  is(width('const useStyles = () => ({ ...base, row: { width: 24 } });', 'const s = useStyles();') === undefined, 'with a spread: nobody can tell');
+  is(width('const useStyles = (big) => (big ? { row: { width: 48 } } : { row: { width: 24 } });', 'const s = useStyles(p.big);') === undefined, 'one of two: nobody can tell');
 });
 group('css', () => {
   const d = doc('a.scss', '// a { b: c }\n.a, .b { color: red !important; /* ; */ &:hover { width: 1.5rem } .c & { x: $y } @media (min-width: 1px) { top: 0 } > i { @apply h-6 mt-2; } background: url(data:a;b) }\n@keyframes k { from { opacity: 0 } 50% { opacity: 1 } }\n@import "x"; .d::after { content: "}"; --a: {b:c}; margin: 1px 2px }');
@@ -198,32 +209,45 @@ group('command', () => {
   const put = (p, t) => { mkdirSync(dirname(join(at, p)), { recursive: true }); writeFileSync(join(at, p), t); };
   const run = (...args) => { const { cwd = at, env } = typeof args.at(-1) === 'object' ? args.pop() : {}; const r = spawnSync(process.execPath, [CLI, 'check', ...args], { cwd, encoding: 'utf8', env: { ...process.env, ...env } }); return { code: r.status, out: r.stdout, err: r.stderr }; };
   const git = (...a) => spawnSync('git', ['-c', 'user.name=a', '-c', 'user.email=a@example.com', '-c', 'commit.gpgsign=false', ...a], { cwd: at });
-  const small = "<Pressable onPress={go} style={{ width: 32, height: 32 }} />", row = (n, tag = small) => `import { Pressable } from 'react-native';\nexport const Row = () => (\n  <>\n${`    ${tag}\n`.repeat(n)}  </>\n);\n`;
+  const small = "<Pressable accessibilityLabel=\"Go\" onPress={go} style={{ width: 32, height: 32 }} />", row = (n, tag = small) => `import { Pressable } from 'react-native';\nexport const Row = () => (\n  <>\n${`    ${tag}\n`.repeat(n)}  </>\n);\n`;
   try {
-    is(run().code === 2 && run('nowhere').code === 2 && run('--nothing').code === 2 && run('--only', 'nothing').code === 2 && run('--changed').code === 2, 'cannot run: 2');
+    for (const [args, why] of [[[], 'nothing here to read'], [['nowhere'], 'no file or folder nowhere'], [['--nothing'], 'There is no --nothing'], [['--only', 'nothing'], 'no check for "nothing"'], [['--only', 'targets'], 'Did you mean touch-target?'], [['--only'], 'needs the id'], [['--changed'], 'needs a git repository'], [['--json'], 'nothing here to read']]) {
+      const r = run(...args);
+      is(r.code === 2 && !r.out && r.err.includes(why), `cannot run, check ${args.join(' ')}: ${r.code} ${r.out}${r.err}`);
+    }
     put('package.json', '{"dependencies":{"react-native":"0.85.0"}}');
-    put('src/Row.tsx', row(8)); put('src/Fine.tsx', row(1, '<Pressable onPress={go} />')); put('src/a.css', '.a { transition: all 1s }');
-    put('node_modules/x/index.js', row(1)); put('src/Row.test.tsx', row(1)); put('src/gen.ts', '// @generated\n'); put('App/A.swift', 'struct A: View { var body: some View { Image("a").onTapGesture { close() } } }');
+    put('src/Row.tsx', row(8)); put('src/Fine.tsx', row(1, '<Pressable accessibilityLabel="Go" onPress={go} />')); put('src/a.css', '.a { transition: all 1s }');
+    put('node_modules/x/index.js', row(1)); put('src/Row.test.tsx', row(1)); put('testdata/Row.tsx', row(1)); put('src/stories.tsx', `import type { Meta } from '@storybook/react';\n${row(1)}`); put('src/gen.ts', '// @generated\n'); put('App/A.swift', 'struct A: View { var body: some View { Image("a").onTapGesture { close() } } }');
     let r = run();
-    is(r.code === 1 && r.out.includes('src/Row.tsx') && r.out.includes('and 3 more') && /\n9 to fix, 1 to look at, in 4 files\. \d+\.\d s\n/.test(r.out), `what it prints:\n${r.out}`);
-    is(r.out.split('\n').every((l) => l.length <= 80 || l.startsWith('/')) && !r.out.includes('\x1b') && r.out.trim().split('\n').at(-1).startsWith('/ordinary-a11y fix'), 'at most 80 wide, no colour in a pipe, a line for an agent at the end');
-    is((run('--all').out.match(/touch-target/g) ?? []).length >= 8, '--all');
+    is(r.code === 1 && r.out.includes('\nsrc/Row.tsx\n  ! touch-target\n      4  32 by 32. A finger needs 44.\n         → hitSlop={6}\n         Also in lines 5, 6, 7, 8 and 3 more\n') && /\nsrc\/a\.css\n    transition-specificity\n      1  /.test(r.out) && /\n9 to fix, 1 to look at, in 4 files\. \d+\.\d s\n/.test(r.out), `what it prints:\n${r.out}`);
+    is(r.out.split('\n').every((l) => l.length <= 80 || l.startsWith('/')) && !r.out.includes('\x1b') && r.out.trim().split('\n').at(-1) === '/ordinary-a11y fix what "npx github:finnmrtn/ordinary-interfaces check --only native-elements-first,touch-target" finds', 'at most 80 wide, no colour in a pipe, a line for an agent at the end');
+    is(run('--all').out.includes('Also in lines 5, 6, 7, 8, 9, 10 and 11\n'), '--all');
     r = run('--json');
     const j = JSON.parse(r.out);
     same([Object.keys(j), Object.keys(j.findings[0]), j.files, j.skipped, j.findings.length, r.code], [['version', 'files', 'skipped', 'findings'], ['file', 'line', 'column', 'id', 'must', 'say', 'fix', 'skill'], 4, 0, 10, 1], '--json');
     is(run('src/a.css').code === 0 && run('src/a.css').out.includes('Nothing to fix, 1 to look at, in 1 file.') && run('src/Fine.tsx').out.startsWith('\nNothing found in 1 file.'), 'only one file');
-    is(run('--only', 'transition-specificity').code === 0 && run('--only=touch-target', 'src').code === 1 && run('--rules').out.includes('touch-target'), '--only and --rules');
+    is(run('--only', 'transition-specificity').code === 0 && run('--only=touch-target', 'src').code === 1, '--only');
+    is(run('--rules').out.includes('touch-target') && run('--rules').out.split('\n').every((l) => l.length <= 80) && JSON.parse(run('--rules', '--json').out).rules.length === PLATFORMS.reduce((n, p) => n + p.rules.length, 0) && run('help').out === run('--help').out && run('--help').out.split('\n').every((l) => l.length <= 80), '--rules and --help');
     same(JSON.parse(run('--json', '.', { cwd: join(at, 'src') }).out).findings[0].file, 'Row.tsx', 'from a folder inside');
     git('init', '-q'); is(run('--changed').code === 1, 'before the first commit everything is new');
     put('.gitignore', 'src/Out.tsx\nnode_modules\n'); put('src/Out.tsx', row(1)); git('add', '-A'); git('commit', '-qm', 'a'); git('branch', 'old');
-    is(run('--changed').code === 0 && /Nothing found in 0 changed files/.test(run('--changed').out) && !run().out.includes('Out.tsx'), 'nothing changed, and what git ignores');
-    put('src/Row.tsx', row(8).replace(small, '<Pressable\n      onPress={go}\n      style={{\n        width: 30,\n        height: 32,\n      }}\n    />')); put('src/New file.tsx', row(1));
+    is(run('--changed').code === 0 && run('--changed').out.startsWith('\nNothing changed that it reads.') && !run().out.includes('Out.tsx'), 'nothing changed, and what git ignores');
+    put('src/Row.tsx', row(8).replace(small, '<Pressable\n      accessibilityLabel="Go"\n      onPress={go}\n      style={{\n        width: 30,\n        height: 32,\n      }}\n    />')); put('src/New file.tsx', row(1));
     r = JSON.parse(run('--changed', '--json').out).findings.map((f) => [f.file, f.line, f.say]);
     same(r, [['src/New file.tsx', 4, '32 by 32. A finger needs 44.'], ['src/Row.tsx', 4, '30 by 32. A finger needs 44.']], '--changed sees new files and every line of a tag');
     git('add', '-A'); git('commit', '-qm', 'b');
-    is(run('--changed').code === 0 && run('--changed', 'old').code === 1 && run('--changed=old', 'src/New file.tsx').code === 1 && run('--changed=nobody').code === 2, '--changed with a branch');
+    is(run('--changed').code === 0 && run('--changed', 'old').code === 1 && run('--changed=old', 'src/New file.tsx').code === 1 && run('--changed=nobody').code === 2 && run('--changed', 'nobody').err.includes('Git knows no "nobody"') && run('--changed', 'HEAD^').code === 1, '--changed with a branch');
+    is(run('--changed', 'old', 'src/New file.tsx').out.endsWith("\n/ordinary-a11y fix 'src/New file.tsx:4'\n"), 'a name with a space in it');
+    // Moved, taken away, a link, names git puts in quotes, and what cannot be read.
+    git('mv', 'src/New file.tsx', 'src/Moved.tsx'); rmSync(join(at, 'src/Fine.tsx')); put('src/it "is".tsx', row(1)); git('add', '-A'); git('commit', '-qm', 'c'); put('src/it "is".tsx', row(2)); symlinkSync('Row.tsx', join(at, 'src/Link.tsx')); put('src/zero.tsx', '\0');
+    same(JSON.parse(run('--changed', '--json').out).findings.map((f) => `${f.file}:${f.line}`), ['src/it "is".tsx:5'], 'only the new line');
+    same(JSON.parse(run('--changed=HEAD^', '--json').out).findings.map((f) => `${f.file}:${f.line}`), ['src/it "is".tsx:4', 'src/it "is".tsx:5'], 'a file that only moved is not new');
+    r = run(); is(!r.out.includes('Link.tsx') && !r.out.includes('Fine.tsx') && r.out.includes('\n1 file could not be read: src/zero.tsx\n'), `a link, a file that is gone, one that cannot be read:\n${r.out}`);
+    rmSync(join(at, 'src/zero.tsx')); rmSync(join(at, 'src/Link.tsx')); rmSync(join(at, 'src/it "is".tsx'));
     put('src/Row.tsx', "import { Pressable } from 'react-native';\nexport const Row = () => (\n  <>\n    {/* ordinary-ignore touch-target: the row is the target */}\n    " + small + '\n    ' + small + ' {/* ordinary-ignore touch-target */}\n    {/* ordinary-ignore transition-specificity: another one */}\n    ' + small + '\n  </>\n);\n');
     same(JSON.parse(run('src/Row.tsx', '--json').out).findings.map((f) => f.line), [8], 'ordinary-ignore');
+    put('src/Long.tsx', row(20000)); const begun = performance.now(); r = run('src/Long.tsx');
+    is(r.out.includes('and 19,995 more') && performance.now() - begun < 8000, 'a very long file takes no longer than it should');
   } finally { rmSync(at, { recursive: true, force: true }); }
 });
 
