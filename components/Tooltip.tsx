@@ -127,5 +127,5 @@ export function Tooltip({ text, keys, side = 'top', wait = 500, open = false, ch
 const styles = roomy((r) => ({
   tip: { position: 'absolute', zIndex: 10, paddingHorizontal: r(11), paddingVertical: r(6), flexDirection: 'row', gap: r(8), pointerEvents: 'none', overflow: 'visible' },
   lane: { position: 'absolute', zIndex: 10, width: MOST, flexDirection: 'row', alignItems: 'flex-start', pointerEvents: 'none' },
-  hugs: { position: 'relative', flexShrink: 1, maxWidth: '100%' },
+  hugs: { position: 'relative', flexShrink: 1 },
 }));
