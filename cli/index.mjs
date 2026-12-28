@@ -23,6 +23,7 @@ ${bold('Ordinary components')}
 
   init [--style <code>]   set up the theme, in your style if you have one
   add <name...>           add components, with everything they need
+  update [name...]        bring what you have to the newest version. Files you changed stay
   show <name...>          what would come with it, the packages and the props. Copies nothing
   remove <name...>        take components out again, with everything nothing else needs
   list                    show what there is
@@ -175,10 +176,10 @@ ${missing.length ? '' : `Have it already? Say where you unpacked it:\n  add ${cl
 }
 
 const packages = new Set();
-const wrote = [], same = [], kept = [], news = [];
+const wrote = [], renewed = [], same = [], kept = [], news = [], behind = [];
 function put(file, text, older) {
-  const to = join(target, file);
-  if (existsSync(to)) {
+  const to = join(target, file), was = existsSync(to);
+  if (was) {
     const now = readFileSync(to);
     if (now.equals(Buffer.from(text))) { config.files[file] = hash(text); same.push(file); return; }
     // Changed here: it stays. If the library has something new for it since then, that is said.
@@ -188,7 +189,7 @@ function put(file, text, older) {
   mkdirSync(dirname(to), { recursive: true });
   writeFileSync(to, text);
   config.files[file] = hash(text);
-  wrote.push(file);
+  (was ? renewed : wrote).push(file);
 }
 /** What somebody asked for by name. The rest came along with it. Before this was written down, everything there counts. */
 const asked = () => config.parts ?? all.filter((i) => !i.shared && config.files[fileOf(i)]).map((i) => i.id);
@@ -204,6 +205,19 @@ function add(id) {
   const older = !!config.version && newer(config.version, x.version);
   // The file, and what stands beside it for one kind of phone or for the browser: over.web.tsx.
   for (const f of [x.file, ...(x.also ?? [])]) put(f, readFileSync(join(x.at, f), 'utf8'), older);
+}
+/** What stood here before and leans on something that is new now comes along. An old part would ask a new one for what has moved. */
+function along() {
+  const list = swift ? free.items : all, files = (i) => [i.file, ...(i.also ?? [])], by = new Map(list.map((i) => [i.id, i]));
+  for (let n = -1; n !== renewed.length;) {
+    n = renewed.length;
+    const done = new Map(), fresh = (id) => { if (!done.has(id)) { done.set(id, false); const i = by.get(id); done.set(id, !!i && (files(i).some((f) => renewed.includes(f)) || i.needs.some(fresh))); } return done.get(id); };
+    for (const i of list) {
+      if (seen.has(i.id) || !config.files[i.file] || !existsSync(join(target, i.file)) || !i.needs.some(fresh)) continue;
+      if (find(i.id)) add(i.id);
+      else if (!i.shared && !behind.includes(i.name)) behind.push(i.name);
+    }
+  }
 }
 
 // Style: button-radius-motion-icons-font-colour, for example solid-18-1-1-0-232322. -outline or -plain and -p75 may follow.
@@ -317,12 +331,15 @@ function report() {
   const say = (list, word) => list.length && console.log(`${word} ${dim(list.join(', '))}`);
   console.log('');
   say(wrote, bold('Added   '));
-  say(same, 'Same    ');
+  say(renewed, bold('Updated '));
+  if (command === 'update') { if (same.length) console.log(`Same     ${dim(`${same.length} file${same.length > 1 ? 's' : ''}`)}`); } else say(same, 'Same    ');
   say(kept, 'Kept    ');
-  if (wrote.length || chosen) console.log(`\nThey are in ${bold(config.path)}.${chosen ? ' Say --path for another place.' : ''}`);
+  if (wrote.length || renewed.length || chosen) console.log(`\nThey are in ${bold(config.path)}.${chosen ? ' Say --path for another place.' : ''}`);
   const yours = kept.filter((f) => f !== STYLE);
   if (yours.length < kept.length) console.log(`\nYour ${STYLE} stays as it is. --style with a code writes a new one.`);
   if (yours.length) console.log(`\nYou changed ${yours.join(', ')}, so ${yours.length > 1 ? 'they were' : 'it was'} left alone.${news.length ? ` There is something new for ${news.join(', ')}.` : ''} --force replaces ${yours.length > 1 ? 'them' : 'it'}.`);
+  if (behind.length) console.log(`\n${and(behind)} ${behind.length > 1 ? 'are' : 'is'} from Ordinary Pro and ${behind.length > 1 ? 'lean' : 'leans'} on files that are new now. Say where the Pro folder is, and ${behind.length > 1 ? 'they come' : 'it comes'} along:\n  update --from ./ordinary-pro`);
+  if (extra && newer(free.version, extra.version)) console.log(`\nYour Pro folder is ${extra.version}, the free parts are ${free.version}. Download the new one where you got it, so that both fit.`);
   if (rebuild) console.log(`\n${rebuild}`);
   if (!swift) hints();
   if (far) console.log(`\n${far}`);
@@ -527,12 +544,28 @@ if (command === 'list') {
   if (open.length) {
     config.parts = [...new Set([...asked(), ...open.map((i) => i.id)])];
     open.forEach((i) => add(i.id));
+    along();
     install();
     report();
     if (swift) console.log(`\nHow to use each one is at the bottom of its file.\n`);
     else console.log(`\n${open.map((i) => `import { ${i.exports.join(', ')} } from './${config.path}/${i.name}';`).join('\n')}\n`);
   }
   if (closed.length) { wall(closed); process.exitCode = 1; }
+} else if (command === 'update') {
+  project();
+  if (!saved) fail(`There is no ${CONFIG} here, so nothing was added yet.`);
+  const strange = names.filter((n) => !byName(n));
+  if (strange.length) unknown(strange);
+  if (lost && flags['--from']) fail(`There are no components in ${lost}. Point --from at the unpacked ordinary-pro folder.`);
+  const there = (i) => config.files[fileOf(i)] && existsSync(join(target, fileOf(i))), items = names.length ? [...new Set(names.map(byName))] : all.filter((i) => !i.shared && there(i)), away = items.filter((i) => !there(i));
+  if (away.length) fail(`${and(away.map((i) => i.name))} ${away.length > 1 ? 'are' : 'is'} not in ${config.path}. Get ${away.length > 1 ? 'them' : 'it'} with: add ${away.map((i) => i.id).join(' ')}`);
+  add('theme');
+  for (const i of items) if (find(i.id)) add(i.id); else behind.push(i.name);
+  along();
+  install();
+  report();
+  if (!wrote.length && !renewed.length && !kept.some((f) => f !== STYLE)) console.log('\nEverything is up to date.');
+  console.log('');
 } else if (command === 'show') {
   if (!names.length) fail('Which one? For example: show switch. See all of them with: list');
   const strange = names.filter((n) => !byName(n));

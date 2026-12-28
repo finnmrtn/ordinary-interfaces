@@ -216,17 +216,18 @@ OUTSIDE = r"\.claude/skills/|design-engineering|frontend-design|sad-paths|mobile
 problems = [f"{d.name}: {m}" for d in docs for m in set(re.findall(OUTSIDE, d.read_text()))]
 report(not problems, "no dependency on another collection or an install path", "; ".join(problems))
 
-print("\nordinary check")
-# The one part that needs Node, so without it this is left out here, but never on the server.
+print("\ncommands")
+# These need Node, so without it they are left out here, but never on the server.
 node = shutil.which("node")
-if node:
-    out = subprocess.run([node, str(ROOT / "cli" / "check" / "test.mjs")], cwd=ROOT, capture_output=True, text=True)
-    said = (out.stdout + out.stderr).strip()
-    report(out.returncode == 0, "cli/check/test.mjs", said.splitlines()[-1] if out.returncode == 0 else said)
-elif os.environ.get("CI"):
-    report(False, "cli/check/test.mjs", "there is no Node here")
-else:
-    print("  skip  cli/check/test.mjs  needs Node 18")
+for file in ("cli/test.mjs", "cli/check/test.mjs"):
+    if node:
+        out = subprocess.run([node, str(ROOT / file)], cwd=ROOT, capture_output=True, text=True)
+        said = (out.stdout + out.stderr).strip()
+        report(out.returncode == 0, file, said.splitlines()[-1] if out.returncode == 0 else said)
+    elif os.environ.get("CI"):
+        report(False, file, "there is no Node here")
+    else:
+        print(f"  skip  {file}  needs Node 18")
 
 print()
 if fails:
