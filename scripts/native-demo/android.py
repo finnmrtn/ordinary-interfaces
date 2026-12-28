@@ -177,7 +177,7 @@ def walk(way='', use=True, still=False):
         shell(f"am start -W -n {APP}/.MainActivity -a android.intent.action.VIEW -d 'ordinary://{name}'")
         time.sleep(0.8)
         # What never stands still is only looked at.
-        there = name == 'spinner' or find('#part', 15) or find('#open', 1)
+        there = name == 'spinner' or find('#tipped' if name == 'tooltip' else '#part', 15) or find('#open', 1)
         if not there:
             p.miss('nothing on the page' if alive() else 'the app is gone')
         if alive() and not still:

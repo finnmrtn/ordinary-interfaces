@@ -127,7 +127,7 @@ function Figure({ d, p, face, wide, children }: { d: number; p: SharedValue<numb
 }
 
 /** A number to type or to drag. The limits wait until you leave, so you can write 12 even if 1 is too little. */
-export function NumberField({ value, onChange, min = -Infinity, max = Infinity, step = 1, decimals = 0, locale: said, drag = true, limits, hint, input, ref, ...p }: Props) {
+export function NumberField({ value, onChange, min = -Infinity, max = Infinity, step = 1, decimals = `${step}`.split('.')[1]?.length ?? 0, locale: said, drag = true, limits, hint, input, ref, ...p }: Props) {
   const t = useTheme(p.look, said), { locale } = t, way = useWay(), edge = limits ?? ((v: number) => wordOf(t, v === max ? 'most' : 'least', '', v));
   const show = (n: number | null) => (n === null ? '' : typed(locale, n, [0, decimals]));
   // While someone writes, the text is theirs. Outside of that it follows the value.

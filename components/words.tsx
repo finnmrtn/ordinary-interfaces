@@ -19,25 +19,25 @@ const Around = createContext<TextStyle['fontWeight']>(undefined);
 /** What the theme adds, or nothing. A part that holds its words to 1 has cells of its own and grows them itself, by `grown`. */
 function useDress({ style, maxFontSizeMultiplier: own, allowFontScaling, held: fixed }: Said) {
   const t = useTheme(), around = useContext(Around), scale = textScale();
-  // A browser never lets words grow. Only a test that plays a phone with large text does.
-  const played = scale !== 1 && textScale.played;
+  // A browser never lets words grow. Only a test that plays a phone with large text does. And Android keeps the words to their limit but not the lines they stand on, so there both are worked out here.
+  const played = scale !== 1 && (textScale.played || android);
   if (!t.fonts && t.grow === undefined && !played) return null;
   const flat = (StyleSheet.flatten(style as StyleProp<TextStyle>) ?? {}) as TextStyle, add: { fontFamily?: string; fontWeight?: TextStyle['fontWeight']; fontSize?: number; lineHeight?: number } = {}, held = fixed || own === 1 || allowFontScaling === false;
   const weight = flat.fontWeight ?? around, limit = held ? own ?? (t.grow === undefined ? own : 1.2) : t.grow ?? own;
   // A family of yours that the theme does not know stays.
   if (t.fonts && (!flat.fontFamily || flat.fontFamily === t.font) && ('fontFamily' in flat || flat.fontWeight !== undefined || around === undefined)) Object.assign(add, faceOf(t, weight));
   if (played && own !== 1 && allowFontScaling !== false) {
-    const k = limit ? Math.min(scale, limit) : scale;
+    const own1 = android ? textScale(flat.fontSize) : scale, k = limit ? Math.min(own1, limit) : own1;
     if (flat.fontSize) add.fontSize = flat.fontSize * k;
     if (flat.lineHeight) add.lineHeight = flat.lineHeight * k;
   }
-  return { weight: t.fonts ? weight ?? '400' : undefined, props: { style: [style, add] as any, maxFontSizeMultiplier: limit ?? undefined } };
+  return { weight: t.fonts ? weight ?? '400' : undefined, props: { style: [style, add] as any, maxFontSizeMultiplier: limit ?? undefined, ...(played && android ? { allowFontScaling: false } : null) } };
 }
 /** One of the `words` of your theme without a name in it, for a button that shows it: "Show", out of "Show *". */
 export const wordAlone = (t: Theme, key: keyof Theme['words']) => upper(t, wordOf(t, key).trim());
 const alone = (x: React.ReactNode) => typeof x === 'string' || typeof x === 'number';
 
-const web = Platform.OS === 'web';
+const web = Platform.OS === 'web', android = Platform.OS === 'android';
 const FROM_START = { textAlign: ALIGN.start } as const, AS_WRITTEN = (web ? { writingDirection: 'ltr', unicodeBidi: 'isolate' } : { writingDirection: 'ltr' }) as TextStyle;
 /** From right to left all words start at the right, also foreign ones: a browser would go by their letters. And figures keep their order. From left to right this is nothing. */
 function useSide(style: unknown, says: React.ReactNode) {

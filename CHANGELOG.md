@@ -27,8 +27,13 @@ set:
   focus, and closing a dialog in the middle of its way no longer loses it.
 - **Fixed: `Chip` ended the app on a phone**, and so did `Drawer` for people who asked for less motion and `Banner` when it left
   its sign behind. They asked for something that only a browser has, or that does not exist inside an animation, so it never
-  showed in a browser. Every free component is now opened and used on an iPhone in the simulator with each change, with and
-  without motion.
+  showed in a browser. On Android `SearchField`, `Select` and a menu with ticks ended the app as well: they called a row by a
+  name that Android does not know. Every free component is now opened and used on an iPhone in the simulator and on an
+  Android phone with each change, with and without motion and with text at twice its size.
+- **Fixed: large text on Android.** React Native keeps words to their limit there but not the lines they stand on, and Android
+  lets large words grow less than small ones. The parts now work out both, so a box stands beside its word and a
+  number in the middle of its dot.
+- `NumberField` takes its `decimals` from `step`: with a step of 0.5 it no longer rounds 82.5 to 83.
 - The greys are a little warmer and the quiet ground is lighter (`quiet`, `muted`), and `heart` is a red for a like that does not read as a
   warning. `pop.grape` is gone: name your own colour if you used it.
 

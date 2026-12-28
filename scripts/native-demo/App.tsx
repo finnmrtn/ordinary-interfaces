@@ -85,7 +85,7 @@ const PAGES: Record<string, () => React.ReactNode> = {
   chip: () => <Hold of={false}>{(v, set) => <View style={s.row}><Chip testID="part" label="Garden" selected={v} onPress={() => set(!v)} /></View>}</Hold>,
   confirmdialog: () => <Hold of={false}>{(open, set) => <Said>{(say) => <><Button testID="open" label="Delete the album" onPress={() => set(true)} /><ConfirmDialog testID="part" open={open} onClose={() => set(false)} title="Delete the album?" note="The pictures stay." confirm="Delete it" onConfirm={async () => { await wait(300); say('deleted'); }} /></>}</Said>}</Hold>,
   context: () => <Said>{(say) => <ContextMenu testID="part" label="Picture" items={[{ id: 'edit', label: 'Edit', onPress: () => say('edit') }, { id: 'gone', label: 'Delete', danger: true, onPress: () => say('delete') }]}><View style={s.picture} /></ContextMenu>}</Said>,
-  count: () => <CharacterCount testID="part" value="For Ada and Jonas" max={32} />,
+  count: () => <CharacterCount testID="part" value="For Ada and Jonas, with love" max={32} />,
   dialog: () => <Hold of={false}>{(open, set) => <Hold of="">{(name, setName) => <><Button testID="open" label="Name the trip" onPress={() => set(true)} /><Dialog testID="part" open={open} onClose={() => set(false)} title="Name the trip" actions={[{ id: 'cancel', label: 'Cancel', onPress: () => set(false) }, { id: 'save', label: 'Save', onPress: () => set(false) }]}><TextField testID="name" label="Name" value={name} onChange={setName} /></Dialog></>}</Hold>}</Hold>,
   drawer: Side,
   fielderror: () => <Hold of={false}>{(bad, set) => <><Button testID="open" label="Check it" onPress={() => set(!bad)} /><FieldError testID="part" hint="We only write about your order">{bad ? 'The ending is missing' : undefined}</FieldError></>}</Hold>,

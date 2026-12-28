@@ -91,7 +91,8 @@ function Lit({ d, word, small, look, on, asleep }: { d?: string; word?: string; 
   return (
     <View style={{ maxWidth: '100%', opacity: asleep ? 0.78 : 1 }}>
       <Animated.View style={[s.both, dim]}>{both(t.look === 'plain' || asleep ? t.quiet : t.text)}</Animated.View>
-      <Animated.View style={[StyleSheet.absoluteFill, s.both, lit]}>{both(asleep ? t.quiet : t.look === 'plain' ? t.text : t.onAccent)}</Animated.View>
+      {/* A hair wider: a phone rounds, and would cut the word it has just measured. */}
+      <Animated.View style={[StyleSheet.absoluteFill, s.both, { [SIDE.end]: -1 }, lit]}>{both(asleep ? t.quiet : t.look === 'plain' ? t.text : t.onAccent)}</Animated.View>
     </View>
   );
 }

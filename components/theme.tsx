@@ -1,5 +1,5 @@
 import React, { createContext, forwardRef, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Dimensions, PixelRatio, Platform, Pressable, StyleSheet, View, type ImageStyle, type PressableProps, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { Dimensions, PixelRatio, Platform, Pressable, StyleSheet, View, type AccessibilityRole, type ImageStyle, type PressableProps, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import Animated, { ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming, type AnimatedStyle } from 'react-native-reanimated';
 import { targetOf, useReach, type Reach } from './reach';
 import { keyOf, Turned, useWay, type Dir, type Way } from './way';
@@ -168,9 +168,15 @@ export function useTheme(look?: Look, said?: string): Theme {
   return useMemo(() => (own ? { ...t, look: look || t.look, locale: locale || t.locale } : t), [t, own, look, locale]);
 }
 
-/** How large somebody wants to read. Words in a browser never follow it, so a test there can play a phone: `window.textScale = 2`. */
-export function textScale(): number {
-  if (Platform.OS !== 'web') return PixelRatio.getFontScale();
+/** From version 14 on Android lets large words grow less than small ones. These are its own steps: how large 12, 14, 18 … become at each setting. */
+const FROM = [12, 14, 18, 20, 24, 30, 100], SET = [1, 1.3, 1.5, 1.8, 2], INTO = [FROM, [15.6, 18.8, 21.6, 23.6, 26.4, 30, 100], [18, 22, 24, 26, 28, 30, 100], [21.6, 24.4, 27.6, 30.8, 32.8, 34.8, 100], [24, 26, 30, 34, 36, 38, 100]];
+const between = (x: number, xs: number[], ys: number[]) => { const i = Math.max(1, xs.findIndex((v) => v >= x)); return ys[i - 1] + ((ys[i] - ys[i - 1]) * (x - xs[i - 1])) / (xs[i] - xs[i - 1]); };
+/** How large somebody wants to read, for words of this size. Words in a browser never follow it, so a test there can play a phone: `window.textScale = 2`. */
+export function textScale(size = 16): number {
+  if (Platform.OS !== 'web') {
+    const set = PixelRatio.getFontScale();
+    return Platform.OS !== 'android' || Number(Platform.Version) < 34 || set <= 1 || set > 2 || size <= 12 ? set : size >= 100 ? 1 : between(set, SET, INTO.map((to) => between(size, FROM, to))) / size;
+  }
   const said = Number((globalThis as any).textScale) || 1;
   textScale.played = said !== 1;
   return said;
@@ -178,7 +184,7 @@ export function textScale(): number {
 textScale.played = false;
 /** By how much words that `grow` really are larger. 1 as long as nobody asks. */
 function useGrown(grow?: number) {
-  const [scale, set] = useState(textScale), asks = grow !== undefined;
+  const [scale, set] = useState(() => textScale()), asks = grow !== undefined;
   useEffect(() => {
     if (!asks) return;
     set(textScale());
@@ -347,6 +353,9 @@ export function roomy<T extends Record<string, ViewStyle | TextStyle | ImageStyl
     return made;
   };
 }
+
+/** What a row to choose from is called. A browser knows more kinds than a phone, and Android ends the app at one it has never heard of. */
+export const kindOf = (x: 'option' | 'menuitemradio' | 'menuitemcheckbox') => (Platform.OS === 'web' ? x : { option: 'button', menuitemradio: 'radio', menuitemcheckbox: 'checkbox' }[x]) as AccessibilityRole;
 
 export { setHaptics, tick } from './haptics';
 export { targetOf } from './reach';

@@ -7,7 +7,7 @@ import { useReducedMotion } from './calm';
 import { unnamed, within, type Fit } from './fit';
 import { Pulls } from './over';
 import { Drawn, pointing, Scroll, SIDE, Sign, SIGNS, SwapText } from './parts';
-import { buttonType, ground, halo, light, Press, roomOf, roomy, sideOf, tick, useTheme, wordOf, type Theme, type Weight } from './theme';
+import { buttonType, ground, halo, kindOf, light, Press, roomOf, roomy, sideOf, tick, useTheme, wordOf, type Theme, type Weight } from './theme';
 import { keyOf, lettersOf, runs, useWay } from './way';
 import { NO_FRAME, document, getComputedStyle, matchMedia, window, type HTMLElement, type KeyboardEvent, type Node, type PointerEvent, type TouchEvent } from './web';
 import { AnimatedText, Text, Whole } from './words';
@@ -597,7 +597,7 @@ export function Rows({ rows, label, role, start = -1, onPick, onDeeper, onBack, 
             radius={Math.max(4, t.radius - 6)}
             veil="transparent" touch={`${t.text}12`}
             disabled={r.disabled}
-            accessibilityRole={(role === 'listbox' ? 'option' : r.on === undefined ? 'menuitem' : r.one ? 'menuitemradio' : 'menuitemcheckbox') as never}
+            accessibilityRole={role === 'menu' && r.on === undefined ? 'menuitem' : kindOf(role === 'listbox' ? 'option' : r.one ? 'menuitemradio' : 'menuitemcheckbox')}
             accessibilityLabel={`${r.label}${r.note ? `, ${r.note}` : ''}`}
             accessibilityState={{ disabled: r.disabled, selected: role === 'listbox' ? !!r.on : undefined, checked: role === 'menu' ? r.on : undefined }}
             {...(web ? ({ 'aria-selected': role === 'listbox' ? !!r.on : undefined, 'aria-checked': role === 'menu' ? r.on : undefined, 'aria-haspopup': r.deeper ? 'menu' : undefined } as object) : {})}

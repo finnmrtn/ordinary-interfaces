@@ -9,7 +9,7 @@ import { within } from './fit';
 import { useSeen } from './glance';
 import { Sign } from './parts';
 import { TextField } from './TextField';
-import { penOf, Press, roomOf, roomy, tick, useTheme, wordOf } from './theme';
+import { kindOf, penOf, Press, roomOf, roomy, tick, useTheme, wordOf } from './theme';
 import { MEASURED, useWay } from './way';
 import { Text, Whole } from './words';
 
@@ -136,9 +136,9 @@ export function SearchField({ value, onChange, find, onPick, recent = [], wait =
       <Animated.View style={[{ overflow: 'hidden', marginHorizontal: out }, room]}>
         <Animated.View onLayout={(e) => setTall(e.nativeEvent.layout.height)} style={[s.list, fresh]}>
           {shows && !asked && <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={{ fontSize: 14, lineHeight: 20, color: t.quiet, fontFamily: t.font, paddingHorizontal: pad, paddingBottom: 4 }}>{w.recent}</Text>}
-          <View testID={shows ? within(id, 'list') : undefined} nativeID={list} accessibilityRole={'listbox' as never} accessibilityLabel={p.label} style={{ opacity: state === 'busy' ? 0.5 : 1 }}>
+          <View testID={shows ? within(id, 'list') : undefined} nativeID={list} role={'listbox' as never} accessibilityLabel={p.label} style={{ opacity: state === 'busy' ? 0.5 : 1 }}>
             {shows && state !== 'failed' && rows.map((r, i) => (
-              <Press key={r.id} testID={within(id, r.id)} nativeID={`${list}-${i}`} inset radius={Math.max(4, Math.min(t.radius, 24) - 4)} tabIndex={-1} accessibilityRole={'option' as never} aria-selected={i === at} accessibilityLabel={`${r.label}${r.note ? `, ${r.note}` : ''}`} onPress={() => pick(r)} style={[s.row, { paddingHorizontal: pad, backgroundColor: i === at ? t.muted : 'transparent' }]}>
+              <Press key={r.id} testID={within(id, r.id)} nativeID={`${list}-${i}`} inset radius={Math.max(4, Math.min(t.radius, 24) - 4)} tabIndex={-1} accessibilityRole={kindOf('option')} aria-selected={i === at} accessibilityLabel={`${r.label}${r.note ? `, ${r.note}` : ''}`} onPress={() => pick(r)} style={[s.row, { paddingHorizontal: pad, backgroundColor: i === at ? t.muted : 'transparent' }]}>
                 {/* The room of the clock stays, so every name stands under the word in the field, before and after the first letter. The line for nothing found stands there as well. */}
                 <View style={{ width: 20, marginStart: -AIR }}>{!asked && <Sign d={CLOCK} size={20} color={t.quiet} />}</View>
                 <View style={{ flex: 1 }}>
