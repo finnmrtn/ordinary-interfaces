@@ -2,9 +2,9 @@ import React, { useEffect, useRef } from 'react';
 import { View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import type { Fit } from './fit';
-import { countText, type Count } from './route';
+import { countText, newOnes, type Count } from './route';
 import { ground, onColor, roomOf, roomy, seen as readable, useTheme } from './theme';
-import { Text } from './words';
+import { Text, Whole } from './words';
 
 type Tone = 'quiet' | 'main' | 'good' | 'wait' | 'bad';
 type Props = Fit & {
@@ -25,7 +25,7 @@ type Props = Fit & {
 };
 
 /** A word or a number on something. A new number gives a small hop, and it cuts itself free from what is behind it. */
-export function Badge({ text, tone = 'quiet', small, count = 0, says = 'new', round, on, children, testID, accessibilityHint }: Props) {
+export function Badge({ text, tone = 'quiet', small, count = 0, says, round, on, children, testID, accessibilityHint }: Props) {
   const t = useTheme();
   const s = styles(t);
   const there = count === true || count > 0;
@@ -44,14 +44,14 @@ export function Badge({ text, tone = 'quiet', small, count = 0, says = 'new', ro
     return (
       <View style={s.hug}><View style={[s.word, { minHeight: small ? 22 : 28, paddingEnd: side, paddingStart: dot && !bare ? side - 1 : side, borderRadius: Math.min(t.radius, 14) }, main ? { backgroundColor: t.accent } : ground(t)]}>
         {!!dot && <View aria-hidden style={{ width: small ? 7 : 8, height: small ? 7 : 8, borderRadius: 4, backgroundColor: dot }} />}
-        <Text testID={testID} accessibilityHint={accessibilityHint} numberOfLines={1} maxFontSizeMultiplier={1.4} style={{ flexShrink: 1, fontSize: small ? 13 : 15, lineHeight: small ? 18 : 20, fontWeight: main && readable(t.onAccent, t.accent) < 65 ? '600' : '500', color: main ? t.onAccent : t.text, fontFamily: t.font }}>{text}</Text>
+        <Whole testID={testID} accessibilityHint={accessibilityHint} numberOfLines={1} maxFontSizeMultiplier={1.4} style={{ flexShrink: 1, fontSize: small ? 13 : 15, lineHeight: small ? 18 : 20, fontWeight: main && readable(t.onAccent, t.accent) < 65 ? '600' : '500', color: main ? t.onAccent : t.text, fontFamily: t.font }}>{text}</Whole>
       </View></View>
     );
   }
   const [loud, ink] = tone === 'main' ? [t.accent, t.onAccent] : [t.danger, onColor(t.danger, true)];
   const point = shown.current === true, size = point ? 12 : 20, out = round ? 0 : point ? -3 : -7;
   // A longer number grows to both sides, so it does not cover the sign it belongs to.
-  const aside = point ? 0 : (countText(shown.current).length - 1) * 4;
+  const aside = point ? 0 : (countText(t, shown.current).length - 1) * 4;
   return (
     <View style={s.hug}><View>
       {children}
@@ -60,11 +60,11 @@ export function Badge({ text, tone = 'quiet', small, count = 0, says = 'new', ro
         testID={there ? testID : undefined}
         accessibilityHint={accessibilityHint}
         accessible={there}
-        accessibilityLabel={there ? (count === true ? says : `${countText(count)} ${says}`) : undefined}
+        accessibilityLabel={there ? newOnes(t, count, says) : undefined}
         role={'status' as never}
         style={[s.count, { minWidth: size, height: size, borderRadius: size / 2, paddingHorizontal: point ? 0 : 5, end: out - aside, top: out, backgroundColor: loud, boxShadow: `0 0 0 2.5px ${on ?? t.surface}` }, look]}
       >
-        {!point && <Text held aria-hidden numberOfLines={1} maxFontSizeMultiplier={1.2} style={[s.num, { color: ink, fontFamily: t.font }]}>{countText(shown.current)}</Text>}
+        {!point && <Text held aria-hidden numberOfLines={1} maxFontSizeMultiplier={1.2} style={[s.num, { color: ink, fontFamily: t.font }]}>{countText(t, shown.current)}</Text>}
       </Animated.View>
     </View></View>
   );

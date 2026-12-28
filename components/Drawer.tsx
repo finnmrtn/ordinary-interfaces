@@ -11,9 +11,10 @@ import { Window } from './over';
 import { Around, corner, useEscape } from './popup';
 import { dimOf, light, penOf, Press, tick, useSpeed, useTheme, wordOf } from './theme';
 import { useWay } from './way';
-import { NO_FRAME } from './web';
+import { document, NO_FRAME } from './web';
 
 type Props = Fit & {
+  /** Open from the start it simply stands there, and leaves the focus where it is. */
   open: boolean;
   onChange: (open: boolean) => void;
   /** What lies in the drawer. */
@@ -47,6 +48,9 @@ export function Drawer({ open, onChange, menu, children, label, side = 'left', w
   const [there, setThere] = useState(open);
   if (open && !there) setThere(true);
   const wide = all ? Math.min(width, all - 56) : width, ahead = side === 'left', dir = useWay() * (ahead ? 1 : -1);
+  // Open from the start: it is simply there, and takes the focus from nobody.
+  const born = useRef(open);
+  if (!open) born.current = false;
   const x = useSharedValue(0); // how much of it shows, in points
   const from = useSharedValue(0), start = useSharedValue(0), fast = useSharedValue(0), held = useSharedValue(false), speed = useSpeed();
   // For people who asked for less movement: how much of the drawer, and of a page that got another place, is in sight.
@@ -61,6 +65,7 @@ export function Drawer({ open, onChange, menu, children, label, side = 'left', w
     if (!ready || (own && held.value)) return;
     const velocity = fast.value;
     fast.value = 0;
+    if (born.current) { x.value = wide; return; }
     if (still) {
       const gone = (done?: boolean) => { 'worklet'; if (!done || held.value) return; x.value = 0; seen.value = 1; scheduleOnRN(setThere, false); };
       const to = open ? wide : 0, same = x.value === to;
@@ -80,10 +85,16 @@ export function Drawer({ open, onChange, menu, children, label, side = 'left', w
     }
     x.value = withSpring(open ? wide : 0, { ...t.spring, duration: t.spring.duration * (open ? 1 : 0.8), velocity, overshootClamping: !open }, (done) => { if (done && !open && !held.value) scheduleOnRN(setThere, false); });
   }, [open, wide, ready, own, x, fast, held, t.spring, still, kind, seen, page]);
-  useTrap(panel, open && there && ready);
+  useTrap(panel, open && there && ready && !born.current);
+  // Closed from inside it, the focus goes to the sign on the page, for nobody had it before.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !open || !born.current) return;
+    const el = panel.current;
+    return () => { if (el?.contains(document.activeElement)) stage.current?.querySelector?.('[aria-expanded]')?.focus({ preventScroll: true }); };
+  }, [open]);
   useHeldPage(own && open);
   useBack(open, () => onChange(false));
-  useEscape(open, () => onChange(false), stage);
+  useEscape(open && !born.current, () => onChange(false), stage);
 
   const [pull, back] = useMemo(() => {
     const begin = () => setThere(true);
@@ -132,7 +143,7 @@ export function Drawer({ open, onChange, menu, children, label, side = 'left', w
       testID={testID}
       accessibilityHint={accessibilityHint}
       role="dialog"
-      aria-modal
+      aria-modal={born.current ? undefined : true}
       aria-label={label}
       accessibilityViewIsModal
       onAccessibilityEscape={() => onChange(false)}

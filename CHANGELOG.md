@@ -11,6 +11,23 @@ set:
 
 ## [Unreleased]
 
+## [3.16.0] / 2026-12-28
+
+- **New and free: `themepicker`.** Light, dark or as the phone says, as three small screens, as words, or as one button
+  that goes round them.
+- **The components speak your language.** Every word they say by themselves stands in `words` of the theme, also what only a
+  screen reader hears. A word that goes with a number has a form for each plural. Numbers and dates are written the way the
+  phone does it, or as `locale` in the theme says. Tried with German and Russian words, and from right to left.
+- **Text grows to 200 percent.** `grow` in the theme is 2 now, as WCAG 1.4.4 asks for, and can be set lower. Rows turn into
+  columns, buttons and fields get higher, and no word is cut.
+- **`update` brings what you have to the newest version**, all of it or the ones you name. A file you changed stays, and you
+  hear that there is something new for it. `add` now takes along the older parts that lean on a shared file that has
+  changed. Without that, an old part could ask a new file for something that had moved.
+- Movements start where they belong: a drawer, a popover or a tooltip may stand open from the start without taking the
+  focus, and closing a dialog in the middle of its way no longer loses it.
+- The greys are a little warmer and the quiet ground is lighter (`quiet`, `muted`), and `heart` is a red for a like that does not read as a
+  warning. `pop.grape` is gone: name your own colour if you used it.
+
 ## [3.15.0] / 2026-12-28
 
 - **`check` reads the code of an interface and says, with a number, where it breaks a rule.** React Native, SwiftUI

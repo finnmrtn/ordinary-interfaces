@@ -1,8 +1,8 @@
 import React, { createContext, useCallback, useContext, useRef, useState } from 'react';
-import { Platform, StyleSheet, Text as Plain, TextInput as Box, View, type StyleProp, type TextInputProps, type TextProps, type TextStyle } from 'react-native';
+import { Platform, StyleSheet, Text as Plain, TextInput as Box, View, type LayoutChangeEvent, type StyleProp, type TextInputProps, type TextProps, type TextStyle } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useNeighbour } from './reach';
-import { faceOf, textScale, useTheme, wordOf, type Theme } from './theme';
+import { faceOf, textScale, upper, useTheme, wordOf, type Theme } from './theme';
 import { ALIGN, figures, useWay } from './way';
 import { document, getComputedStyle, type HTMLInputElement } from './web';
 
@@ -34,7 +34,7 @@ function useDress({ style, maxFontSizeMultiplier: own, allowFontScaling, held: f
   return { weight: t.fonts ? weight ?? '400' : undefined, props: { style: [style, add] as any, maxFontSizeMultiplier: limit ?? undefined } };
 }
 /** One of the `words` of your theme without a name in it, for a button that shows it: "Show", out of "Show *". */
-export const wordAlone = (t: Theme, key: keyof Theme['words']) => { const x = wordOf(t, key).trim(); return x.slice(0, 1).toUpperCase() + x.slice(1); };
+export const wordAlone = (t: Theme, key: keyof Theme['words']) => upper(t, wordOf(t, key).trim());
 const alone = (x: React.ReactNode) => typeof x === 'string' || typeof x === 'number';
 
 const web = Platform.OS === 'web';
@@ -75,7 +75,7 @@ export function TextInput({ ref, airy, ...given }: TextInputProps & Spot & { air
 // No word breaks in two. A part whose words may run out of room asks here how wide the longest one is.
 
 /** By how much words that may grow up to `most` are larger right now. */
-export const grownBy = (t: Theme, most: number) => { const limit = t.grow ?? most, scale = textScale(); return Math.max(1, limit ? Math.min(limit, scale) : scale); };
+export const grownBy = (t: Theme, most: number) => { if (most === 1) return 1; const limit = t.grow ?? most, scale = textScale(); return Math.max(1, limit ? Math.min(limit, scale) : scale); };
 /** The smallest a part makes words so they fit: 11, and what is large because somebody asked for it stays at 14 or more. */
 export const leastOf = (k: number) => Math.min(11, 14 / k);
 /** What a line keeps together. It may end at a space, after a hyphen, and in scripts that write without spaces between any two letters. */
@@ -94,6 +94,42 @@ export function useLongest(all: string[], style: TextStyle & { fontSize: number 
   if (!asks(Math.max(...all.map((x) => x.length)) * style.fontSize * grownBy(t, most) * 0.66)) return [undefined, null];
   const each = all.map((x) => got[x]);
   return [each.every((x) => x !== undefined) ? Math.max(...each) : undefined, <Probes key="probes" words={all} most={most} style={style} onWide={(x, w) => setGot((m) => (m[x] === w ? m : { ...m, [x]: w }))} />];
+}
+/**
+ * Words that nothing cuts once somebody asked for large text: they take the lines they need, and before their longest word would break in two all of them get a little smaller, never below 14.
+ * At the usual size this is `Text` with its `numberOfLines`, or what `as` says. Give the box around it a `minHeight`, not a `height`. `says` is the plain text, where there are pieces inside. With `line` it stays one line, and only gets smaller. A single word in a box that is too narrow for it even then ends in dots.
+ */
+export function Whole({ as: Say = Text, says, line, ...given }: Omit<TextProps, 'style'> & Spot & { style?: unknown; as?: React.ElementType; says?: string; line?: boolean }) {
+  const p = given as TextProps, plain = says ?? p.children;
+  return useTheme().grown > 1 && typeof plain === 'string' ? <Fitted Say={Say} says={plain} line={line} {...p} /> : <Say {...p} />;
+}
+// Until a browser has said how much room there is and how long the words are, a word may break anywhere. Else it would push a box that hugs it as wide as itself, and nobody would learn that there is less.
+const UNBROKEN = { overflowWrap: 'normal' } as object, ANYWHERE = { overflowWrap: 'anywhere' } as object;
+function Fitted({ Say, says, line, children, style, numberOfLines, ...p }: TextProps & { Say: React.ElementType; says: string; line?: boolean }) {
+  const t = useTheme(), most = p.maxFontSizeMultiplier ?? 1.4, { fontSize: size = 16, lineHeight, fontWeight, fontVariant, letterSpacing, padding, paddingHorizontal: side = padding, paddingStart = side, paddingEnd = side } = (StyleSheet.flatten(style) ?? {}) as TextStyle, air = (Number(paddingStart) || 0) + (Number(paddingEnd) || 0);
+  const [wide, setWide] = useState(0), [long, probes] = useLongest(line ? [says] : pieces(says), { fontSize: size, fontWeight, fontVariant, letterSpacing, fontFamily: t.font }, most, (w) => !!wide && w > wide);
+  // `most` 1 says that the size is the large one already.
+  const least = most === 1 ? Math.min(14, size) : leastOf(grownBy(t, most)), one = line || (!!long && (wide / long) * size < least && pieces(says).length === 1), fine = long && long > wide + (web ? 1 : 0) ? Math.max(least, Math.floor((wide / long) * size * 4) / 4) : size;
+  // A box that hugs its words gets a little narrower with them. That is no reason to make them smaller once more.
+  const fit = (e: LayoutChangeEvent) => { const w = e.nativeEvent.layout.width - air; setWide((was) => (w < was && was - w <= 2 ? was : w)); p.onLayout?.(e); };
+  return <>{probes}<Say {...p} numberOfLines={one ? 1 : undefined} onLayout={fit} style={[style, { minWidth: 0 }, web && (!wide || (probes && !long) ? ANYWHERE : fine > least && UNBROKEN), fine < size && { fontSize: fine, lineHeight: lineHeight && Math.round((lineHeight * fine) / size) }]}>{children}</Say></>;
+}
+/** Whether a row no longer has room for what stands in it, because somebody asked for large text. Then it becomes a column. `place` goes on the row, `piece(i)` on everything in it, `rest` is what the row holds besides, and `words` say when to look again. */
+export function useColumn(words: string, rest: number) {
+  const big = useTheme().grown > 1, [tight, setTight] = useState(''), seen = useRef({ wide: 0, each: [] as number[], need: 0 }).current, down = big && tight === words;
+  const ask = () => { if (!down) seen.need = seen.each.reduce((a, b) => a + b, rest); setTight(seen.need > seen.wide + 1 ? words : ''); };
+  return {
+    down,
+    place: big ? (e: LayoutChangeEvent) => { seen.wide = e.nativeEvent.layout.width; ask(); } : undefined,
+    piece: (i: number) => (big && !down ? (e: LayoutChangeEvent) => { seen.each[i] = e.nativeEvent.layout.width; if (seen.wide) ask(); } : undefined),
+    /** On each thing in the row: it says how much room it really wants. */
+    whole: big && !down ? { flexShrink: 0 } : undefined,
+  };
+}
+/** How high things really are, by name, for a list that puts its rows at places it works out. Only measured once somebody asked for large text, otherwise there is nothing in it. What comes second goes on what is in the row. */
+export function useHeights(): [Record<string, number>, (id: string) => ((e: LayoutChangeEvent) => void) | undefined] {
+  const big = useTheme().grown > 1, [all, setAll] = useState<Record<string, number>>({});
+  return [big ? all : {}, (id) => (big ? (e) => { const h = Math.ceil(e.nativeEvent.layout.height); setAll((m) => (m[id] === h ? m : { ...m, [id]: h })); } : undefined)];
 }
 const s = StyleSheet.create({
   unseen: { position: 'absolute', left: 0, top: 0, width: 1, height: 1, overflow: 'hidden', opacity: 0, pointerEvents: 'none' },

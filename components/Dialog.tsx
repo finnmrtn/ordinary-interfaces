@@ -11,7 +11,7 @@ import { MEASURED } from './way';
 import { Around, corner, lost, useEscape } from './popup';
 import { dimOf, roomOf, roomy, useTheme, useTwice } from './theme';
 import type { HTMLElement } from './web';
-import { Text } from './words';
+import { Text, Whole } from './words';
 
 export type DialogAction = { /** Its test id is the one of the dialog with this behind it. Without it, its place: 0, 1, 2. */ id?: string; /** The whole test id, taken as it is, for tests you have already. */ testID?: string; label: string; onPress: () => void; kind?: 'main' | 'quiet' | 'danger'; busy?: boolean; busyLabel?: string; disabled?: boolean; /** Has the focus when it opens. */ first?: boolean };
 type Props = Fit & {
@@ -110,13 +110,14 @@ export function Dialog({ open, onClose, title, children, actions = [], place = '
   }, [open, there, known]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (!there || !web || born.current) return;
+    if (!there || !open || !web || born.current) return;
     const lead = actions.findIndex((a) => a.first);
     const el = panel.current as HTMLElement | null;
     const go = lead >= 0 ? foot.current?.querySelectorAll('[role=button],button')[lead] : el?.querySelector('input,textarea') ?? el;
     if (before.current) before.current.take(go);
     else go?.focus({ preventScroll: true });
-  }, [there]); // eslint-disable-line react-hooks/exhaustive-deps
+    // Opened again while it was still on its way out counts as well: it takes the focus once more.
+  }, [there, open]); // eslint-disable-line react-hooks/exhaustive-deps
   useHeldPage(there && !inside && !loose.current);
   // Whoever had the focus gets it back, unless it already went somewhere else. Open from the start nobody had it, so it goes to the button it opens from.
   useEffect(() => {
@@ -166,7 +167,7 @@ export function Dialog({ open, onClose, title, children, actions = [], place = '
       >
         {/* Inside a page it is no heading of that page. The panel is named after it all the same. */}
         <View style={s.fix} onLayout={(e) => size('head')(e.nativeEvent.layout.height, e.nativeEvent.layout.width)}>
-          {names.all.map((x) => <Turn key={x.n} out={x.out} first={x.first} back={steps.back} style={x.out ? s.out : undefined}><Text nativeID={x.out ? undefined : `${id}-t`} accessibilityRole={inside ? undefined : 'header'} maxFontSizeMultiplier={1.4} style={[s.title, { fontSize: t.titleText.size, lineHeight: Math.round(t.titleText.size * 1.3), fontWeight: t.titleText.weight }, { color: t.text, fontFamily: t.font }]}>{x.node}</Text></Turn>)}
+          {names.all.map((x) => <Turn key={x.n} out={x.out} first={x.first} back={steps.back} style={x.out ? s.out : undefined}><Whole nativeID={x.out ? undefined : `${id}-t`} accessibilityRole={inside ? undefined : 'header'} maxFontSizeMultiplier={1.4} style={[s.title, { fontSize: t.titleText.size, lineHeight: Math.round(t.titleText.size * 1.3), fontWeight: t.titleText.weight }, { color: t.text, fontFamily: t.font }]}>{x.node}</Whole></Turn>)}
         </View>
         {has && (
           <View style={s.body}>

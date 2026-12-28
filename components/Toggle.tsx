@@ -44,7 +44,7 @@ export function Toggle({ icon, label, says, onLabel, value, onChange, bare, fill
   return (
     <Press testID={testID} accessibilityHint={accessibilityHint} give={0.04} radius={radius} reach accessibilityRole="button" accessibilityLabel={says ?? label} accessibilityState={{ selected: value, disabled }} aria-pressed={value} disabled={disabled} onPress={flip} {...webKeys({ ' ': flip }, false)} style={{ gap: 0 }}>
       <Animated.View style={[s.box, small && s.small, only ? { width: tallOf(t, small ? 'small' : 'button') } : free ? s.free : icon ? (small ? s.tightSign : s.withSign) : small ? s.tight : s.wide, { borderRadius: radius, opacity: disabled ? (t.look === 'outline' && !value ? t.faint : 0.8) : 1 }, !value && ground(t), face]}>
-        {icon && (
+        {!!icon && (
           <Animated.View style={[!only && { marginEnd: roomOf(t, small ? 6 : 8) }, sign]}>
             <Animated.View style={dim}><Sign d={icon} size={size} color={dimInk} /></Animated.View>
             <Animated.View style={[StyleSheet.absoluteFill, lit]}><Sign d={icon} size={size} color={ink} fill={fill ? ink : undefined} /></Animated.View>

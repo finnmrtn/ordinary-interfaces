@@ -38,17 +38,22 @@ npx github:finnmrtn/ordinary-interfaces add switch stepper
 Run it in an Expo or React Native project, or next to your `.xcodeproj` for SwiftUI (iOS 17
 and newer). It sees which one it is.
 
-Thirty-six basic components are in here and free for React Native: `dialog`, `confirmdialog`,
+Thirty-seven basic components are in here and free for React Native: `dialog`, `confirmdialog`,
 `select`, `popover`, `menu`, `context`, `drawer`, `tooltip`, `badge`, `avatar`, `spinner`, `progress`, `banner`,
 `textfield`, `textarea`,
 `searchfield`, `numberfield`, `password`, `fielderror`, `count`, `tabbar`, `button`, `iconbutton`,
 `buttongroup`, `checkbox`, `checkboxes`, `radio`, `switch`, `toggle`, `togglegroup`, `chip`,
-`segmented`, `stepper`, `slider`, `accordion` and `skeleton`. For SwiftUI there are four so far:
+`segmented`, `stepper`, `slider`, `accordion`, `skeleton` and `themepicker`. For SwiftUI there are four so far:
 `segmented`, `switch`, `accordion` and `stepper`. `list` shows the rest, which come with
 Ordinary Pro, for now in React Native only: add them with `--from`
 and the path to your download, once on each computer. `show` prints what would come and every prop
-without copying, `remove` takes a component out again. Files you changed are never overwritten or
+without copying, `remove` takes a component out again, and `update` brings what you have to the newest
+version. Files you changed are never overwritten or
 removed unless you say `--force`. Needs Node 18.
+
+Every word a component says by itself, also what only a screen reader hears, comes from your theme and has a
+form for each plural of your language. Numbers and dates follow the phone, or the `locale` you name. Text
+grows with the phone up to 200 percent, and rows turn into columns where they need the room.
 
 ## Check
 

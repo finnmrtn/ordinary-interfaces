@@ -5,7 +5,7 @@ import Svg, { Circle } from 'react-native-svg';
 import { useReducedMotion } from './calm';
 import { fade, redOf, TurnText } from './FieldError';
 import type { Fit } from './fit';
-import { penOf, roomy, tick, useTheme, wordOf } from './theme';
+import { numberOf, penOf, roomy, tick, useTheme, wordOf } from './theme';
 import { type HTMLInputElement } from './web';
 import { Text } from './words';
 
@@ -99,7 +99,7 @@ export function CharacterCount({ value, max, from, show = 'left', say: said, tes
   const look = useAnimatedStyle(() => ({ opacity: seen.value }));
   return (
     <View testID={testID} style={[s.box, ring && s.line]}>
-      <Animated.View aria-hidden style={look}><TurnText right style={s.text} color={left < 0 ? redOf(t) : left === 0 ? t.text : t.quiet}>{show === 'of' ? `${used} / ${max}` : ring ? `${left}` : say(left)}</TurnText></Animated.View>
+      <Animated.View aria-hidden style={look}><TurnText right style={s.text} color={left < 0 ? redOf(t) : left === 0 ? t.text : t.quiet}>{show === 'of' ? `${numberOf(t, used)} / ${numberOf(t, max)}` : ring ? numberOf(t, left) : say(left)}</TurnText></Animated.View>
       {ring && <Ring part={used / max} />}
       <View accessibilityLiveRegion="polite" style={s.said}><Text style={{ fontFamily: t.font }}>{on && loud ? say(left) : ''}</Text></View>
     </View>

@@ -11,7 +11,7 @@ import { Sign } from './parts';
 import { TextField } from './TextField';
 import { penOf, Press, roomOf, roomy, tick, useTheme, wordOf } from './theme';
 import { MEASURED, useWay } from './way';
-import { Text } from './words';
+import { Text, Whole } from './words';
 
 export type Found = { id: string; label: string; note?: string };
 type Words = { /** What the cross is called. Without it, Clear and the label. */ clear?: string; cancel: string; recent: string; none: (text: string) => string; failed: string; again: string; count: (n: number) => string };
@@ -43,7 +43,7 @@ export function SearchField({ value, onChange, find, onPick, recent = [], wait =
   const list = useId().replace(/:/g, '');
   const pad = insetOf(t) || 12, out = insetOf(t) ? 0 : -12;
   const [taken, take] = useState('');
-  const w: Words = { cancel: wordOf(t, 'cancel'), recent: wordOf(t, 'lately'), none: (x) => wordOf(t, 'nothing', x), failed: wordOf(t, 'searchFailed'), again: wordOf(t, 'again'), count: (n) => (n === 1 ? wordOf(t, 'result') : wordOf(t, 'results', '', n)), ...words };
+  const w: Words = { cancel: wordOf(t, 'cancel'), recent: wordOf(t, 'lately'), none: (x) => wordOf(t, 'nothing', x), failed: wordOf(t, 'searchFailed'), again: wordOf(t, 'again'), count: (n) => (wordOf(t, 'results', '', n)), ...words };
   const [open, setOpen] = useState(false);
   const [got, setGot] = useState<{ text: string; list: Found[] } | null>(null);
   const [state, setState] = useState<'still' | 'busy' | 'failed'>('still');
@@ -99,6 +99,8 @@ export function SearchField({ value, onChange, find, onPick, recent = [], wait =
   useEffect(() => { h.value = shows ? withSpring(tall, t.spring) : withTiming(0, { duration: 160 }); }, [shows, tall, h, t.spring]);
   const room = useAnimatedStyle(() => ({ height: Math.max(0, h.value) }));
   const line = { color: t.text, fontFamily: t.font };
+  // At twice the size a long word would leave no room to write in. Then the word stays smaller.
+  const [row, setRow] = useState(0), long = !!row && w.cancel.length * 9 * t.grown > row * 0.45;
   const none = !!text && !!got && !got.list.length && state !== 'failed';
   // One list turns into the next in the same place.
   const which = state === 'failed' ? 'failed' : none ? 'none' : asked ? 'found' : 'recent';
@@ -107,7 +109,7 @@ export function SearchField({ value, onChange, find, onPick, recent = [], wait =
   const fresh = useAnimatedStyle(() => ({ opacity: turn.value, transform: [{ translateY: calm ? 0 : (1 - turn.value) * 6 }] }));
   return (
     <View>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
+      <View onLayout={(e) => setRow(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
         <View style={{ flex: 1 }}>
           <TextField
             {...p}
@@ -126,7 +128,7 @@ export function SearchField({ value, onChange, find, onPick, recent = [], wait =
         <Animated.View aria-hidden={!open} style={[{ height: highOf(t, p), pointerEvents: open ? 'auto' : 'none' }, cancel]}>
           <Animated.View style={[{ position: 'absolute', end: 0, bottom: (highOf(t, p) - 44) / 2 }, word]} onLayout={(e) => setWide(e.nativeEvent.layout.width)}>
             <Press testID={open ? within(id, 'close') : undefined} inset radius={10} tabIndex={open ? 0 : -1} accessibilityRole="button" accessibilityLabel={w.cancel} onPress={() => { onChange(''); shut(); }} style={{ height: 44, justifyContent: 'center' }}>
-              <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={[{ fontSize: 16, fontWeight: '500' }, line]}>{w.cancel}</Text>
+              <Text held={long} numberOfLines={1} maxFontSizeMultiplier={1.3} style={[{ fontSize: 16, fontWeight: '500' }, line]}>{w.cancel}</Text>
             </Press>
           </Animated.View>
         </Animated.View>
@@ -137,16 +139,17 @@ export function SearchField({ value, onChange, find, onPick, recent = [], wait =
           <View testID={shows ? within(id, 'list') : undefined} nativeID={list} accessibilityRole={'listbox' as never} accessibilityLabel={p.label} style={{ opacity: state === 'busy' ? 0.5 : 1 }}>
             {shows && state !== 'failed' && rows.map((r, i) => (
               <Press key={r.id} testID={within(id, r.id)} nativeID={`${list}-${i}`} inset radius={Math.max(4, Math.min(t.radius, 24) - 4)} tabIndex={-1} accessibilityRole={'option' as never} aria-selected={i === at} accessibilityLabel={`${r.label}${r.note ? `, ${r.note}` : ''}`} onPress={() => pick(r)} style={[s.row, { paddingHorizontal: pad, backgroundColor: i === at ? t.muted : 'transparent' }]}>
-                {!asked && <View style={{ marginStart: -AIR }}><Sign d={CLOCK} size={20} color={t.quiet} /></View>}
+                {/* The room of the clock stays, so every name stands under the word in the field, before and after the first letter. The line for nothing found stands there as well. */}
+                <View style={{ width: 20, marginStart: -AIR }}>{!asked && <Sign d={CLOCK} size={20} color={t.quiet} />}</View>
                 <View style={{ flex: 1 }}>
-                  <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={[{ fontSize: 16, lineHeight: 21 }, line]}><Hit text={r.label} find={asked ? text : ''} /></Text>
-                  {!!r.note && <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={{ fontSize: 14, lineHeight: 19, color: t.quiet, fontFamily: t.font }}>{r.note}</Text>}
+                  <Whole says={r.label} numberOfLines={1} maxFontSizeMultiplier={1.4} style={[{ fontSize: 16, lineHeight: 21 }, line]}><Hit text={r.label} find={asked ? text : ''} /></Whole>
+                  {!!r.note && <Whole numberOfLines={1} maxFontSizeMultiplier={1.4} style={{ fontSize: 14, lineHeight: 19, color: t.quiet, fontFamily: t.font }}>{r.note}</Whole>}
                 </View>
               </Press>
             ))}
           </View>
           {(none || state === 'failed') && shows && (
-            <View style={[s.say, { paddingHorizontal: pad }]}>
+            <View style={[s.say, { paddingEnd: pad, paddingStart: pad + 20 - AIR + s.row.gap }, t.grown > 1 && { flexWrap: 'wrap' }]}>
               <Text maxFontSizeMultiplier={1.4} style={{ flexShrink: 1, fontSize: 16, color: t.quiet, fontFamily: t.font }}>{state === 'failed' ? w.failed : w.none(got?.text ?? text)}</Text>
               {state === 'failed' && <Press testID={within(id, 'again')} inset radius={10} accessibilityRole="button" accessibilityLabel={w.again} onPress={() => again(round + 1)} style={{ height: 44, paddingHorizontal: roomOf(t, 8), marginEnd: -roomOf(t, 8), justifyContent: 'center' }}><Text style={[{ fontSize: 16, fontWeight: '600' }, line]}>{w.again}</Text></Press>}
             </View>
@@ -186,12 +189,13 @@ function Lens({ busy }: { busy: boolean }) {
   );
 }
 
-/** What you typed is lighter, so the eye goes to what is still missing. */
+/** What you typed stays dark, the rest steps back. The width never changes, so nothing jumps. */
 function Hit({ text, find }: { text: string; find: string }) {
   const t = useTheme();
   const i = find ? text.toLowerCase().indexOf(find.toLowerCase()) : -1;
   if (i < 0) return <Text style={{ fontWeight: '500' }}>{text}</Text>;
-  return <Text style={{ fontWeight: '500' }}>{text.slice(0, i)}<Text style={{ color: t.quiet, fontWeight: '400' }}>{text.slice(i, i + find.length)}</Text>{text.slice(i + find.length)}</Text>;
+  const rest = (x: string) => (x ? <Text style={{ color: t.quiet }}>{x}</Text> : null);
+  return <Text style={{ fontWeight: '500' }}>{rest(text.slice(0, i))}{text.slice(i, i + find.length)}{rest(text.slice(i + find.length))}</Text>;
 }
 
 const styles = roomy((r, h) => ({

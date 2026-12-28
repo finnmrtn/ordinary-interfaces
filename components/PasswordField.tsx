@@ -6,9 +6,9 @@ import Svg, { Path } from 'react-native-svg';
 import { useReducedMotion } from './calm';
 import { insetOf, join, seat, useFieldTheme, type FieldProps, type FieldRef } from './field';
 import { fade, TurnText } from './FieldError';
-import { inline, within } from './fit';
+import { within } from './fit';
 import { TextField } from './TextField';
-import { faceOf, penOf, Press, roomOf, roomy, tick, useTheme, wordOf } from './theme';
+import { faceOf, inline, penOf, Press, roomOf, roomy, tick, useTheme, wordOf } from './theme';
 import { runs, useWay } from './way';
 import { document, getComputedStyle, navigator, type HTMLElement, type HTMLInputElement } from './web';
 import { Text, wordAlone } from './words';
@@ -18,8 +18,7 @@ type Props = FieldProps & {
   fresh?: boolean;
   /** A word or an eye at the end. */
   toggle?: 'word' | 'eye';
-  /** What the button says. Without them, Show and Hide from the `words` of your theme. */
-  /** Without it, `show` and `hide` from the `words` of your theme. */
+  /** What the button says. Without it, `show` and `hide` from the `words` of your theme. */
   words?: [show: string, hide: string];
   /** What the button is called for the ear. Without it, the word and the label: Show password. */
   says?: [show: string, hide: string];
@@ -117,7 +116,7 @@ export function PasswordField({ fresh, toggle = 'word', words, says, rules, inpu
     if (row) { seen.value = open ? 1 : 0; setRow(null); }
     p.onChange(lost ? p.value + x : x);
   };
-  const two = words ?? [wordAlone(t, 'show'), wordAlone(t, 'hide')], label = says?.[open ? 1 : 0] ?? (words ? `${words[open ? 1 : 0]} ${inline(p.label)}` : wordOf(t, open ? 'hide' : 'show', inline(p.label)));
+  const two = words ?? [wordAlone(t, 'show'), wordAlone(t, 'hide')], label = says?.[open ? 1 : 0] ?? (words ? `${words[open ? 1 : 0]} ${inline(t, p.label)}` : wordOf(t, open ? 'hide' : 'show', inline(t, p.label)));
   // The eye stands in the round end like the cross does, and never sticks out over the edge.
   const pad = insetOf(t), pull = { marginEnd: pad > 14 ? -roomOf(t, 18) : t.sides.field !== undefined && t.look !== 'plain' ? -pad : -14 };
   return (

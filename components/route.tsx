@@ -2,11 +2,13 @@ import React, { useEffect } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { SIDE } from './parts';
-import { useTheme } from './theme';
+import { numberOf, useTheme, wordOf, type Theme } from './theme';
 
 /** Says that something new waits. Up to 99, or a dot when the number does not matter. */
 export type Count = number | true;
-export const countText = (n: Count) => (n === true ? '' : n > 99 ? '99+' : String(n));
+export const countText = (t: Theme, n: Count) => (n === true ? '' : n > 99 ? `${numberOf(t, 99)}+` : numberOf(t, n));
+/** The same read out: 3 new, or 3 and your word for it. */
+export const newOnes = (t: Theme, n: Count, says?: string) => (n === true ? says ?? wordOf(t, 'fresh') : says ? `${numberOf(t, n)} ${says}` : wordOf(t, 'freshOnes', '', n));
 
 /**
  * One moving mark, shared by every bar. It travels to the chosen place and gets a little longer on the way.

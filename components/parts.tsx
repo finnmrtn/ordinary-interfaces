@@ -4,8 +4,8 @@ import Animated, { cancelAnimation, Easing, ReduceMotion, useAnimatedProps, useA
 import { scheduleOnRN } from 'react-native-worklets';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { useReducedMotion } from './calm';
-import { Fading, penOf, useBefore, useDawn, useTheme } from './theme';
-import { farOf, useWay } from './way';
+import { Fading, penOf, useBefore, useDawn, useTheme, type Theme } from './theme';
+import { farOf, useWay, type Way } from './way';
 import { getComputedStyle } from './web';
 import { AnimatedText, Text } from './words';
 
@@ -31,18 +31,25 @@ pointing(SIGNS.right);
  * The two ends of a line, for a style that moves. In a style that stands still `start` and `end` are enough. One that moves is written
  * straight into the page, and a browser knows these places only by their long names.
  */
-export const SIDE = (Platform.OS === 'web' ? { start: 'insetInlineStart', end: 'insetInlineEnd', marginStart: 'marginInlineStart', marginEnd: 'marginInlineEnd', topStart: 'borderStartStartRadius', topEnd: 'borderStartEndRadius', bottomStart: 'borderEndStartRadius', bottomEnd: 'borderEndEndRadius' } : { start: 'start', end: 'end', marginStart: 'marginStart', marginEnd: 'marginEnd', topStart: 'borderTopStartRadius', topEnd: 'borderTopEndRadius', bottomStart: 'borderBottomStartRadius', bottomEnd: 'borderBottomEndRadius' }) as { start: 'start'; end: 'end'; marginStart: 'marginStart'; marginEnd: 'marginEnd'; topStart: 'borderTopStartRadius'; topEnd: 'borderTopEndRadius'; bottomStart: 'borderBottomStartRadius'; bottomEnd: 'borderBottomEndRadius' };
+export const SIDE = (Platform.OS === 'web' ? { start: 'insetInlineStart', end: 'insetInlineEnd', marginStart: 'marginInlineStart', marginEnd: 'marginInlineEnd' } : { start: 'start', end: 'end', marginStart: 'marginStart', marginEnd: 'marginEnd' }) as { start: 'start'; end: 'end'; marginStart: 'marginStart'; marginEnd: 'marginEnd' };
+/** The four corners for a style that moves. A phone turns `start` round by itself. In a browser every name for it ends as the left one, whichever way one reads, so there they are named by where they are. */
+export const cornersOf = (way: Way) => {
+  const web = Platform.OS === 'web', a = !web ? 'Start' : way > 0 ? 'Left' : 'Right', b = !web ? 'End' : way > 0 ? 'Right' : 'Left';
+  return { topStart: `borderTop${a}Radius`, topEnd: `borderTop${b}Radius`, bottomStart: `borderBottom${a}Radius`, bottomEnd: `borderBottom${b}Radius` } as const;
+};
 
 /** Three dots are lines without a length. They are nothing but their ends, so those stay, whatever the theme asks for. */
 const capOf = (d: string, sharp: boolean) => (/[hv]-?0?\.0?1(?!\d)/.test(d) || !sharp ? 'round' : 'butt');
 
 type SignProps = { d: string; size?: number; color?: string; fill?: string };
 /** One sign, drawn with the line and the ends your theme asks for. */
+/** Beside words that need all the room a sign keeps its size. */
+const KEPT = { flexShrink: 0 } as const;
 export function Sign({ d, size = 22, color, fill = 'none' }: SignProps) {
   const t = useTheme(), way = useWay();
   const sharp = t.ends === 'sharp';
   const sign = (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" style={KEPT}>
       <Path d={d} fill={fill} stroke={color ?? t.text} strokeWidth={penOf(t, size, d, color)} strokeLinecap={capOf(d, sharp)} strokeLinejoin={sharp ? 'miter' : 'round'} />
     </Svg>
   );
@@ -60,7 +67,7 @@ export function Drawn({ d, on, size = 24, color, wait = 0 }: { d: string; on: bo
   const line = useAnimatedProps(() => ({ strokeDashoffset: 18 * (1 - p.value), strokeOpacity: p.value > 0.02 ? 1 : 0 }));
   const sharp = t.ends === 'sharp';
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" style={KEPT}>
       <Line animatedProps={line} d={d} stroke={color} strokeWidth={penOf(t, size, d, color)} strokeLinecap={capOf(d, sharp)} strokeLinejoin={sharp ? 'miter' : 'round'} strokeDasharray={[18, 18]} />
     </Svg>
   );
@@ -105,7 +112,7 @@ function Leaf({ out, still, children, shift, late = shift ? 60 : 0, place }: { o
   // 1 is before it came, 0 is there, -1 is gone.
   const at = useSharedValue(still ? 0 : 1);
   useEffect(() => {
-    // Words go one after the other: two on top of each other can be read by nobody. Signs may cross.
+    // Words go one after the other: two on top of each other can be read by nobody. A digit or the end of a word follows at once, or its place would be empty for a moment. Signs may cross.
     if (!out) { if (!still) at.value = calm ? withDelay(late, withTiming(0, FADE), ReduceMotion.Never) : withDelay(late, withSpring(0, t.spring)); }
     // One that has hardly come goes back the way it came, so it does not light up once more.
     else at.value = withTiming(at.value > 0.3 ? 1 : -1, calm ? FADE : { duration: shift ? 95 : 130 });
@@ -124,7 +131,7 @@ export function SwapSign({ d, size = 22, color, fill }: SignProps) {
   const { now, old, n } = useBefore(d);
   return (
     <View style={{ width: size, height: size, pointerEvents: 'none' }}>
-      {old && <Leaf key={n - 1} out still={false} shift={0} place={s.over}><Sign d={old} size={size} color={color} fill={fill} /></Leaf>}
+      {!!old && <Leaf key={n - 1} out still={false} shift={0} place={s.over}><Sign d={old} size={size} color={color} fill={fill} /></Leaf>}
       <Leaf key={n} still={n === 0} shift={0}><Sign d={now} size={size} color={color} fill={fill} /></Leaf>
     </View>
   );
@@ -259,7 +266,7 @@ export function SwapText({ children, style, down, hold, busy, low, left, wrap, s
       <Animated.View style={[SIDES, box]}>
         {moves && <View aria-hidden style={{ opacity: 0 }}><Text {...(WEB ? rest : one)} ref={flow} onLayout={sized('flow')} style={q.was}>{q.old}</Text></View>}
         {q.old !== null && <Leaf key={q.n - 1} out still={false} shift={shift} place={place}><Text {...one} ref={gone} onLayout={sized('gone')} style={[q.was, UNCUT]}>{part(q.old, a, q.old.length - b)}</Text></Leaf>}
-        <Leaf key={q.n} still={q.n === q.put} shift={shift} late={moves && a + b ? 40 : 60} place={moves && place}>
+        <Leaf key={q.n} still={q.n === q.put} shift={shift} late={(moves && a + b) || m < 2 ? 15 : 60} place={moves && place}>
           {busy && !moves ? <Shimmer low={low} style={style}>{q.now}</Shimmer> : <Inked {...(moves ? one : rest)} ref={full} onLayout={(e) => { sized('full')?.(e); tall.current = !!wrap && !moves && e.nativeEvent.layout.height > 1.6 * (style?.lineHeight ?? 21); }} style={[own, moves && UNCUT]}>{part(q.now, a, m - b, !moves)}</Inked>}
         </Leaf>
         {moves && a > 0 && <View aria-hidden style={start}><Inked {...one} from={q.was.color} style={[own, UNCUT]}>{part(q.now, 0, a)}</Inked></View>}
@@ -305,7 +312,7 @@ export function useRove(count: number) {
 }
 
 // A word that leaves may be longer than the one that comes. It keeps its whole length.
-const UNCUT = WEB ? ({ maxWidth: 'none', overflow: 'visible', whiteSpace: 'nowrap' } as object) : undefined;
+const UNCUT = WEB ? ({ maxWidth: 'none', overflow: 'visible', textWrap: 'nowrap' } as object) : undefined;
 // As wide as what is in it, however narrow the place is. On a phone that takes a box with more room than any word needs.
 const FREE = (WEB ? { width: 'max-content' } : { width: 2000 }) as ViewStyle;
 // Left is left in here, also in an app that runs from right to left. In a browser it always is.
@@ -381,3 +388,6 @@ export const Scroll = forwardRef<any, ScrollProps>(function Scroll({ ground, mel
     </View>
   );
 });
+
+/** A word in a sentence that can be pressed: its corner, the wash under a mouse, and its ground at rest and while its answers are open. FilterBuilder and SentenceForm draw it the same way. */
+export const wordLook = (t: Theme, high: number, on: boolean, bare?: boolean) => ({ radius: Math.min(t.radius, high > 40 ? 14 : high > 30 ? 11 : 8), veil: `${t.text}0a`, ground: on ? `${t.text}1a` : bare ? 'transparent' : `${t.text}0c` });

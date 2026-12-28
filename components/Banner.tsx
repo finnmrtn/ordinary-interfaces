@@ -5,10 +5,10 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { useReducedMotion } from './calm';
 import { unnamed, within, type Fit } from './fit';
 import { Sign, SIGNS } from './parts';
-import { ground, onColor, Press, roomOf, roomy, useTheme, type Look, type Theme } from './theme';
+import { ground, onColor, Press, roomOf, roomy, useTheme, wordOf, type Look, type Theme } from './theme';
 import { document } from './web';
 import { useWay } from './way';
-import { Text } from './words';
+import { Text, Whole } from './words';
 
 type Tone = 'info' | 'good' | 'wait' | 'bad';
 /** What a `BannerSign` tells the banner it belongs to: where it is, and how much of it shows. */
@@ -147,7 +147,7 @@ export function Banner({ open = true, title, note, tone = 'info', action, onClos
   });
   const type = { color: t.text, fontFamily: t.font, fontSize: 16, lineHeight: 22 };
   // One short line and one short word to press go next to each other. A long line keeps its room, the button goes under it.
-  const beside = !!action && !note && (title.length + action.label.length) * 8.6 + DOT + 50 + pad * 2 + (onClose ? 34 : 0) < wide;
+  const beside = !!action && !note && (title.length + action.label.length) * 8.6 * t.grown + DOT + 50 + pad * 2 + (onClose ? 34 : 0) < wide;
   const says = `${title}|${note ?? ''}|${action?.label ?? ''}`;
   return (
     <Animated.View ref={root} style={[s.root, room]}>
@@ -158,12 +158,12 @@ export function Banner({ open = true, title, note, tone = 'info', action, onClos
               <Animated.View style={own}><Dot tone={tone} /></Animated.View>
               <Animated.View style={[s.words, words]}>
                 <Swap k={says}><View style={beside && s.beside}>
-                  <Text maxFontSizeMultiplier={1.4} style={[type, { fontWeight: '500' }, beside && { flexShrink: 1 }]}>{title}</Text>
-                  {!!note && <Text maxFontSizeMultiplier={1.4} style={[type, { fontSize: 14, lineHeight: 20, marginTop: 1, color: t.look === 'filled' ? t.text : t.quiet }]}>{note}</Text>}
+                  <Whole maxFontSizeMultiplier={1.4} style={[type, { fontWeight: '500' }, beside && { flexShrink: 1 }]}>{title}</Whole>
+                  {!!note && <Whole maxFontSizeMultiplier={1.4} style={[type, { fontSize: 14, lineHeight: 20, marginTop: 1, color: t.look === 'filled' ? t.text : t.quiet }]}>{note}</Whole>}
                   {!!action && <View style={beside ? s.next : s.row}><Press testID={within(testID, 'action')} give={0.03} radius={Math.min(t.radius, 14)} reach accessibilityRole="button" accessibilityLabel={action.label} onPress={action.onPress} style={[s.act, { backgroundColor: t.look === 'filled' ? t.surface : t.muted }]}><Text maxFontSizeMultiplier={1.4} style={[type, { fontSize: 15, fontWeight: '500' }]}>{action.label}</Text></Press></View>}
                 </View></Swap>
               </Animated.View>
-              {!!onClose && <Animated.View style={[words, { zIndex: 1 }]}><Press ref={cross} testID={within(testID, 'close')} radius={Math.min(t.radius, 14)} reach accessibilityRole="button" accessibilityLabel={t.words.close} onPress={onClose} style={s.close}><Sign d={SIGNS.cross} size={20} color={t.text} /></Press></Animated.View>}
+              {!!onClose && <Animated.View style={[words, { zIndex: 1 }]}><Press ref={cross} testID={within(testID, 'close')} radius={Math.min(t.radius, 14)} reach accessibilityRole="button" accessibilityLabel={wordOf(t, 'close')} onPress={onClose} style={s.close}><Sign d={SIGNS.cross} size={20} color={t.text} /></Press></Animated.View>}
             </View>
           </Animated.View>
           {!!into && <Animated.View style={[s.fly, flight]}><Dot tone={tone} /></Animated.View>}
@@ -185,10 +185,10 @@ const styles = roomy((r, h) => ({
   // As tall as one line of the title, so both sit on the same middle.
   dot: { width: DOT, height: DOT, borderRadius: DOT / 2, alignItems: 'center', justifyContent: 'center' },
   fly: { position: 'absolute', start: 0, top: 0, pointerEvents: 'none' },
-  row: { flexDirection: 'row', marginTop: r(10) },
+  row: { alignItems: 'flex-start', marginTop: r(10) },
   beside: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: r(12) },
   // The line keeps its height, so the button reaches into the padding above and below.
   next: { marginVertical: -7, marginEnd: r(-7) },
-  act: { minHeight: h(36), paddingHorizontal: r(14), paddingVertical: r(6), justifyContent: 'center' },
+  act: { flexShrink: 1, minHeight: h(36), paddingHorizontal: r(14), paddingVertical: r(6), justifyContent: 'center' },
   close: { width: 32, height: 32, margin: -5, alignItems: 'center', justifyContent: 'center' },
 }));

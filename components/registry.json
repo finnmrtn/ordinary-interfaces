@@ -1,5 +1,5 @@
 {
- "version": "0.9.0",
+ "version": "3.16.0",
  "items": [
   {
    "id": "web",
@@ -120,7 +120,8 @@
     "AnimatedText",
     "Probes",
     "Text",
-    "TextInput"
+    "TextInput",
+    "Whole"
    ],
    "shared": true
   },
@@ -321,7 +322,8 @@
    "name": "chart",
    "file": "chart.tsx",
    "needs": [
-    "charttip"
+    "charttip",
+    "theme"
    ],
    "packages": [
     "react-native-reanimated",
@@ -370,6 +372,7 @@
     "fit",
     "parts",
     "slider",
+    "terms",
     "theme",
     "way",
     "web",
@@ -398,11 +401,15 @@
    "id": "tabledata",
    "name": "table",
    "file": "table.ts",
-   "needs": [],
+   "needs": [
+    "terms",
+    "theme"
+   ],
    "packages": [],
    "exports": [
     "EMPTY",
     "OPS",
+    "RULE",
     "SAY"
    ],
    "shared": true,
@@ -416,6 +423,7 @@
     "chart",
     "parts",
     "tabledata",
+    "terms",
     "theme",
     "way",
     "web",
@@ -441,7 +449,10 @@
    "id": "options",
    "name": "options",
    "file": "options.ts",
-   "needs": [],
+   "needs": [
+    "terms",
+    "theme"
+   ],
    "packages": [],
    "exports": [
     "DAY",
@@ -478,6 +489,7 @@
     "popup",
     "tablecells",
     "tabledata",
+    "terms",
     "theme",
     "way",
     "web",
@@ -542,6 +554,22 @@
    "pro": true
   },
   {
+   "id": "lines",
+   "name": "lines",
+   "file": "lines.ts",
+   "needs": [
+    "live",
+    "way",
+    "words"
+   ],
+   "packages": [],
+   "exports": [
+    "PLACE"
+   ],
+   "shared": true,
+   "pro": true
+  },
+  {
    "id": "tray",
    "name": "Tray",
    "file": "Tray.tsx",
@@ -553,6 +581,18 @@
    "exports": [
     "Tray"
    ],
+   "shared": true,
+   "pro": true
+  },
+  {
+   "id": "terms",
+   "name": "terms",
+   "file": "terms.ts",
+   "needs": [
+    "theme"
+   ],
+   "packages": [],
+   "exports": [],
    "shared": true,
    "pro": true
   },
@@ -804,7 +844,8 @@
     "glance",
     "parts",
     "theme",
-    "wait"
+    "wait",
+    "way"
    ],
    "packages": [
     "react-native-reanimated",
@@ -869,6 +910,8 @@
     "parts",
     "skeleton",
     "stay",
+    "tabledata",
+    "terms",
     "theme",
     "way",
     "web",
@@ -921,7 +964,8 @@
     "react-native-worklets"
    ],
    "exports": [
-    "CoverCard"
+    "CoverCard",
+    "RIBBONS"
    ],
    "pro": true
   },
@@ -982,6 +1026,7 @@
     "field",
     "numberfield",
     "textfield",
+    "theme",
     "way"
    ],
    "packages": [],
@@ -1211,6 +1256,7 @@
    "needs": [
     "fit",
     "parts",
+    "route",
     "theme",
     "way",
     "words"
@@ -1396,6 +1442,7 @@
    "file": "Chip.tsx",
    "needs": [
     "calm",
+    "fielderror",
     "fit",
     "parts",
     "theme",
@@ -1448,6 +1495,7 @@
    "packages": [
     "react-native-gesture-handler",
     "react-native-reanimated",
+    "react-native-svg",
     "react-native-worklets"
    ],
    "exports": [
@@ -1500,13 +1548,16 @@
    "name": "LikeButton",
    "file": "LikeButton.tsx",
    "needs": [
+    "calm",
     "fit",
     "parts",
     "theme",
     "way"
    ],
    "packages": [
+    "react-native-gesture-handler",
     "react-native-reanimated",
+    "react-native-svg",
     "react-native-worklets"
    ],
    "exports": [
@@ -1685,7 +1736,8 @@
     "fit",
     "glance",
     "parts",
-    "theme"
+    "theme",
+    "words"
    ],
    "packages": [
     "react-native-gesture-handler",
@@ -1813,6 +1865,7 @@
    "file": "Toasts.tsx",
    "needs": [
     "calm",
+    "countdownring",
     "fit",
     "layer",
     "parts",
@@ -1885,6 +1938,7 @@
     "glance",
     "parts",
     "theme",
+    "way",
     "web",
     "words"
    ],
@@ -1968,6 +2022,7 @@
     "fit",
     "glance",
     "parts",
+    "terms",
     "theme",
     "way",
     "web",
@@ -2013,6 +2068,7 @@
     "fit",
     "livechart",
     "parts",
+    "terms",
     "theme",
     "way",
     "web",
@@ -2039,6 +2095,7 @@
     "fit",
     "livechart",
     "parts",
+    "terms",
     "theme",
     "tradelines",
     "way",
@@ -2066,6 +2123,7 @@
     "fit",
     "orderticket",
     "parts",
+    "terms",
     "theme",
     "tradelines",
     "way",
@@ -2094,9 +2152,11 @@
     "field",
     "fit",
     "livechart",
+    "money",
     "numberfield",
     "parts",
     "segmented",
+    "terms",
     "theme",
     "tradelines",
     "way",
@@ -2128,6 +2188,7 @@
     "fit",
     "glance",
     "parts",
+    "terms",
     "theme",
     "way",
     "web",
@@ -2153,6 +2214,7 @@
     "fit",
     "glance",
     "orderbook",
+    "terms",
     "theme",
     "way",
     "web",
@@ -2182,6 +2244,7 @@
     "parts",
     "reach",
     "segmented",
+    "terms",
     "theme",
     "trail",
     "way",
@@ -2208,6 +2271,7 @@
     "chart",
     "charttip",
     "fit",
+    "terms",
     "theme",
     "trail",
     "web",
@@ -2237,6 +2301,7 @@
     "parts",
     "payoff",
     "segmented",
+    "terms",
     "theme",
     "way",
     "web",
@@ -2247,7 +2312,6 @@
     "react-native-worklets"
    ],
    "exports": [
-    "COLUMNS",
     "OptionChain"
    ],
    "pro": true
@@ -2265,6 +2329,7 @@
     "options",
     "parts",
     "slider",
+    "terms",
     "theme",
     "way",
     "web",
@@ -2293,11 +2358,13 @@
    "needs": [
     "button",
     "calm",
+    "chart",
     "figures",
     "fit",
     "parts",
     "payoff",
     "segmented",
+    "terms",
     "theme",
     "way",
     "web",
@@ -2305,6 +2372,7 @@
    ],
    "packages": [
     "react-native-reanimated",
+    "react-native-svg",
     "react-native-worklets"
    ],
    "exports": [
@@ -2327,6 +2395,7 @@
     "stay",
     "tablecells",
     "tabledata",
+    "terms",
     "theme",
     "tray",
     "wait",
@@ -2354,12 +2423,15 @@
     "columns",
     "fit",
     "layer",
+    "numberfield",
     "parts",
     "popup",
     "seek",
     "sheet",
+    "tablecells",
     "tabledata",
     "tally",
+    "terms",
     "theme",
     "way",
     "web",
@@ -2387,8 +2459,10 @@
     "parts",
     "popup",
     "seek",
+    "tablecells",
     "tabledata",
     "tally",
+    "terms",
     "theme",
     "way",
     "web",
@@ -2413,6 +2487,7 @@
     "calm",
     "fit",
     "parts",
+    "terms",
     "theme",
     "way",
     "web",
@@ -2426,6 +2501,104 @@
    ],
    "exports": [
     "Allocation"
+   ],
+   "pro": true
+  },
+  {
+   "id": "split",
+   "name": "SplitPane",
+   "file": "SplitPane.tsx",
+   "needs": [
+    "calm",
+    "fit",
+    "parts",
+    "reach",
+    "theme",
+    "way",
+    "web",
+    "words"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "PaneScroll",
+    "SplitPane"
+   ],
+   "pro": true
+  },
+  {
+   "id": "themepicker",
+   "name": "ThemePicker",
+   "file": "ThemePicker.tsx",
+   "needs": [
+    "calm",
+    "fit",
+    "parts",
+    "theme",
+    "way",
+    "web",
+    "words"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-svg",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "ThemePicker",
+    "ThemeSpread"
+   ]
+  },
+  {
+   "id": "countdownring",
+   "name": "CountdownRing",
+   "file": "CountdownRing.tsx",
+   "needs": [
+    "calm",
+    "fielderror",
+    "fit",
+    "parts",
+    "theme",
+    "web"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-svg",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "CountdownRing"
+   ],
+   "pro": true
+  },
+  {
+   "id": "sentence",
+   "name": "SentenceForm",
+   "file": "SentenceForm.tsx",
+   "needs": [
+    "calm",
+    "field",
+    "fielderror",
+    "fit",
+    "lines",
+    "money",
+    "parts",
+    "popup",
+    "reach",
+    "theme",
+    "way",
+    "web",
+    "words"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "SentenceForm"
    ],
    "pro": true
   }

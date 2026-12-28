@@ -6,10 +6,10 @@ import { useReducedMotion } from './calm';
 import { fade, FieldError } from './FieldError';
 import { within, type Fit } from './fit';
 import { useNeighbour } from './reach';
-import { lineColor, mix, roomOf, tallOf, ThemeProvider, tick, useTheme, wordOf, type Look, type Theme } from './theme';
+import { gain, lineColor, mix, roomOf, tallOf, ThemeProvider, tick, useTheme, wordOf, type Look, type Theme } from './theme';
 import { useWay } from './way';
 import { clearTimeout, document, getComputedStyle, window, type Element, type HTMLElement, type HTMLInputElement } from './web';
-import { Text } from './words';
+import { Text, Whole } from './words';
 
 /** Where the name of a field stands. */
 export type Place = 'above' | 'inside' | 'side' | 'hidden';
@@ -48,17 +48,26 @@ export const insetOf = (t: Theme) => (t.look === 'plain' ? 0 : t.sides.field !==
 /** Where the name above and the line below start: under the words when the box is round, at its edge when it is not. */
 export const edgeOf = (t: Theme) => (t.radius < 8 || t.labelText.edge ? 0 : insetOf(t));
 /** A line you write in takes the whole height, so a finger always lands on it. With the name inside, the words sit lower. */
-export const seat = (p: { place?: Place; small?: boolean }, t: Theme) => {
-  const tall = highOf(t, p), more = (tall - 60) / 2;
-  return p.place === 'inside' ? { height: tall - 2, paddingTop: 20 + more, paddingBottom: Math.max(0, 4 + more) } : { height: tall - 2 };
+export const seat = (p: { place?: Place; small?: boolean }, t: Theme, /** Words that may take a second line once they are large. */ grows?: boolean) => {
+  const tall = highOf(t, p), more = airOf(t);
+  const high = grows && t.grown > 1 ? { minHeight: tall - 2, paddingVertical: 8 } : { height: tall - 2 };
+  return p.place === 'inside' ? { ...high, paddingTop: 20 + more + gain(t, NAME.lineHeight), paddingBottom: Math.max(0, 4 + more) } : high;
 };
+/** With the name inside: what your theme gives above the name and below the words, more or less than usual. Large words get their two lines on top of that. */
+const airOf = (t: Theme) => (Math.max(54, tallOf({ ...t, grown: 1 }, 60)) - 60) / 2;
 /** How high a field stands: roomy or tight, as your theme says, and never too low for a finger. */
-export const highOf = (t: Theme, p: { place?: Place; small?: boolean }) => (p.place === 'inside' ? Math.max(54, tallOf(t, 60)) : tallOf(t, p.small ? 44 : 'field'));
+export const highOf = (t: Theme, p: { place?: Place; small?: boolean }) => (p.place === 'inside' ? 60 + airOf(t) * 2 + gain(t, NAME.lineHeight + 20) : tallOf(t, p.small ? 44 : 'field'));
 /** A thin line under a mouse, one step stronger. */
 export const lineNear = (t: Theme) => (t.line ? (/^#\w{6}$/.test(t.line) ? mix(t.text, t.line, 0.3) : t.line) : t.strict ? '#5f5f66' : `${t.text}57`);
 /** The ground when something is wrong: a breath of red that also shows at night. */
 export const sore = (t: Theme) => `${t.danger}${night(t) ? '2e' : '17'}`;
 export const night = (t: Theme) => parseInt(t.surface.slice(1, 3), 16) < 128;
+/** For a field that is one button: a finger that rests on it lights up the whole field, as if somebody was in it already, and not only the words. A scroll that starts there does not. */
+export function useRest() {
+  const [rests, set] = useState(false), id = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(id.current), []);
+  return { rests, wires: { onPressIn: () => { clearTimeout(id.current); id.current = setTimeout(() => set(true), 100); }, onPressOut: () => { clearTimeout(id.current); set(false); } } };
+}
 /** Signs in a field have air around them. This takes it off, so what you see lines up with the words. */
 export const AIR = 3;
 /** The name of a field has one size, wherever it stands. */
@@ -104,7 +113,10 @@ function useReach(form: React.RefObject<any>) {
       // Only a keyboard takes this much. A form that is longer than a window is no reason to move the page.
       if (high > most.h - 120) return;
       const lid = document.elementsFromPoint(line.left + 1, top + 1).find((e: Element) => /fixed|sticky/.test(getComputedStyle(e).position))?.getBoundingClientRect().bottom ?? top;
-      const need = box.getBoundingClientRect().bottom + 12 - top - high, room = line.top - 32 - lid;
+      // The field begins at its name, if that stands above the line. With the name inside there is more room to move.
+      let first = line.top;
+      for (let e = on.parentElement; e && e !== box; e = e.parentElement) { const y = e.getBoundingClientRect().top; if (line.top - y > 48) break; first = Math.min(first, y); }
+      const need = box.getBoundingClientRect().bottom + 12 - top - high, room = first - 8 - lid;
       if (need <= 0 || room <= 0) return;
       let page: Element | null = box.parentElement;
       while (page && !(/auto|scroll/.test(getComputedStyle(page).overflowY) && page.scrollHeight > page.clientHeight + 1)) page = page.parentElement;
@@ -275,13 +287,15 @@ export function Shell({ f, filled, label, hint, good, place = 'above', look, sma
   });
   // A line that is red already can not say by its colour that someone is in there. So it gets a point thicker, to the inside, where nothing hangs on it.
   const thick = useAnimatedStyle(() => { const wide = pen + on.value * bad.value; return plain ? { borderBottomWidth: wide } : { borderWidth: wide }; });
-  const name = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - up.value) * 12 }, { scale: 1 + (1 - up.value) * (16 / NAME.fontSize - 1) }] }));
+  // How far the name inside comes down while the field is empty.
+  const sink = 12 + gain(t, 10);
+  const name = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - up.value) * sink }, { scale: 1 + (1 - up.value) * (16 / NAME.fontSize - 1) }] }));
   const pad = insetOf(t), edge = edgeOf(t);
   const low = filledIn ? muted : (!plain && t.paper) || `${surface}00`, pink = filledIn ? sore(t) : low, high = filledIn && !disabled ? surface : low;
   const floor = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(on.value, [0, 1], [interpolateColor(bad.value, [0, 1], [low, pink]), high]) }));
   const wash = useAnimatedStyle(() => ({ opacity: over.value * (1 - on.value) }));
   const inside = place === 'inside';
-  const height = highOf(t, { place, small }), more = inside ? (height - 60) / 2 : 0;
+  const height = highOf(t, { place, small }), more = inside ? airOf(t) : 0;
   const word = restOf(t, optional);
   const text = { color: ink, fontFamily: t.font };
   // The line below has its place from the start, or it takes one when there is something to say.
@@ -297,15 +311,15 @@ export function Shell({ f, filled, label, hint, good, place = 'above', look, sma
         <Animated.View aria-hidden style={[s.floor, { borderRadius: plain ? 0 : t.radius }, floor]} />
         {filledIn && !disabled && <Animated.View aria-hidden style={[s.floor, { borderRadius: t.radius, backgroundColor: `${ink}08` }, wash]} />}
         {!!start && <View style={{ marginStart: -AIR }}>{start}</View>}
-        <View style={[s.hold, tall && (inside ? { paddingTop: 20 + more, paddingBottom: 6 + more } : { paddingVertical: (height - (small ? 34 : 34)) / 2 })]}>
-          {inside && <Animated.View aria-hidden style={[s.in, { top: 9 + more, transformOrigin: way > 0 ? '0 50%' : '100% 50%' }, name]}><Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={[s.tag, { color: t.quiet, fontFamily: t.font }]}>{label}{word ? `, ${word}` : ''}</Text></Animated.View>}
+        <View style={[s.hold, tall && (inside ? { paddingTop: 20 + more + gain(t, NAME.lineHeight), paddingBottom: 6 + more } : { paddingVertical: (height - (small ? 34 : 34)) / 2 })]}>
+          {inside && <Animated.View aria-hidden style={[s.in, { top: 9 + more, transformOrigin: way > 0 ? '0 50%' : '100% 50%' }, name]}><Whole line numberOfLines={1} maxFontSizeMultiplier={1.2} style={[s.tag, { color: t.quiet, fontFamily: t.font }]}>{`${label}${word ? `, ${word}` : ''}`}</Whole></Animated.View>}
           {children}
         </View>
         {!!end && <View style={s.end}>{end}</View>}
         <Animated.View aria-hidden style={[s.ring, plain ? { borderWidth: 0, borderBottomWidth: t.lineWidth } : { borderRadius: t.radius, borderWidth: t.lineWidth }, ring, thick]} />
       </Pressable>
-      <View style={[s.foot, { paddingHorizontal: edge, paddingTop: kept ? roomOf(t, 6) : 0 }]}>
-        <View style={s.say}><FieldError testID={f.reason ? within(testID, 'error') : undefined} nativeID={`${f.id}-n`} lines={lines} gap={kept ? 0 : 6} hint={hint} good={f.fixed ? good : undefined}>{f.reason}</FieldError></View>
+      <View style={[s.foot, t.grown > 1 && { flexWrap: 'wrap', rowGap: 4 }, { paddingHorizontal: edge, paddingTop: kept ? roomOf(t, 6) : 0 }]}>
+        <View style={[s.say, t.grown > 1 && { flexBasis: 'auto' }]}><FieldError testID={f.reason ? within(testID, 'error') : undefined} nativeID={`${f.id}-n`} lines={lines} gap={kept ? 0 : 6} hint={hint} good={f.fixed ? good : undefined}>{f.reason}</FieldError></View>
         {foot}
       </View>
     </View>

@@ -5,7 +5,7 @@ import { useReducedMotion } from './calm';
 import { within, type Fit } from './fit';
 import { Sign, SIGNS } from './parts';
 import { card, penOf, Press, roomOf, roomy, rowType, tick, useTheme } from './theme';
-import { Text } from './words';
+import { Text, Whole } from './words';
 
 type Item = { /** What stays the same when the list or the words change, so an open one stays open. Without it, that is the title. In a test id it stands in place of the number. */ id?: string; title: string; body: string };
 type Props = Fit & { items: Item[]; /** The one that is open at the start. `null` for none. */ initial?: number | null; /** Someone opened or closed one: a place to count or to load. When another one closes for it, that is told first. Nothing is said for the one that is open at the start. */ onOpen?: (index: number, open: boolean) => void; /** Let several stay open. */ many?: boolean; /** Cards with air between, the same with only an outline, or one list with fine lines. Without it, what fits your theme. */ look?: 'cards' | 'outline' | 'lines'; /** What turns on the right. */ mark?: 'cross' | 'arrow' };
@@ -85,7 +85,7 @@ function Row({ testID, item, open, look, last, mark, onPress }: { testID?: strin
   return (
     <View style={line ? { borderBottomWidth: last ? 0 : 1, borderColor: `${t.text}14` } : [s.row, { borderRadius: r }, card(t)]}>
       <Press testID={testID} inset radius={line ? Math.min(t.radius, 12) : r} accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open} onPress={onPress} onPressIn={() => { down.value = withTiming(1, { duration: 90 }); }} onPressOut={() => { down.value = withSpring(0, t.spring); }} style={[s.head, { paddingHorizontal: pad }, line && s.wider]}>
-        <Text style={[s.title, rowType(t, 22), { color: t.text, fontFamily: t.font }]}>{item.title}</Text>
+        <Whole style={[s.title, rowType(t, 22), { color: t.text, fontFamily: t.font }]}>{item.title}</Whole>
         {mark === 'arrow' ? <Animated.View style={[s.mark, turn, line && s.flush]}><Sign d={SIGNS.down} size={22} color={t.text} /></Animated.View> : <View style={[s.mark, s.icon, t.rowText.size !== 16 && { height: rowType(t, 22).lineHeight * t.grown }]}>
           <View style={[s.bar, { height: penOf(t, 22, SIGNS.plus, undefined, 22), backgroundColor: t.text }]} />
           <Animated.View style={[s.bar, { height: penOf(t, 22, SIGNS.plus, undefined, 22), backgroundColor: t.text }, bar]} />

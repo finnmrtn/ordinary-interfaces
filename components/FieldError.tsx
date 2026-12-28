@@ -34,7 +34,8 @@ function useTurns<T extends { key: string }>(now: T, still?: boolean): [One<T>[]
 /** One of them. It comes from one side, stands, and leaves to the other. Wherever it is, it can go back. */
 function Turn({ on, first, far, late = 0, over, gone, children }: { on: boolean; first: boolean; far: number; /** Waits for the old one to be out of the way. */ late?: number; over: object; gone: () => void; children: React.ReactNode }) {
   const calm = useReducedMotion(), t = useTheme();
-  const at = useSharedValue(first ? 0 : 1);
+  // It leaves as wide as it was. The place it had may be gone already.
+  const at = useSharedValue(first ? 0 : 1), wide = useRef<number | undefined>(undefined);
   useEffect(() => {
     if (on) at.value = calm ? withTiming(0, fade(160)) : withDelay(first ? 0 : late, withSpring(0, t.spring));
     else at.value = withTiming(-1, fade(late ? 80 : 160), (done) => { if (done) scheduleOnRN(gone); });
@@ -42,7 +43,7 @@ function Turn({ on, first, far, late = 0, over, gone, children }: { on: boolean;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [on]);
   const style = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - Math.abs(at.value)), transform: [{ translateY: calm ? 0 : at.value * far }] }));
-  return <Animated.View aria-hidden={!on} style={[!on && over, style]}>{children}</Animated.View>;
+  return <Animated.View aria-hidden={!on} onLayout={(e) => { if (on) wide.current = Math.ceil(e.nativeEvent.layout.width) + 1; }} style={[!on && over, !on && { width: wide.current }, style]}>{children}</Animated.View>;
 }
 
 const NUMBER = /(\d+(?:[.,\u2019\u00a0\u202f]\d+)*)/;
@@ -203,7 +204,8 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row' },
   bare: { marginStart: 0 },
   over: { position: 'absolute', start: 0, top: 0 },
-  overWide: { position: 'absolute', left: 0, right: 0, top: 0 },
+  // Where the line stands in the middle, as below a code, it has to leave from the middle as well.
+  overWide: { position: 'absolute', alignSelf: 'center', top: 0 },
   overRight: { position: 'absolute', end: 0, top: 0 },
   sign: { position: 'absolute', start: 0, justifyContent: 'center', pointerEvents: 'none' },
   fill: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: 7 },

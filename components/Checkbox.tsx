@@ -4,7 +4,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring, with
 import type { Fit } from './fit';
 import { Drawn, SIGNS } from './parts';
 import { ground, hem, lineColor, markColor, MIDDLE, Press, roomOf, roomy, rowType, tick, useTheme, webKeys, type Look } from './theme';
-import { Text } from './words';
+import { Text, Whole } from './words';
 
 type Props = Fit & { label: string; note?: string; value: boolean | 'mixed'; onChange: (value: boolean) => void; /** Says what is missing. The box turns red until it is ticked. */ problem?: string; /** Put the box after the words, for lists that line up on the right. */ end?: boolean; /** The box in the middle of the line, also where there is a note. Without it, it stands beside the first line. */ middle?: boolean; /** Give the whole line a ground. It stands free without it. */ look?: Look; disabled?: boolean; /** Milliseconds before it moves, so a list can go one after the other. */ wait?: number };
 
@@ -42,8 +42,8 @@ export function Checkbox({ label, note, value, onChange, problem, end, middle, l
         <View style={StyleSheet.absoluteFill}><Drawn d={SIGNS.dash} size={BOX} on={value === 'mixed'} color={pen} wait={wait} /></View>
       </Animated.View>
       <View style={{ flex: 1, opacity: disabled ? 0.78 : 1 }}>
-        <Text maxFontSizeMultiplier={1.4} style={[rowType(t, 24), { color: words, fontFamily: t.font }]}>{label}</Text>
-        {!!note && <Text maxFontSizeMultiplier={1.4} style={[s.note, { color: t.quiet, fontFamily: t.font }]}>{note}</Text>}
+        <Whole maxFontSizeMultiplier={1.4} style={[rowType(t, 24), { color: words, fontFamily: t.font }]}>{label}</Whole>
+        {!!note && <Whole maxFontSizeMultiplier={1.4} style={[s.note, { color: t.quiet, fontFamily: t.font }]}>{note}</Whole>}
         {wrong && <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={1.4} style={[s.note, { fontSize: t.hintText.size, lineHeight: t.hintText.size + 6, fontWeight: t.hintText.weight }, { color: t.danger, fontFamily: t.font }]}>{problem}</Text>}
       </View>
     </Press>

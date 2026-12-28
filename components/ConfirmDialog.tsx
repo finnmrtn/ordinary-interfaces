@@ -4,7 +4,7 @@ import { Dialog } from './Dialog';
 import { FieldError } from './FieldError';
 import { within, type Fit } from './fit';
 import { TextField } from './TextField';
-import { roomOf, tick, useTheme, useTwice } from './theme';
+import { roomOf, tick, useTheme, useTwice, wordOf } from './theme';
 import { Text } from './words';
 
 type Props = Fit & {
@@ -42,10 +42,10 @@ type Props = Fit & {
   over?: true;
 };
 
-const FAILED = 'That did not work. Nothing was changed.', LONGEST = 140;
+const LONGEST = 140;
 
 /** Asks before something is gone. The safe answer has the focus, so Enter by mistake costs nothing. */
-export function ConfirmDialog({ open, onClose, onClosed, must, title, note, confirm, busy, keep = 'Keep it', onConfirm, failed = FAILED, word, danger = true, place, inset, from, inside, testID, accessibilityHint }: Props) {
+export function ConfirmDialog({ open, onClose, onClosed, must, title, note, confirm, busy, keep, onConfirm, failed, word, danger = true, place, inset, from, inside, testID, accessibilityHint }: Props) {
   const t = useTheme();
   const [state, setState] = useState<'ask' | 'busy' | 'failed'>('ask');
   const [typed, setTyped] = useState(''), [why, setWhy] = useState<string | undefined>();
@@ -92,14 +92,14 @@ export function ConfirmDialog({ open, onClose, onClosed, must, title, note, conf
       inside={inside}
       width={380}
       actions={[
-        { id: 'keep', label: keep, onPress: onClose, disabled: working, first: !word },
+        { id: 'keep', label: keep ?? wordOf(t, 'keep'), onPress: onClose, disabled: working, first: !word },
         { id: 'confirm', label: confirm, kind: danger ? 'danger' : 'main', busy: working, busyLabel: busy, disabled: !right, onPress: go },
       ]}
     >
       <View style={{ gap: roomOf(t, word ? 16 : 0) }}>
         {!!note && <Text maxFontSizeMultiplier={1.4} style={{ fontSize: 16, lineHeight: 23, color: t.quiet, fontFamily: t.font }}>{note}</Text>}
-        {!!word && <View style={{ gap: roomOf(t, 8) }}><Text aria-hidden maxFontSizeMultiplier={1.4} style={{ fontSize: 14, lineHeight: 19, color: t.quiet, fontFamily: t.font }}>Type “{word}” to go on</Text><TextField place="hidden" label={`Type ${word} to go on`} lines={0} value={typed} onChange={setTyped} disabled={working} input={{ testID: within(testID, 'word'), autoCapitalize: 'none', autoCorrect: false, onSubmitEditing: (e) => right && go(e) }} /></View>}
-        {state === 'failed' && <View style={{ paddingTop: roomOf(t, note || word ? 12 : 0) }}><FieldError testID={within(testID, 'error')} lines={1}>{(typeof failed === 'string' ? failed : why) || FAILED}</FieldError></View>}
+        {!!word && <View style={{ gap: roomOf(t, 8) }}><Text aria-hidden maxFontSizeMultiplier={1.4} style={{ fontSize: 14, lineHeight: 19, color: t.quiet, fontFamily: t.font }}>{wordOf(t, 'type', word)}</Text><TextField place="hidden" label={wordOf(t, 'type', word)} lines={0} value={typed} onChange={setTyped} disabled={working} input={{ testID: within(testID, 'word'), autoCapitalize: 'none', autoCorrect: false, onSubmitEditing: (e) => right && go(e) }} /></View>}
+        {state === 'failed' && <View style={{ paddingTop: roomOf(t, note || word ? 12 : 0) }}><FieldError testID={within(testID, 'error')} lines={1}>{(typeof failed === 'string' ? failed : why) || wordOf(t, 'unchanged')}</FieldError></View>}
       </View>
     </Dialog>
   );

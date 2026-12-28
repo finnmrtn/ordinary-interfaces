@@ -7,10 +7,10 @@ import { useReducedMotion } from './calm';
 import { unnamed, within, type Fit } from './fit';
 import { Pulls } from './over';
 import { Drawn, pointing, Scroll, SIDE, Sign, SIGNS, SwapText } from './parts';
-import { buttonType, ground, halo, light, Press, roomOf, roomy, sideOf, tick, useTheme, type Theme, type Weight } from './theme';
+import { buttonType, ground, halo, light, Press, roomOf, roomy, sideOf, tick, useTheme, wordOf, type Theme, type Weight } from './theme';
 import { keyOf, lettersOf, runs, useWay } from './way';
 import { NO_FRAME, document, getComputedStyle, matchMedia, window, type HTMLElement, type KeyboardEvent, type Node, type PointerEvent, type TouchEvent } from './web';
-import { AnimatedText, Text } from './words';
+import { AnimatedText, Text, Whole } from './words';
 
 const web = Platform.OS === 'web';
 /** What floats stands out by a thin ring and hardly any shadow. In the dark the ring is light. */
@@ -126,10 +126,10 @@ export function useLeave(open: boolean, ready = true, home = false) {
 
 /** Everything around a layer. In a browser it is no stop for the Tab key. */
 export function Around({ onPress, testID }: { onPress?: (e?: unknown) => void; testID?: string }) {
-  const { words } = useTheme();
+  const t = useTheme();
   return web
     ? <View testID={testID} aria-hidden style={StyleSheet.absoluteFill} {...({ onClick: onPress } as object)} />
-    : <Pressable testID={testID} style={StyleSheet.absoluteFill} accessible={!!onPress} accessibilityRole="button" accessibilityLabel={words.close} onPress={onPress} />;
+    : <Pressable testID={testID} style={StyleSheet.absoluteFill} accessible={!!onPress} accessibilityRole="button" accessibilityLabel={wordOf(t, 'close')} onPress={onPress} />;
 }
 
 type Spot = { x: number; y: number; w: number; h: number };
@@ -139,7 +139,10 @@ type Seed = Spot & { r: number; tint?: string };
 export type Land = { x: number; y: number; /** The room before the words on the button, when a picture stands there. */ air?: number };
 type PopupProps = {
   open: boolean;
-  onClose: () => void;
+  /** It gets the press beside the panel, when that is what closes it. So whoever knows what stands there can go on to it. */
+  onClose: (press?: unknown) => void;
+  /** The panel has gone, and the focus is back. From here on another one can open: a phone shows one window at a time. */
+  onClosed?: () => void;
   /** What it belongs to. */
   anchor: React.RefObject<any>;
   label: string;
@@ -155,6 +158,8 @@ type PopupProps = {
   pad?: number;
   /** Stays open and in place when the page behind it moves. */
   still?: boolean;
+  /** Something that changes whenever what it belongs to moves on by itself, such as a word in a sentence. Then that pushes the panel out of its way, and does nothing else to it: nobody wants rows to move under the finger. */
+  follow?: string;
   /** Between the page and the panel, such as the thing it belongs to. It gets how far the panel is open. */
   behind?: (p: SharedValue<number>) => React.ReactNode;
   /** In front of the panel. It comes out from under it. */
@@ -189,7 +194,7 @@ function shapeOf(ref: React.RefObject<any>, t: Theme, h: number) {
  * changes size it grows, and stays where it is attached.
  * All places to the side in here are counted from the start of the window: from its right edge where things run from right to left.
  */
-export function Popup({ open, onClose, anchor, label, children, role = 'dialog', side = 'bottom', align = 'start', width, match, over, pad = 6, still, behind, front, from, cover, hides, land, quick, testID }: PopupProps) {
+export function Popup({ open, onClose, onClosed, anchor, label, children, role = 'dialog', side = 'bottom', align = 'start', width, match, over, pad = 6, still, follow, behind, front, from, cover, hides, land, quick, testID }: PopupProps) {
   const t = useTheme(), calm = useReducedMotion(), way = useWay();
   const s = styles(t);
   const win = useWindowDimensions();
@@ -207,24 +212,41 @@ export function Popup({ open, onClose, anchor, label, children, role = 'dialog',
   const shut = useRef(onClose);
   shut.current = onClose;
   useEscape(open, onClose, panel);
+  const closed = useRef(onClosed);
+  closed.current = onClosed;
+  useEffect(() => (there ? () => closed.current?.() : undefined), [there]);
 
-  const look = useCallback((home?: boolean) => anchor.current?.measureInWindow?.((left: number, y: number, w: number, hh: number) => {
-    const x = way > 0 ? left : win.width - left - w;
+  // Where the panel stands, and how far what it belongs to has moved away from there since it opened.
+  const stands = useRef<{ at: Spot; top: number; bottom: number; up: boolean } | null>(null), drift = useRef({ x: 0, y: 0 });
+  const look = useCallback((home?: boolean, moved?: boolean) => anchor.current?.measureInWindow?.((left: number, y: number, w: number, hh: number) => {
+    const x = way > 0 ? left : win.width - left - w, p = stands.current;
     if (home !== true && (y + hh < 0 || y > win.height)) return shut.current();
+    if (moved && p) {
+      const pushed = y + hh + GAP > p.top && y - GAP < p.bottom;
+      drift.current = { x: p.at.x - x, y: pushed ? 0 : p.up ? p.at.y - y : p.at.y + p.at.h - y - hh };
+    }
+    const d = drift.current;
     setSeed((o) => (o && o.x === x && o.y === y && o.w === w && o.h === hh ? o : { x, y, w, h: hh, ...shapeOf(anchor, t, hh) }));
-    if (home !== true) setAt((o) => (o && o.x === x && o.y === y && o.w === w && o.h === hh ? o : { x, y, w, h: hh }));
+    if (home !== true) setAt((o) => (o && o.x === x + d.x && o.y === y + d.y && o.w === w && o.h === hh ? o : { x: x + d.x, y: y + d.y, w, h: hh }));
   }), [anchor, win.height, win.width, way, t]);
   const see = useRef(look);
   see.current = look;
   useLayoutEffect(() => {
     // What was picked may have changed the button, so it goes back into the button as it is now.
     if (!open) return see.current(true);
+    drift.current = { x: 0, y: 0 };
     see.current();
     if (!web || still) return;
     const go = () => see.current();
     window.addEventListener('scroll', go, true);
     return () => window.removeEventListener('scroll', go, true);
   }, [open, win.width, win.height, still]);
+  useEffect(() => {
+    if (follow === undefined || !stands.current) return;
+    const until = Date.now() + 500;
+    let id = requestAnimationFrame(function step() { see.current(false, true); if (Date.now() < until) id = requestAnimationFrame(step); });
+    return () => cancelAnimationFrame(id);
+  }, [follow]);
   useEffect(() => { if (!there) { setSize(null); setAt(null); setSeed(null); setFlat(0); h.value = 0; wd.value = 0; if (hides) hides.value = 0; } }, [there, h, wd, hides]);
 
   // Where there is room.
@@ -239,7 +261,8 @@ export function Popup({ open, onClose, anchor, label, children, role = 'dialog',
   else if (kept.current === null) kept.current = fits;
   const up = !lies && (kept.current ?? fits);
   const most = lies ? Math.min(420, win.height - 2 * EDGE) : Math.max(96, up ? above : below);
-  const w = flat || width || 0;
+  // One that is as wide as its field is that from the first moment, also before its words were measured.
+  const w = Math.max(flat || width || 0, match ? a.w : 0);
   const tall = Math.min(full, most), mid = a.y + a.h / 2;
   const top = lies ? Math.max(EDGE, Math.min(mid - over, win.height - EDGE - tall)) : a.y + a.h - reach;
   const air = land?.air ?? sideOf(t, (seed?.h ?? a.h) < 44);
@@ -249,16 +272,17 @@ export function Popup({ open, onClose, anchor, label, children, role = 'dialog',
   if (open || !place.current.tall) place.current = { left: Math.max(EDGE, Math.min(wish, win.width - EDGE - w)), top, bottom: a.y + reach, tall, up, skip: lies ? Math.max(0, Math.min(top + over - mid, full - tall)) : 0 };
   if (!there) place.current.tall = 0;
   const R = place.current;
+  stands.current = open && at && ready ? { at, top: R.up ? R.bottom - R.tall : R.top, bottom: R.up ? R.bottom : R.top + R.tall, up: R.up } : null;
   // A step that leaves needs its room for a moment longer than the panel does.
   const [room, setRoom] = useState(0);
   useEffect(() => { const id = setTimeout(() => setRoom(R.tall), R.tall < room ? 180 : 0); return () => clearTimeout(id); }, [R.tall]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (!R.tall || !w) return;
+    if (!at || !R.tall || !w) return;
     const soft = !!h.value && !!wd.value, wider = Math.abs(wd.value - w) > 0.5;
     h.value = soft ? withSpring(R.tall, t.spring) : R.tall;
     lx.value = soft && wider ? withSpring(R.left, t.spring) : R.left;
     if (wider) wd.value = soft ? withSpring(w, t.spring) : w;
-  }, [R.tall, R.left, w, h, wd, lx, t.spring]);
+  }, [!at, R.tall, R.left, w, h, wd, lx, t.spring]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (ready && R.skip) scroll.current?.scrollTo({ y: R.skip, animated: false }); /* once, when it opens */ }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The button is only gone while the panel stands in for it. A second press in the first moment is meant for the button, so it closes again.
@@ -348,7 +372,7 @@ export function Popup({ open, onClose, anchor, label, children, role = 'dialog',
           {tinted && grows && <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: S.tint, pointerEvents: 'none' }, tint]} />}
           {/* It keeps its own width the whole way, so no line breaks anew while the panel grows. */}
           <Animated.View style={[s.wide, { width: win.width, transformOrigin: (way > 0 ? '0px 0px' : '100% 0px') as never }, inner]}>
-            <View onLayout={(e) => { const x = e.nativeEvent.layout.width; setFlat((o) => (Math.abs(o - x) < 0.5 ? o : x)); }} style={{ width, minWidth: match ? a.w : 180, maxWidth: Math.min(win.width - 2 * EDGE, 380), height: ready ? Math.max(R.tall, room) : undefined, maxHeight: win.height }}>
+            <View onLayout={(e) => { const x = e.nativeEvent.layout.width; setFlat((o) => (Math.abs(o - x) < 0.5 ? o : x)); }} style={{ width: width && Math.round(width * t.grown), minWidth: match ? a.w : 180, maxWidth: Math.min(win.width - 2 * EDGE, 380), height: ready ? Math.max(R.tall, room) : undefined, maxHeight: win.height }}>
               <Scroll ref={scroll} style={{ flexGrow: 1 }} ground={t.surface} bounces={false} keyboardShouldPersistTaps="handled" scrollEnabled={full > R.tall + 1} contentContainerStyle={{ padding: pad }} onContentSizeChange={(cw, ch) => setSize({ w: cw, h: ch })}>
                 {children || last.current}
               </Scroll>
@@ -373,7 +397,7 @@ export function Trigger({ label, pic, small = false, arrow, open, still, onPress
   const s = styles(t);
   const w = useSharedValue(0), turn = useSharedValue(0), last = useRef(0), said = useRef(label);
   // A long one may need two lines, so it is left alone.
-  const free = label.length > 26, size = small ? 18 : 20, air = sideOf(t, small), text = buttonType(t, small);
+  const free = label.length * t.grown > 26, size = small ? 18 : 20, air = sideOf(t, small), text = buttonType(t, small);
   useEffect(() => { turn.value = withSpring(open ? 1 : 0, t.spring); }, [open, turn, t.spring]);
   const wide = useAnimatedStyle(() => ({ width: still || free || !w.value ? 'auto' as const : w.value }), [still, free]);
   const flip = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.value * 180}deg` }] }));
@@ -470,8 +494,8 @@ type RowsProps = {
   label: string;
   role: 'menu' | 'listbox';
   start?: number;
-  /** With where the middle of its first line is. */
-  onPick: (row: Row, y?: number) => void;
+  /** With where the middle of its first line is, and whether a key did it. */
+  onPick: (row: Row, y?: number, byKey?: boolean) => void;
   /** Where the middle of its first line is, and whether a key did it. */
   onDeeper?: (row: Row, y: number, byKey: boolean) => void;
   onBack?: (byKey: boolean) => void;
@@ -520,7 +544,7 @@ export function Rows({ rows, label, role, start = -1, onPick, onDeeper, onBack, 
     drop: () => { const r = rows[under.current]; under.current = -1; if (r) act(r, false); return !!r; },
   };
   const deeper = (r: Row, byKey: boolean) => onDeeper?.(r, mids.current[rows.indexOf(r)] ?? 0, byKey);
-  const act = (r: Row, byKey: boolean) => (r.deeper && onDeeper ? deeper(r, byKey) : onPick(r, mids.current[rows.indexOf(r)]));
+  const act = (r: Row, byKey: boolean) => (r.deeper && onDeeper ? deeper(r, byKey) : onPick(r, mids.current[rows.indexOf(r)], byKey));
   const next = (i: number, by: number) => {
     for (let n = 0, k = i; n < rows.length; n++) { k = (k + by + rows.length) % rows.length; if (!rows[k].disabled) return k; }
     return -1;
@@ -584,10 +608,10 @@ export function Rows({ rows, label, role, start = -1, onPick, onDeeper, onBack, 
             {pics && <View style={{ width: 32 }}>{r.pic ?? (!!r.icon && <View style={{ alignItems: 'center' }}><Sign d={r.icon} size={22} color={t.text} /></View>)}</View>}
             {signs && !pics && <View style={{ width: 20 }}>{!!r.icon && <After v={comes?.id === r.id ? fade : undefined}><Sign d={r.icon} size={20} color={r.danger ? t.danger : t.text} /></After>}</View>}
             <View style={{ flexGrow: 1, flexShrink: 1 }}>
-              {comes?.id === r.id && fade ? <Lands v={fade} style={[words, { fontWeight: '500' }]}>{r.label}</Lands> : <Text maxFontSizeMultiplier={1.4} style={[words, { fontWeight: '500', color: r.danger ? t.danger : t.text }]}>{r.label}</Text>}
-              {!!r.note && <After v={comes?.id === r.id ? fade : undefined}><Text maxFontSizeMultiplier={1.4} style={{ fontSize: 14, lineHeight: 19, color: r.disabled ? t.text : t.quiet, fontFamily: t.font }}>{r.note}</Text></After>}
+              {comes?.id === r.id && fade ? <Lands v={fade} style={[words, { fontWeight: '500' }]}>{r.label}</Lands> : <Whole maxFontSizeMultiplier={1.4} style={[words, { fontWeight: '500', color: r.danger ? t.danger : t.text }]}>{r.label}</Whole>}
+              {!!r.note && <After v={comes?.id === r.id ? fade : undefined}><Whole maxFontSizeMultiplier={1.4} style={{ fontSize: 14, lineHeight: 19, color: r.disabled ? t.text : t.quiet, fontFamily: t.font }}>{r.note}</Whole></After>}
             </View>
-            {!!r.end && <Text aria-hidden numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ fontSize: 14, color: t.quiet, fontFamily: t.font, paddingStart: roomOf(t, 12) }}>{r.end}</Text>}
+            {!!r.end && <Text aria-hidden numberOfLines={1} maxFontSizeMultiplier={1.2} style={[{ fontSize: 14, color: t.quiet, fontFamily: t.font, paddingStart: roomOf(t, 12) }, t.grown > 1 && { flexShrink: 0 }]}>{r.end}</Text>}
             {r.deeper && <After v={comes?.id === r.id ? fade : undefined}><Sign d={DEEPER} size={18} color={t.quiet} /></After>}
             {(ticks && taken === undefined ? role === 'listbox' || r.on !== undefined : false) && <View style={{ width: 22 }}><Drawn d={SIGNS.check} on={!!r.on} size={21} color={t.text} /></View>}
           </Press>

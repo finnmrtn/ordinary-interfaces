@@ -8,21 +8,26 @@ import { join, seat, useHandle, type FieldProps, type FieldRef } from './field';
 import { within } from './fit';
 import { Sign } from './parts';
 import { TextField } from './TextField';
-import { tick, useTheme, wordOf } from './theme';
+import { numberOf, tick, useTheme, wordOf, type Writing } from './theme';
 import { MEASURED, runs, useWay } from './way';
 import { clearTimeout } from './web';
 import { AnimatedText, Text } from './words';
 
-/** The signs a language uses in numbers. */
+/** The signs a language uses in numbers, read out of one, because `formatToParts` is not on every phone. `plain` makes 123 of ١٢٣, and `own` the way back. */
 export function marks(locale?: string) {
-  const p = new Intl.NumberFormat(locale).formatToParts(-12345.6);
-  const get = (t: string, or: string) => p.find((x) => x.type === t)?.value ?? or;
-  return { point: get('decimal', '.'), group: get('group', ',') };
+  const t = { locale }, between = (v: number) => /\p{Nd}(\P{Nd}+)\p{Nd}/u.exec(numberOf(t, v))?.[1], figures = Array.from({ length: 10 }, (_, d) => numberOf(t, d));
+  return {
+    point: between(1.5) ?? '.', group: between(1234567) ?? ',',
+    plain: (x: string) => x.replace(/\p{Nd}/gu, (c) => { const d = figures.indexOf(c); return d < 0 ? c : String(d); }),
+    own: (x: string) => x.replace(/\d/g, (c) => figures[Number(c)]),
+  };
 }
+/** A number in a field. There a minus is the one on the keys. */
+export const typed = (locale: string | undefined, v: number, digits?: Writing['digits']) => numberOf({ locale }, v, { digits }).replace('−', '-');
 /** Reads what people really write: 1.234,50 and 1,234.50, spaces, a long minus, a unit behind it. */
 export function readNumber(text: string, locale?: string): number | null {
   const m = marks(locale);
-  let x = text.replace(/[\u2212\u2013]/g, '-').replace(/[^\d.,-]/g, '');
+  let x = m.plain(text).split('٫').join('.').replace(/[\u2212\u2013]/g, '-').replace(/[^\d.,-]/g, '');
   const minus = x.startsWith('-');
   x = x.replace(/-/g, '');
   if (!/\d/.test(x)) return null;
@@ -32,7 +37,7 @@ export function readNumber(text: string, locale?: string): number | null {
   else if (dot >= 0 || comma >= 0) {
     const i = Math.max(dot, comma), sign = x[i];
     // One sign twice can only be groups. Alone with three digits behind it, the language decides.
-    if (x.indexOf(sign) === i && (sign === m.point || x.length - i - 1 !== 3)) point = i;
+    if (x.indexOf(sign) === i && (sign === (m.point === '٫' ? '.' : m.point) || x.length - i - 1 !== 3)) point = i;
   }
   const n = Number(point < 0 ? x.replace(/[.,]/g, '') : `${x.slice(0, point).replace(/[.,]/g, '')}.${x.slice(point + 1)}`);
   return Number.isFinite(n) ? (minus ? -n : n) : null;
@@ -79,7 +84,7 @@ function Reel({ value, from, decimals, locale, wide, keep, color, font }: Wheels
   most.current = Math.max(most.current, String(Math.floor(now / unit)).length, String(Math.floor(was / unit)).length);
   // The longest number it needs says where the signs between the figures stand.
   const { signs, figures } = useMemo(() => {
-    const as = (n: number, d: number) => new Intl.NumberFormat(locale, { minimumFractionDigits: d, maximumFractionDigits: d }).format(n);
+    const as = (n: number, d: number) => typed(locale, n, d);
     let place = most.current + decimals;
     return { figures: Array.from({ length: 10 }, (_, d) => as(d, 0)), signs: [...as(10 ** (most.current - 1), decimals)].map((x) => (/\p{Nd}/u.test(x) ? { x: '', at: --place } : { x, at: place })) };
   }, [most.current, decimals, locale]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -122,9 +127,9 @@ function Figure({ d, p, face, wide, children }: { d: number; p: SharedValue<numb
 }
 
 /** A number to type or to drag. The limits wait until you leave, so you can write 12 even if 1 is too little. */
-export function NumberField({ value, onChange, min = -Infinity, max = Infinity, step = 1, decimals = 0, locale, drag = true, limits, hint, input, ref, ...p }: Props) {
-  const t = useTheme(p.look), way = useWay(), edge = limits ?? ((v: number) => wordOf(t, v === max ? 'most' : 'least', '', v));
-  const show = (n: number | null) => (n === null ? '' : new Intl.NumberFormat(locale, { maximumFractionDigits: decimals }).format(n));
+export function NumberField({ value, onChange, min = -Infinity, max = Infinity, step = 1, decimals = 0, locale: said, drag = true, limits, hint, input, ref, ...p }: Props) {
+  const t = useTheme(p.look, said), { locale } = t, way = useWay(), edge = limits ?? ((v: number) => wordOf(t, v === max ? 'most' : 'least', '', v));
+  const show = (n: number | null) => (n === null ? '' : typed(locale, n, [0, decimals]));
   // While someone writes, the text is theirs. Outside of that it follows the value.
   const [draft, setDraft] = useState<string | null>(null);
   const [note, setNote] = useState(''), [spot, setSpot] = useState({ x: 0, width: 0 }), field = useRef<any>(null);

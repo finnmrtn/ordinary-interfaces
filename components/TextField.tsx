@@ -2,9 +2,9 @@ import React from 'react';
 import { Platform, StyleSheet, View, type TextInputProps } from 'react-native';
 import { CharacterCount, endOf, useEnd } from './CharacterCount';
 import { Come, insetOf, join, restOf, seat, Shell, useCaret, useField, useFieldTheme, useHandle, type FieldProps, type FieldRef } from './field';
-import { inline, within } from './fit';
+import { within } from './fit';
 import { Sign, SIGNS } from './parts';
-import { Press, roomOf, wordOf } from './theme';
+import { gain, inline, Press, roomOf, wordOf } from './theme';
 import { Text, TextInput } from './words';
 
 /** What people write. It picks the keyboard, the autofill and the capital letters. */
@@ -57,7 +57,7 @@ export function TextField({ kind = 'text', icon, before, after, clear, max, coun
   useHandle(ref, f.input, () => p.onChange(''));
   const caret = useCaret(f.input), type = useEnd({ max: stop, value: p.value, onChange: p.onChange, input: f.input, caret });
   const text = { color: t.text, fontFamily: t.font };
-  const part = (x: string) => <Text aria-hidden numberOfLines={1} maxFontSizeMultiplier={1.4} style={[s.part, { color: t.quiet, fontFamily: t.font }, p.place === 'inside' && s.low]}>{x}</Text>;
+  const part = (x: string) => <Text aria-hidden numberOfLines={1} maxFontSizeMultiplier={1.4} style={[s.part, { color: t.quiet, fontFamily: t.font }, p.place === 'inside' && { marginTop: 16 + gain(t, 18) }]}>{x}</Text>;
   // The round cross lies in the round end of the box, with the same gap on all sides.
   const pad = insetOf(t), pull = -11 - pad + Math.min(pad, 15);
   // Inside the box the name uses the place of the placeholder, so that one waits for the focus.
@@ -80,7 +80,7 @@ export function TextField({ kind = 'text', icon, before, after, clear, max, coun
         <>
           {clear && (
             <Come on={crossed} style={[s.clear, { marginEnd: end ? -8 : pull }]}>
-              <Press testID={within(id, 'clear')} inset radius={22} veil="transparent" touch={`${t.text}12`} give={0.08} tabIndex={crossed ? 0 : -1} accessibilityRole="button" accessibilityLabel={typeof clear === 'string' ? clear : wordOf(t, 'clear', inline(p.label))} onPress={() => { p.onChange(''); f.input.current?.focus(); }} style={s.clear}>
+              <Press testID={within(id, 'clear')} inset radius={22} veil="transparent" touch={`${t.text}12`} give={0.08} tabIndex={crossed ? 0 : -1} accessibilityRole="button" accessibilityLabel={typeof clear === 'string' ? clear : wordOf(t, 'clear', inline(t, p.label))} onPress={() => { p.onChange(''); f.input.current?.focus(); }} style={s.clear}>
                 <View style={[s.cross, { backgroundColor: `${t.text}1c` }]}><Sign d={SIGNS.cross} size={14} color={t.text} /></View>
               </Press>
             </Come>
@@ -121,7 +121,6 @@ const s = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   input: { flex: 1, minWidth: 0, padding: 0, fontSize: 16, fontWeight: '400' },
   part: { fontSize: 16 },
-  low: { marginTop: 16 },
   clear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   cross: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
 });

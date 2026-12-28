@@ -3,13 +3,14 @@ import { StyleSheet } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { within, type Fit } from './fit';
 import { SwapSign } from './parts';
+import { countText, newOnes } from './route';
 import { asleep, buttonLook, ground, loudVeil, Press, tallOf, toned, useTheme } from './theme';
 import { useWay } from './way';
 import { Text } from './words';
 
 type Props = Fit & { icon: string; /** Nobody sees it, everybody who listens hears it. */ label: string; onPress: () => void; kind?: 'plain' | 'quiet' | 'line' | 'main'; /** Your colour or the one of danger for the sign, with a wash or a line of it. With `quiet` the sign steps back, as the cross of a sheet does. Not for `main`. */ tone?: 'accent' | 'danger' | 'quiet'; /** With kind="line" and one of the two colours: the line in the full colour too. */ strong?: boolean; count?: number; /** What the number counts, read out behind it: 3 active. */ says?: string; /** The number in your colour, when it is no alarm: filters that are on. */ countTone?: 'accent' | 'danger'; small?: boolean; disabled?: boolean };
 
-export function IconButton({ icon, label, onPress, kind = 'quiet', tone, strong, count = 0, says = 'new', countTone = 'danger', small, disabled, testID, accessibilityHint }: Props) {
+export function IconButton({ icon, label, onPress, kind = 'quiet', tone, strong, count = 0, says, countTone = 'danger', small, disabled, testID, accessibilityHint }: Props) {
   const t = useTheme(), way = useWay();
   const main = buttonLook(t);
   const size = tallOf(t, small ? 'small' : 'button');
@@ -40,7 +41,7 @@ export function IconButton({ icon, label, onPress, kind = 'quiet', tone, strong,
       reach
       veil={disabled ? undefined : shade ? `${ink}12` : kind === 'main' ? loudVeil(t) : undefined}
       accessibilityRole="button"
-      accessibilityLabel={count > 0 ? `${label}, ${count} ${says}` : label}
+      accessibilityLabel={count > 0 ? `${label}, ${newOnes(t, count, says)}` : label}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
@@ -49,7 +50,7 @@ export function IconButton({ icon, label, onPress, kind = 'quiet', tone, strong,
       <Animated.View style={{ opacity: off ? Math.min(0.8, off.left) : 1 }}><SwapSign d={icon} size={small ? 20 : 24} color={ink} /></Animated.View>
       {/* It grows away from the sign, so a long number never covers the sign. */}
       <Animated.View aria-hidden style={[s.badge, spot, { transformOrigin: (way > 0 ? '10px 10px' : '100% 10px') as never, backgroundColor: t[countTone] }, (bare || kind === 'main') && { boxShadow: `0 0 0 1.5px ${t.surface}` }, badge]}>
-        <Text testID={count > 0 ? within(testID, 'count') : undefined} held maxFontSizeMultiplier={1.2} style={[s.count, { color: countTone === 'accent' ? t.onAccent : t.onDanger, fontFamily: t.font }]}>{shown.current > 99 ? '99+' : shown.current || ''}</Text>
+        <Text testID={count > 0 ? within(testID, 'count') : undefined} held maxFontSizeMultiplier={1.2} style={[s.count, { color: countTone === 'accent' ? t.onAccent : t.onDanger, fontFamily: t.font }]}>{shown.current ? countText(t, shown.current) : ''}</Text>
       </Animated.View>
     </Press>
   );

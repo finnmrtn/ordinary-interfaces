@@ -5,7 +5,7 @@ import { within, type Fit } from './fit';
 import { useRove } from './parts';
 import { gain, ground, hem, lineColor, markColor, MIDDLE, Press, roomOf, roomy, rowType, tick, useTheme, webKeys, type Look } from './theme';
 import { useWay } from './way';
-import { Text } from './words';
+import { Whole } from './words';
 
 type Item = { id: string; label: string; note?: string; disabled?: boolean };
 type Props = Fit & { /** Read out, not drawn. Write your own heading above when people should see one. */ label: string; items: Item[]; value: string | null; onChange: (id: string) => void; /** The dots after the words. */ end?: boolean; /** The dots in the middle of their rows, also where there is a note. Without it they stand beside the first line. */ middle?: boolean; /** A thin line between the rows. */ lines?: boolean; /** One ground under all of them. They stand free without it. */ look?: Look };
@@ -80,8 +80,8 @@ export function RadioGroup({ label, items, value, onChange, end, middle, lines, 
             >
               <View style={[s.ring, middle ? MIDDLE : t.rowText.size !== 16 && { top: (t.rowText.size - 16) / 2 }, { backgroundColor: it.disabled ? 'transparent' : t.paper ?? t.surface, ...hem(it.disabled ? lineColor(t, '40') : markColor(t), t.lineWidth) }]} />
               <View style={{ flex: 1, opacity: it.disabled ? 0.78 : 1 }}>
-                <Text maxFontSizeMultiplier={1.4} style={[rowType(t, 24), { color: it.disabled ? t.quiet : t.text, fontFamily: t.font }]}>{it.label}</Text>
-                {!!it.note && <Text maxFontSizeMultiplier={1.4} style={[s.note, { color: t.quiet, fontFamily: t.font }]}>{it.note}</Text>}
+                <Whole maxFontSizeMultiplier={1.4} style={[rowType(t, 24), { color: it.disabled ? t.quiet : t.text, fontFamily: t.font }]}>{it.label}</Whole>
+                {!!it.note && <Whole maxFontSizeMultiplier={1.4} style={[s.note, { color: t.quiet, fontFamily: t.font }]}>{it.note}</Whole>}
               </View>
             </Press>
           </View>

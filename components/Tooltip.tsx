@@ -7,7 +7,7 @@ import { clearTimeout, document, window, type KeyboardEvent } from './web';
 import { useWay } from './way';
 import { Text } from './words';
 
-type Props = Fit & { /** A few words. The thing itself still needs its own label. */ text: string; /** Keys that do the same. */ keys?: string; side?: 'top' | 'bottom'; /** Milliseconds before the first one. */ wait?: number; children: React.ReactNode };
+type Props = Fit & { /** A few words. The thing itself still needs its own label. */ text: string; /** Keys that do the same. */ keys?: string; side?: 'top' | 'bottom'; /** Milliseconds before the first one. */ wait?: number; /** Stands there without a pointer, for as long as you say. It lies where the thing itself lies, not over the whole page. */ open?: boolean; children: React.ReactNode };
 const web = Platform.OS === 'web';
 // Once one was open, the next ones answer at once. Shared by all of them.
 let left = 0;
@@ -19,14 +19,14 @@ if (web && typeof document !== 'undefined') {
 }
 
 /** A name for a sign. It waits for the first one, then answers at once for its neighbours. With a finger, hold. */
-export function Tooltip({ text, keys, side = 'top', wait = 500, children, testID, accessibilityHint }: Props) {
+export function Tooltip({ text, keys, side = 'top', wait = 500, open = false, children, testID, accessibilityHint }: Props) {
   const t = useTheme(), way = useWay();
   const s = styles(t);
   const win = useWindowDimensions();
   const box = useRef<any>(null), tip = useRef<any>(null), timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [at, setAt] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
-  const p = useSharedValue(0);
+  const p = useSharedValue(open ? 1 : 0);
   const close = useRef(() => {});
   // Measuring takes a moment. An answer that comes after it was closed no longer counts.
   const want = useRef(false);
@@ -39,9 +39,14 @@ export function Tooltip({ text, keys, side = 'top', wait = 500, children, testID
   };
   const place = useRef(() => { box.current?.measureInWindow?.((x: number, y: number, w: number, h: number) => { if (want.current) setAt({ x, y, w, h }); }); });
   const off = useRef(() => close.current());
-  const show = (after: number) => {
+  const stands = useRef(open);
+  stands.current = open;
+  const show = (after: number, late = false) => {
     clearTimeout(timer.current);
     const warm = Date.now() - left < 350;
+    // One that stood there by itself may be leaving right now. So it looks a second time, a moment later.
+    if (!warm && !late && after > 60) { timer.current = setTimeout(() => show(after - 40, true), 40); return; }
+    if (stands.current) return;
     timer.current = setTimeout(() => {
       hide?.();
       hide = off.current;
@@ -51,23 +56,33 @@ export function Tooltip({ text, keys, side = 'top', wait = 500, children, testID
       place.current();
     }, warm ? 0 : after);
   };
+  // Standing there it is measured once, and again when the page gets another width or is read from the other side.
+  const first = useRef(true);
+  useLayoutEffect(() => {
+    if (!open) return;
+    want.current = true;
+    if (!first.current) { p.value = 0; p.value = withTiming(1, { duration: 200 }); }
+    first.current = false;
+    place.current();
+    return () => { want.current = false; left = Date.now(); setAt(null); };
+  }, [open, win.width, way, p]);
   useEffect(() => () => { want.current = false; clearTimeout(timer.current); if (hide === off.current) hide = null; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // In a browser it goes to the top layer, where nothing can cut it off.
   useLayoutEffect(() => {
     const el = tip.current;
-    if (!web || !at || !el?.showPopover) return;
+    if (!web || !at || open || !el?.showPopover) return;
     el.setAttribute('popover', 'manual');
     try { el.showPopover(); } catch {}
-  }, [at]);
+  }, [at]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (!web || !at) return;
+    if (!web || !at || open) return;
     // Tab may scroll the page to what it reached. Then the name goes along.
     const go = () => (byKey ? place.current() : close.current());
     window.addEventListener('scroll', go, true);
     return () => window.removeEventListener('scroll', go, true);
-  }, [at]);
+  }, [at, open]);
 
-  const up = !!at && (side === 'top' ? at.y > size.h + 14 : at.y + at.h + size.h + 14 > win.height);
+  const up = !!at && (open ? side === 'top' : side === 'top' ? at.y > size.h + 14 : at.y + at.h + size.h + 14 > win.height);
   const x = at ? Math.max(8, Math.min(at.x + at.w / 2 - size.w / 2, win.width - 8 - size.w)) : 0;
   const y = at ? (up ? at.y - size.h - 8 : at.y + at.h + 8) : 0;
   const look = useAnimatedStyle(() => ({ opacity: p.value, transform: [{ translateY: (1 - p.value) * (up ? 4 : -4) }, { scale: 0.97 + p.value * 0.03 }] }));
@@ -76,14 +91,15 @@ export function Tooltip({ text, keys, side = 'top', wait = 500, children, testID
     <View style={{ flexDirection: 'row', alignItems: 'flex-start', maxWidth: '100%' }}><View
       ref={box}
       collapsable={false}
+      onLayout={open ? () => place.current() : undefined}
       style={{ flexShrink: 1, maxWidth: '100%' }}
       onPointerEnter={(e: any) => { if ((e.nativeEvent ?? e).pointerType !== 'touch') show(wait); }}
-      onPointerLeave={() => close.current()}
-      onPointerDown={(e: any) => { if ((e.nativeEvent ?? e).pointerType !== 'touch') close.current(); }}
+      onPointerLeave={() => { if (!open) close.current(); }}
+      onPointerDown={(e: any) => { if ((e.nativeEvent ?? e).pointerType !== 'touch' && !open) close.current(); }}
       onTouchStart={() => show(450)}
-      onTouchEnd={() => { if (at) { clearTimeout(timer.current); timer.current = setTimeout(() => close.current(), 1400); } else close.current(); }}
-      onTouchCancel={() => close.current()}
-      {...(web ? ({ onFocus: () => byKey && show(0), onBlur: () => close.current() } as object) : {})}
+      onTouchEnd={() => { if (open) return; if (at) { clearTimeout(timer.current); timer.current = setTimeout(() => close.current(), 1400); } else close.current(); }}
+      onTouchCancel={() => { if (!open) close.current(); }}
+      {...(web ? ({ onFocus: () => byKey && show(0), onBlur: () => { if (!open) close.current(); } } as object) : {})}
     >
       {children}
       {at && (
@@ -93,7 +109,7 @@ export function Tooltip({ text, keys, side = 'top', wait = 500, children, testID
           accessibilityHint={accessibilityHint}
           role="tooltip"
           onLayout={(e) => { const { width: w, height: h } = e.nativeEvent.layout; setSize((o) => (o.w === w && o.h === h ? o : { w, h })); }}
-          style={[s.tip, { backgroundColor: ground, borderRadius: Math.min(11, t.radius) }, web ? ({ position: 'fixed', inset: 'auto', left: x, top: y, width: 'max-content', maxWidth: 260 } as object) : { start: way > 0 ? x - at.x : at.x + at.w - x - (size.w || 260), top: y - at.y, width: size.w || 260 }, !size.w && { opacity: 0 }, look]}
+          style={[s.tip, { backgroundColor: ground, borderRadius: Math.min(11, t.radius) }, web && !open ? ({ position: 'fixed', inset: 'auto', left: x, top: y, width: 'max-content', maxWidth: 260 } as object) : { start: way > 0 ? x - at.x : at.x + at.w - x - (size.w || 260), top: y - at.y, width: web ? 'max-content' as never : size.w || 260, maxWidth: 260 }, !size.w && { opacity: 0 }, look]}
         >
           <Text maxFontSizeMultiplier={1.4} style={{ flexShrink: 1, fontSize: 14, lineHeight: 19, fontWeight: '500', color: ink, fontFamily: t.font }}>{text}</Text>
           {!!keys && <Text maxFontSizeMultiplier={1.4} style={{ fontSize: 14, lineHeight: 19, color: ink, opacity: 0.7, fontFamily: t.font }}>{keys}</Text>}

@@ -71,7 +71,7 @@ export function Button({ label, onPress, says, icon, end, quiet, kind = quiet ? 
   }[kind]();
   const { ink, face, weight, left } = { ...awake, left: 1, ...(disabled ? asleep(t, kind) : shade) };
   // Words that need two lines cannot roll. The ring stands in for them, and what it does is still read out.
-  const meanwhile = busyLabel && Math.max(label.length, busyLabel.length) < 32 ? busyLabel : undefined;
+  const meanwhile = busyLabel && Math.max(label.length, busyLabel.length) * t.grown < 32 ? busyLabel : undefined;
   const at = useSharedValue(busy ? 1 : 0), [box, seen] = useSeen(!!busy), turns = busy && seen;
   useEffect(() => {
     at.value = withTiming(busy ? 1 : 0, { duration: busy ? 160 : 110 });
@@ -116,14 +116,14 @@ export function Button({ label, onPress, says, icon, end, quiet, kind = quiet ? 
     >
       {/* The words keep their place while it works, so the button never changes size. */}
       <Animated.View style={[s.row, dots && { maxWidth: '100%' }, words]}>
-        {icon && (
+        {!!icon && (
           <View>
             <Animated.View style={away}><InkedSign d={icon} size={size} color={ink} /></Animated.View>
             {turns && meanwhile && <Animated.View style={[s.over, ring]}><Spin color={ink} size={size} /></Animated.View>}
           </View>
         )}
         {meanwhile ? <SwapText busy={turns && !icon} low={light(ink) > 0.5 ? 0.82 : 0.68} down={!busy} hold={[label, meanwhile]} style={text}>{busy ? meanwhile : label}</SwapText> : <Words label={label} line={dots} style={{ lineHeight: text.fontSize + 5, ...text }} />}
-        {end && <Animated.View style={away}><InkedSign d={end} size={size} color={ink} /></Animated.View>}
+        {!!end && <Animated.View style={away}><InkedSign d={end} size={size} color={ink} /></Animated.View>}
       </Animated.View>
       {turns && !meanwhile && <Animated.View style={[s.over, ring]}><Spin color={ink} size={small ? 18 : 22} /></Animated.View>}
       {probes}

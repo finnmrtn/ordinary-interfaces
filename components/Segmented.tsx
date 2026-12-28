@@ -191,7 +191,7 @@ function Label({ x, i, text, icon, bare, heavy, room, small, tight, size, air, c
   const sign = useAnimatedStyle(() => ({ opacity: 1 - Math.min(1, Math.abs(x.value - i)) * 0.35 }));
   return (
     <View style={[s.label, { paddingHorizontal: air }, asleep && { opacity: 0.78 }]}>
-      {icon && <Animated.View style={sign}><Sign d={icon} size={small ? 18 : 20} color={on} /></Animated.View>}
+      {!!icon && <Animated.View style={sign}><Sign d={icon} size={small ? 18 : 20} color={on} /></Animated.View>}
       {!bare && <AnimatedText maxFontSizeMultiplier={1.4} numberOfLines={tight && !cut ? 2 : 1} style={[s.text, { fontFamily: t.font, fontSize: size, lineHeight: tight ? Math.round(size * 1.2) : 20 }, heavy && { fontWeight: '600' }, !!room && { minWidth: room }, style]}>{text}</AnimatedText>}
     </View>
   );

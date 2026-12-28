@@ -7,7 +7,7 @@ import type { Fit } from './fit';
 import { Drawn, SIGNS, Spin } from './parts';
 import { apart, hem, light, markColor, onColor, Press, roomy, rowType, tick, useTheme, webKeys, type Look } from './theme';
 import { useWay } from './way';
-import { Text } from './words';
+import { Whole } from './words';
 
 type Props = Fit & { value: boolean; onValueChange: (value: boolean) => void; label: string; /** What is read out, when that is not the words that are drawn. It stands for the note as well. */ says?: string; /** Writes the label in front of it. The whole line is the target then. */ row?: boolean; /** A second line under the label, in a row. */ note?: string; /** While your server thinks about it. It has moved already, and a ring turns in the knob. */ busy?: boolean; /** A tick in the knob while it is on, for those who cannot tell by the colour. */ mark?: boolean; /** Filled, only an outline until it is on, or a thin rail. Without it, the one from your theme. */ look?: Look; disabled?: boolean };
 
@@ -125,8 +125,8 @@ export function Switch({ value, onValueChange, label, says, row, note, busy, mar
     >
       {row && (
         <View style={{ flex: 1, opacity: disabled ? 0.78 : 1 }}>
-          <Text maxFontSizeMultiplier={1.4} style={[rowType(t, 22), { color: disabled ? t.quiet : t.text, fontFamily: t.font }]}>{label}</Text>
-          {!!note && <Text maxFontSizeMultiplier={1.4} style={[s.note, { color: t.quiet, fontFamily: t.font }]}>{note}</Text>}
+          <Whole maxFontSizeMultiplier={1.4} style={[rowType(t, 22), { color: disabled ? t.quiet : t.text, fontFamily: t.font }]}>{label}</Whole>
+          {!!note && <Whole maxFontSizeMultiplier={1.4} style={[s.note, { color: t.quiet, fontFamily: t.font }]}>{note}</Whole>}
         </View>
       )}
       {body}

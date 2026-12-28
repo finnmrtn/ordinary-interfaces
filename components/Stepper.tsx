@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
-import { inline, within, type Fit } from './fit';
+import { within, type Fit } from './fit';
 import { Sign, SIGNS } from './parts';
-import { ground, Press, tallOf, tick, useTheme, webKeys, wordOf, type Look } from './theme';
+import { ground, inline, light, numberOf, Press, tallOf, tick, useTheme, webKeys, wordOf, type Look, type Theme } from './theme';
 import { clearTimeout } from './web';
 import { lettersOf, runs, useWay } from './way';
 import { AnimatedText, Text } from './words';
@@ -61,7 +61,7 @@ export function Stepper({ value, onChange, min = 0, max = 99, step = 1, small = 
   const forms = unit ? [...new Set([...some, max, value].map(unitOf))] : [];
   // One sentence: "Reminder, 2 days". A label that says the unit itself goes on from there: "2 days before". With no unit the label is one: "3 guests".
   const has = forms.find((x) => x && (label.toLowerCase() + ' ').startsWith(x.toLowerCase() + ' '));
-  const spoken = says ?? (!word ? `${value} ${inline(label)}` : has ? `${value} ${word}${label.slice(has.length)}` : `${label}, ${value} ${word}`);
+  const many = numberOf(t, value), spoken = says ?? (!word ? `${many} ${inline(t, label)}` : has ? `${many} ${word}${label.slice(has.length)}` : `${label}, ${many} ${word}`);
   const type = (small ? 15 : 16) * t.grown, [wide, setWide] = useState(Math.max(0, ...forms.map((x) => x.length)) * type * 0.55);
   // Figures keep their order. Where the word behind them runs from right to left, only the word changes its side.
   const reads = lettersOf(forms.join('')), count = (
@@ -72,32 +72,38 @@ export function Stepper({ value, onChange, min = 0, max = 99, step = 1, small = 
       ))}
     </>
   );
+  // With large words the unit goes under a long number, once the two have no room next to each other.
+  const [room, setRoom] = useState(0), figures = cell * (Math.max(2, columns) + (min < 0 ? 1 : 0)) + 18, down = t.grown > 1 && !!unit && !!room && figures + wide + GAP + 2 * keyOf(t, high) + 8 > room + 1;
   return (
-    <View style={[s.wrap, { height: high, ...ground(t), borderRadius: t.radius }]}>
-      <Button testID={within(testID, 'minus')} by={-1} off={value <= min} name={names?.[0] ?? wordOf(t, 'minus', inline(label))} {...{ move, start, stop, high, look }} />
-      <Animated.View testID={testID} accessibilityHint={accessibilityHint} accessible accessibilityLabel={spoken} accessibilityLiveRegion="polite" {...runs(reads, [s.digits, { minWidth: cell * (Math.max(2, columns) + (min < 0 ? 1 : 0)) + 18 + (unit ? wide + GAP : 0) }, lean])}>
-        <Text aria-hidden maxFontSizeMultiplier={1} onLayout={(e) => setCell(e.nativeEvent.layout.width)} style={[s.face, face, s.ruler]}>0</Text>
-        {reads > 0 ? count : <View {...runs(1, { flexDirection: 'row' })}>{count}</View>}
+    <View onLayout={t.grown > 1 ? (e) => setRoom(e.nativeEvent.layout.width) : undefined} style={[s.wrap, { minHeight: high, ...ground(t), borderRadius: t.radius }, t.grown > 1 && { maxWidth: '100%' }]}>
+      <Button testID={within(testID, 'minus')} by={-1} off={value <= min} name={names?.[0] ?? wordOf(t, 'minus', inline(t, label))} {...{ move, start, stop, high, look }} />
+      <Animated.View testID={testID} accessibilityHint={accessibilityHint} accessible accessibilityLabel={spoken} accessibilityLiveRegion="polite" {...runs(reads, [s.digits, { minWidth: figures + (unit && !down ? wide + GAP : 0) }, down && { flexDirection: 'column', alignItems: 'center' }, lean])}>
+        <Text aria-hidden maxFontSizeMultiplier={1} onLayout={(e) => setCell(e.nativeEvent.layout.width)} style={[s.face, face, s.ruler]}>{numberOf(t, 0)}</Text>
+        {reads > 0 && !down ? count : <View {...runs(1, { flexDirection: 'row' })}>{count}</View>}
         {!!unit && (
           // The two sizes stand on the same line.
-          <View onLayout={(e) => setWide(e.nativeEvent.layout.width)} style={{ marginStart: GAP, top: (size - type) * 0.35 }}>
+          <View onLayout={(e) => setWide(e.nativeEvent.layout.width)} style={down ? { marginTop: type - line / 2 } : { marginStart: GAP, top: (size - type) * 0.35 }}>
             {forms.map((x) => <View key={x} aria-hidden style={s.room}><Unit type={type} line={line}>{x}</Unit></View>)}
             <Unit type={type} line={line}>{word}</Unit>
           </View>
         )}
       </Animated.View>
-      <Button testID={within(testID, 'plus')} by={1} off={value >= max} name={names?.[1] ?? wordOf(t, 'plus', inline(label))} {...{ move, start, stop, high, look }} />
+      <Button testID={within(testID, 'plus')} by={1} off={value >= max} name={names?.[1] ?? wordOf(t, 'plus', inline(t, label))} {...{ move, start, stop, high, look }} />
     </View>
   );
 }
 
+/** How wide a button is in a row that high. It grows by half with the words, or the number would have no room. */
+const keyOf = (t: Theme, high: number) => Math.round(high / (1 + (t.grown - 1) / 2)) - 8;
 type ButtonProps = { testID?: string; by: number; off: boolean; name: string; move: (n: number) => boolean; start: (n: number) => void; stop: () => void; high: number; look?: Look };
 function Button({ testID, by, off, name, move, start, stop, high, look }: ButtonProps) {
-  const t = useTheme(look), size = high - 8, wide = Math.round(high / (1 + (t.grown - 1) / 2)) - 8, radius = Math.max(3, t.radius - 4);
+  const t = useTheme(look), size = high - 8, wide = keyOf(t, high), radius = Math.max(3, t.radius - 4);
   const on = useSharedValue(off ? 0 : 1);
   useEffect(() => {
     on.value = withTiming(off ? 0 : 1, { duration: off ? 160 : 100 });
   }, [off, on]);
+  // The keys are the nearest thing, so they are the lightest. At night the surface is darker than the ground.
+  const face = light(t.surface) < light(t.muted) ? `${t.text}2b` : t.surface;
   // At the end the key sinks into the ground. There is nothing left to press.
   const key = useAnimatedStyle(() => ({ opacity: on.value }));
   const sign = useAnimatedStyle(() => ({ opacity: 0.4 + on.value * 0.6 }));
@@ -119,7 +125,7 @@ function Button({ testID, by, off, name, move, start, stop, high, look }: Button
       onPressOut={stop}
       style={[s.button, { width: wide, height: size }]}
     >
-      {t.look === 'filled' && <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: radius, backgroundColor: t.surface }, key]} />}
+      {t.look === 'filled' && <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: radius, backgroundColor: face }, key]} />}
       <Animated.View style={sign}><Sign d={by > 0 ? SIGNS.plus : MINUS} size={20} /></Animated.View>
     </Press>
   );
@@ -164,13 +170,13 @@ function Digit({ value, place, cell, line, face }: Place & { value: number }) {
   );
 }
 function Wheel({ d, p, cell, line, face }: { d: number; p: SharedValue<number>; cell: number; line: number; face: Face }) {
-  const style = useAnimatedStyle(() => {
+  const t = useTheme(), style = useAnimatedStyle(() => {
     let off = (d - p.value) % 10;
     if (off > 5) off -= 10;
     if (off < -5) off += 10;
     return { opacity: Math.max(0, 1 - Math.abs(off) * 1.1), transform: [{ translateY: off * line * 0.8 }] };
   });
-  return <AnimatedText maxFontSizeMultiplier={1} style={[s.face, face, { position: 'absolute', left: 0, width: cell, textAlign: 'center' }, style]}>{d}</AnimatedText>;
+  return <AnimatedText maxFontSizeMultiplier={1} style={[s.face, face, { position: 'absolute', left: 0, width: cell, textAlign: 'center' }, style]}>{numberOf(t, d)}</AnimatedText>;
 }
 
 const s = StyleSheet.create({

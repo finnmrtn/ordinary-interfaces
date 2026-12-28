@@ -4,9 +4,9 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useAnimatedReaction, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import type { Fit } from './fit';
-import { ground, roomOf, roomy, tallOf, tick, useTheme, webKeys, type Look } from './theme';
+import { ground, numberOf, roomOf, roomy, tallOf, tick, useTheme, webKeys, type Look } from './theme';
 import { useWay } from './way';
-import { Text } from './words';
+import { Text, Whole } from './words';
 
 type Props = Fit & { label: string; value: number; onChange: (value: number) => void; min?: number; max?: number; step?: number; format?: (value: number) => string; /** A small dot for every step. Only drawn while there is room for them. */ marks?: boolean; small?: boolean; disabled?: boolean; /** Its ground. Without it, the one from your theme. */ look?: Look; };
 
@@ -14,16 +14,16 @@ const HOP = { duration: 240, dampingRatio: 0.9 };
 const KNOB = 20;
 
 /** The whole bar is the handle. The words step over its edge, so it never cuts through one. */
-export function Slider({ label, value, onChange, min = 0, max = 100, step = 1, format = String, marks = false, small = false, disabled = false, look, testID, accessibilityHint }: Props) {
-  const t = useTheme(look), way = useWay();
+export function Slider({ label, value, onChange, min = 0, max = 100, step = 1, format: own, marks = false, small = false, disabled = false, look, testID, accessibilityHint }: Props) {
+  const t = useTheme(look), way = useWay(), format = own ?? ((v: number) => numberOf(t, v, { digits: [0, 4] }));
   const s = styles(t);
-  const high = tallOf(t, small ? 44 : 52);
   // Without a ground the words stand free, and a rail below them shows the way.
   const slim = t.look === 'plain';
   // Round ends eat into the line. The words start where the curve is over.
   const pad = slim ? 0 : roomOf(t, Math.max(16, Math.min(Math.round(t.radius * 0.72), 20)));
   const span = max - min || 1; // never divide by nothing
-  const [width, setWidth] = useState(0);
+  // A name that takes a second line makes the bar higher.
+  const [width, setWidth] = useState(0), [tall, setTall] = useState(0), high = Math.max(tallOf(t, small ? 44 : 52), t.grown > 1 ? tall + 20 : 0);
   const p = useSharedValue((value - min) / span);
   const from = useSharedValue(0), begun = useSharedValue(0);
   const pull = useSharedValue(0);
@@ -155,8 +155,8 @@ export function Slider({ label, value, onChange, min = 0, max = 100, step = 1, f
   const words = (color: string, first?: boolean) => (
     <View style={[s.words, { height: slim ? high - 20 : high, width: width || '100%', paddingHorizontal: pad }]}>
       {lines.map((x) => <View key={x} style={[s.mark, { start: x - 2, backgroundColor: color }]} />)}
-      <Animated.View style={[{ flexShrink: 1 }, name]} onLayout={first ? (e) => { word.value = e.nativeEvent.layout.width; } : undefined}>
-        <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={[s.text, text, { color }]}>{label}</Text>
+      <Animated.View style={[{ flexShrink: 1 }, name]} onLayout={first ? (e) => { word.value = e.nativeEvent.layout.width; if (t.grown > 1) setTall(Math.ceil(e.nativeEvent.layout.height)); } : undefined}>
+        <Whole numberOfLines={1} maxFontSizeMultiplier={1.4} style={[s.text, text, { color }]}>{label}</Whole>
       </Animated.View>
       <Animated.View style={count} onLayout={first ? (e) => { num.value = e.nativeEvent.layout.width; } : undefined}>
         <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={[s.text, s.number, text, { color }]}>{format(value)}</Text>

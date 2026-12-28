@@ -5,6 +5,7 @@ import type { Fit } from './fit';
 import { useSeen } from './glance';
 import { Spin, SwapText } from './parts';
 import { useTheme, wordOf } from './theme';
+import { ALIGN } from './way';
 import { useWait } from './wait';
 
 type Props = Fit & { on?: boolean; /** What it is waiting for. Read out, and shown with `words`. */ label: string; words?: boolean; /** What it says when it takes long. Without it, `still` from the `words` of your theme. */ long?: string; /** Milliseconds until then. */ after?: number; size?: number; /** Milliseconds before it shows at all. */ wait?: number; color?: string };
@@ -28,7 +29,7 @@ export function Spinner({ on = true, label, words, long, after = 6000, size = 22
     <View ref={box} testID={on || show ? testID : undefined} accessibilityHint={accessibilityHint} accessible={show} role={'status' as never} accessibilityLabel={show ? said : undefined} accessibilityLiveRegion="polite" aria-busy={show} style={{ minHeight: size, justifyContent: 'center' }}>
       <Animated.View aria-hidden style={[{ flexDirection: 'row', alignItems: 'center', gap: size > 24 ? 10 : 8 }, look]}>
         {(show || on) && seen ? <Spin size={size} color={color ?? t.text} /> : <View style={{ width: size, height: size }} />}
-        {words && <SwapText left style={{ fontWeight: '400', ...(size < 20 ? { fontSize: 14, lineHeight: 20, color: t.quiet } : null) }}>{said}</SwapText>}
+        {words && <SwapText left wrap={t.grown > 1} style={{ fontWeight: '400', ...(t.grown > 1 && { textAlign: ALIGN.start }), ...(size < 20 ? { fontSize: 14, lineHeight: 20, color: t.quiet } : null) }}>{said}</SwapText>}
       </Animated.View>
     </View>
   );
