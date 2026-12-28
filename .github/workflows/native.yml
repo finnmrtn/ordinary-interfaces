@@ -51,8 +51,11 @@ jobs:
           set +e
           xcodebuild test -project NativeTests.xcodeproj -scheme NativeTests -destination "id=$UDID" -derivedDataPath tests -resultBundlePath result.xcresult | tee test.log | grep -E "AUDIT|error:|passed|failed|Executed"
           CODE=${PIPESTATUS[0]}
+          xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true
+          xcodebuild test -project NativeTests.xcodeproj -scheme NativeTests -destination "id=$UDID" -derivedDataPath tests -resultBundlePath calm.xcresult -only-testing:NativeTests/NativeTests/testLessMotion | tee calm.log | grep -E "error:|passed|failed|skipped|Executed"
+          [ "${PIPESTATUS[0]}" = 0 ] && ! grep -q "skipped" calm.log || CODE=1
           xcrun xcresulttool export attachments --path result.xcresult --output-path shots
           exit $CODE
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: native-iphone, path: "scripts/native-demo/shots\nscripts/native-demo/test.log", retention-days: 7 }
+        with: { name: native-iphone, path: "scripts/native-demo/shots\nscripts/native-demo/*.log", retention-days: 7 }

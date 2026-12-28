@@ -20,6 +20,13 @@ final class NativeTests: XCTestCase {
                 app.buttons.allElementsBoundByIndex.last { $0.label != "Change it" }?.tap()
                 XCTAssertTrue(app.staticTexts["Your card runs out in March"].waitForNonExistence(timeout: 4), "banner: goes")
             }),
+            ("bannersign", { [self] in
+                app.buttons.allElementsBoundByIndex.last?.tap()
+                XCTAssertTrue(button("Bring it back").waitForExistence(timeout: 4), "bannersign: the sign stays")
+                sleep(1)
+                button("Bring it back").tap()
+                XCTAssertTrue(app.staticTexts["Your card runs out in March"].waitForExistence(timeout: 4), "bannersign: and brings it back")
+            }),
             ("button", { [self] in
                 part.tap()
                 XCTAssertTrue(says("sent"), "button: runs to its end")
@@ -147,6 +154,18 @@ final class NativeTests: XCTestCase {
             sleep(1)
             XCTAssertEqual(app.state, .runningForeground, "\(name): the app is gone")
             if app.state == .runningForeground { shot("\(name)-used") }
+        }
+    }
+
+    /// The same once more for people who asked their phone for less motion: those ways are others, and nobody walks them by accident.
+    func testLessMotion() throws {
+        try XCTSkipUnless(UIAccessibility.isReduceMotionEnabled, "Only after the simulator was told so, see native.yml")
+        for (name, use) in pages {
+            open(name)
+            guard here("\(name), less motion") else { continue }
+            use()
+            sleep(1)
+            XCTAssertEqual(app.state, .runningForeground, "\(name), less motion: the app is gone")
         }
     }
 

@@ -6,7 +6,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Accordion } from './ordinary/Accordion';
 import { Avatar } from './ordinary/Avatar';
 import { Badge } from './ordinary/Badge';
-import { Banner } from './ordinary/Banner';
+import { Banner, BannerSign, type BannerSpot } from './ordinary/Banner';
 import { Button } from './ordinary/Button';
 import { ButtonGroup } from './ordinary/ButtonGroup';
 import { CharacterCount } from './ordinary/CharacterCount';
@@ -57,6 +57,11 @@ function Said({ children }: { children: (say: (x: string) => void) => React.Reac
   const [text, say] = useState('nothing yet');
   return <>{children(say)}<Text testID="said">{text}</Text></>;
 }
+/** A banner that leaves its sign behind and comes back out of it. */
+function Left() {
+  const [open, set] = useState(true), spot = useRef<BannerSpot>(null);
+  return <><BannerSign ref={spot} on={!open} label="Bring it back" onPress={() => set(true)} /><Banner testID="part" open={open} into={spot} title="Your card runs out in March" onClose={() => set(false)} /></>;
+}
 function Side() {
   const [open, set] = useState(false);
   return (
@@ -71,6 +76,7 @@ const PAGES: Record<string, () => React.ReactNode> = {
   avatar: () => <View style={s.row}><Avatar testID="part" name="Imani Osei" here="on" /><Avatar name="Teo Marchetti" shape="soft" /></View>,
   badge: () => <View style={s.row}><Badge testID="part" text="Paid" tone="good" /><Badge count={3} on="Messages"><View style={s.box} /></Badge></View>,
   banner: () => <Hold of={true as boolean}>{(open, set) => <><Banner testID="part" open={open} title="Your card runs out in March" action={{ label: 'Change it', onPress: () => {} }} onClose={() => set(false)} /><Text>Below it</Text></>}</Hold>,
+  bannersign: () => <Left />,
   button: () => <Said>{(say) => <><Button testID="part" label="Send it" busyLabel="Sending it" onPress={async () => { say('sending'); await wait(900); say('sent'); }} /><Button testID="breaks" kind="quiet" label="Send it nowhere" onPress={async () => { await wait(300); throw new Error('No connection'); }} /></>}</Said>,
   buttongroup: () => <Said>{(say) => <ButtonGroup testID="part" label="Edit" items={rooms.map((x) => ({ ...x, onPress: () => say(x.label) }))} />}</Said>,
   checkbox: () => <Hold of={false}>{(v, set) => <Checkbox testID="part" label="I have read it" value={v} onChange={set} />}</Hold>,

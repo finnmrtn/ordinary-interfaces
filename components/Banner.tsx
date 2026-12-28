@@ -63,7 +63,7 @@ export const BannerSign = forwardRef<BannerSpot, Fit & { tone?: Tone; /** It sta
   const s = styles(useTheme());
   const box = useRef<any>(null), seen = useSharedValue(on ? 1 : 0), told = useRef(!!ref);
   told.current = !!ref;
-  useImperativeHandle(ref, () => ({ seen, measure: (say) => box.current?.measureInWindow((x: number, y: number) => say(x, y)), focus: () => box.current?.querySelector?.('button,[role=button]')?.focus({ preventScroll: true }), holds: () => !!box.current?.contains?.(document.activeElement) }), [seen]);
+  useImperativeHandle(ref, () => ({ seen, measure: (say) => box.current?.measureInWindow((x: number, y: number) => say(x, y)), focus: () => box.current?.querySelector?.('button,[role=button]')?.focus({ preventScroll: true }), holds: () => web && !!box.current?.contains?.(document.activeElement) }), [seen]);
   // With a banner that moves its sign in here, the banner says when it has arrived.
   useEffect(() => { if (!told.current) seen.value = withTiming(on ? 1 : 0, { duration: on ? 180 : 120, reduceMotion: NEVER }); }, [on, seen]);
   const style = useAnimatedStyle(() => ({ opacity: seen.value }));
