@@ -430,8 +430,10 @@ function Said({ children, still, style }: { children: string; still: boolean; st
   useEffect(() => { was.current = children; }, [children]);
   const look = [{ color: t.text, fontFamily: t.font, lineHeight: style.fontSize + 5 }, style, web && ({ whiteSpace: 'pre' } as object)];
   if (still) return <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={look}>{children}</Text>;
-  if (!/\d/.test(children)) return <SwapText left style={StyleSheet.flatten(look) as object}>{children}</SwapText>;
-  return <View {...runs(lettersOf(children), { flexDirection: 'row' })}>{b.map((x, i) => (/\d/.test(x) ? <SwapText key={i} down={less} style={StyleSheet.flatten(look) as object}>{x}</SwapText> : <Text key={i} numberOfLines={1} maxFontSizeMultiplier={1.4} style={look}>{x}</Text>))}</View>;
+  // A phone rounds. In a copy of the button that is a hundredth too narrow a figure would lose all its room, so none gives way.
+  const firm = (key: number, words: React.ReactNode) => <View key={key} style={{ flexShrink: 0, pointerEvents: 'none' }}>{words}</View>;
+  if (!/\d/.test(children)) return firm(0, <SwapText left style={StyleSheet.flatten(look) as object}>{children}</SwapText>);
+  return <View {...runs(lettersOf(children), { flexDirection: 'row' })}>{b.map((x, i) => (/\d/.test(x) ? firm(i, <SwapText down={less} style={StyleSheet.flatten(look) as object}>{x}</SwapText>) : <Text key={i} numberOfLines={1} maxFontSizeMultiplier={1.4} style={look}>{x}</Text>))}</View>;
 }
 
 type HoldProps = { /** What is held. */ box: React.RefObject<any>; hand: React.RefObject<Hand | null>; ms: number; /** With a mouse too. */ mouse?: boolean; /** Goes to 1 while it is being held down. */ down?: SharedValue<number>; onLift: () => void; /** Let go on nothing. */ onLeave: () => void };
