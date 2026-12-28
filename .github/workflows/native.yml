@@ -1,0 +1,42 @@
+name: React Native components
+on:
+  push:
+    paths: ['components/*', 'scripts/native-demo/**', 'cli/index.mjs', '.github/workflows/native.yml']
+permissions: { contents: read }
+jobs:
+  iphone:
+    runs-on: macos-26
+    timeout-minutes: 60
+    defaults: { run: { working-directory: scripts/native-demo } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: brew install xcodegen
+      - name: Add every free component with our own command
+        run: |
+          npm install --no-audit --no-fund
+          node ../../cli/index.mjs init --path ordinary --no-install
+          node ../../cli/index.mjs add $(node -p "require('../../components/registry.json').items.filter((x) => !x.shared && require('fs').existsSync('../../components/' + x.file)).map((x) => x.id).join(' ')") --no-install
+          npx tsc --noEmit -p .
+      - name: Build the app
+        env: { CI: "1", RCT_NO_LAUNCH_PACKAGER: "1" }
+        run: |
+          xcodebuild -version
+          npx expo prebuild --platform ios
+          UDID=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone 17") or startswith("iPhone 16"))][0].udid')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID"
+          xcodebuild -workspace ios/Demo.xcworkspace -scheme Demo -configuration Release -destination "id=$UDID" -derivedDataPath out -quiet CODE_SIGNING_ALLOWED=NO
+          xcrun simctl install "$UDID" out/Build/Products/Release-iphonesimulator/Demo.app
+      - name: Use every component in the simulator
+        run: |
+          xcodegen
+          set +e
+          xcodebuild test -project NativeTests.xcodeproj -scheme NativeTests -destination "id=$UDID" -derivedDataPath tests -resultBundlePath result.xcresult | tee test.log | grep -E "AUDIT|error:|passed|failed|Executed"
+          CODE=${PIPESTATUS[0]}
+          xcrun xcresulttool export attachments --path result.xcresult --output-path shots
+          exit $CODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: native-iphone, path: "scripts/native-demo/shots\nscripts/native-demo/test.log", retention-days: 7 }

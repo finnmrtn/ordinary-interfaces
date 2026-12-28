@@ -1,0 +1,1 @@
+{ "expo": { "name": "Demo", "slug": "demo", "ios": { "bundleIdentifier": "com.ordinary.native" }, "android": { "package": "com.ordinary.native_demo" }, "userInterfaceStyle": "automatic" } }

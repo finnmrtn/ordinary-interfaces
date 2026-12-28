@@ -1,0 +1,12 @@
+name: NativeTests
+options: { bundleIdPrefix: com.ordinary, deploymentTarget: { iOS: "18.0" } }
+settings: { SWIFT_VERSION: "6.0", GENERATE_INFOPLIST_FILE: YES, CODE_SIGNING_ALLOWED: NO }
+targets:
+  NativeTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [NativeTests.swift]
+schemes:
+  NativeTests:
+    build: { targets: { NativeTests: [test] } }
+    test: { targets: [NativeTests] }
