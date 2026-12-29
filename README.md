@@ -1,7 +1,7 @@
 # Ordinary Interfaces
 
 65 skills for product design engineers: 64 that each do one job, and one that finds the
-right one for you. Behind them sit 213 rules with exact numbers, each graded by how well it is evidenced.
+right one for you. Behind them sit 214 rules with exact numbers, each graded by how well it is evidenced.
 
 ## Install
 
@@ -291,7 +291,7 @@ should be distinctive, that judgement is yours, and `ordinary-taste` writes it d
 ## Rules
 
 Each rule lives in the one skill that owns its topic.
-[RULE_INDEX.md](skills/ordinary-rule/RULE_INDEX.md) lists all 213, and `ordinary-rule`
+[RULE_INDEX.md](skills/ordinary-rule/RULE_INDEX.md) lists all 214, and `ordinary-rule`
 looks one up. Next to them are guides, which hold judgement and not thresholds, and ten
 [SwiftUI examples](skills/ordinary-mobile-motion/examples).
 

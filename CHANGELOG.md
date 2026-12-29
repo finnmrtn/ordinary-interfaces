@@ -16,7 +16,10 @@ set:
   function into the file it comes from. It also finds a function that is written inside the animation and sent to React from
   there. A browser and TypeScript say nothing about either.
 - A second new rule, `unknown-android-role`: `accessibilityRole` with a word that Android does not know, such as `option` or
-  `menuitemradio`, ends the app there. `role` takes those words. That makes 213 rules.
+  `menuitemradio`, ends the app there. `role` takes those words.
+- A third one, `list-set-once`: a `FlatList` ends the app when the number of its columns changes without a new `key`, when
+  `onViewableItemsChanged` comes or goes, or when `viewabilityConfigCallbackPairs` is written into the prop and so is new
+  with every render. That makes 214 rules.
 - `check` finds text that does not grow with the reader in React Native too, as it did for SwiftUI and the web:
   `allowFontScaling={false}`, a `maxFontSizeMultiplier` below 2, and both said once for the whole app in `defaultProps`. A
   sign, initials, a tab and large headlines are left alone.

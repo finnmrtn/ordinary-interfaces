@@ -1,6 +1,6 @@
 # Data Display
 
-9 rules on tables and dense data. Charts are a different subject from this
+10 rules on tables, lists and dense data. Charts are a different subject from this
 file's, and the one chart rule here stays in `composition.md`. What is covered
 is the table: its chrome, its alignment, how much of it fits, and what it looks
 like while it has nothing to show.
@@ -264,3 +264,35 @@ different copy**, see `states.md → empty-states` and
 `writing.md → empty-state-copy`. Filtered-empty offers to clear the filter;
 never-had-data offers to create the first row. Shipping one message for both is
 the usual shortcut and it tells the user to create something they already have.
+
+---
+
+## `list-set-once`: What a List Takes Only Once · high `[spec]`
+
+> A `FlatList` in React Native decides some things when it first appears. Change one of
+> them later and it throws an error, which ends the app.
+
+| Prop | What it does not stand | Instead |
+|---|---|---|
+| `numColumns` | another number, as when the phone is turned | give the list `key={columns}` as well |
+| `onViewableItemsChanged` | to come or go | always hand it over, decide inside it |
+| `viewabilityConfig` | other settings | write it outside of the component |
+| `viewabilityConfigCallbackPairs` | another array, even one that says the same | a constant outside, or `useRef` |
+
+**Why it is missed.** The first render is right. The error comes with the second one: the
+phone is turned, the data arrives, a switch is pressed. An array written into the prop
+is a new one with every render, so any render will do.
+
+```tsx
+const columns = width > 600 ? 3 : 2;
+<FlatList key={columns} numColumns={columns} data={photos} renderItem={photo} />
+```
+
+**What the key costs.** The list is built anew and starts at its top. Keep what was in
+view, and scroll there once it stands again.
+
+**Where it doesn't.** `SectionList` does not check these and goes on with what it was
+given first. The app stays, and the new value does nothing.
+
+Source: `componentDidUpdate` in
+[FlatList.js](https://github.com/facebook/react-native/blob/main/packages/react-native/Libraries/Lists/FlatList.js).

@@ -278,9 +278,9 @@ const word = (s) => (/^[^\s'"`$\\&|;<>*?!]+$/.test(s) ? s : `'${tame(s).replace(
 function rules() {
   const ids = [...group(PLATFORMS.flatMap((p) => p.rules.map((r) => ({ ...r, on: p.name }))), (r) => r.id)].sort(([a], [b]) => (a < b ? -1 : 1));
   const col = Math.max(...ids.map(([id]) => id.length)), cell = (s, name, look = (x) => x) => look(s) + ' '.repeat(name.length + 2 - s.length);
-  const rows = ids.map(([id, all]) => `  ${id.padEnd(col)}  ${PLATFORMS.map(({ name }) => { const r = all.find((x) => x.on === name); return cell(!r ? ' ' : r.must ? '!' : '·', name, r?.must ? red : undefined); }).join('')}${dim([...new Set(all.map((r) => `/${r.skill}`))].join(' '))}`);
+  const rows = ids.map(([id, all]) => `  ${id.padEnd(col)} ${PLATFORMS.map(({ name }) => { const r = all.find((x) => x.on === name); return cell(!r ? ' ' : r.must ? '!' : '·', name, r?.must ? red : undefined); }).join('')}${dim([...new Set(all.map((r) => `/${r.skill}`))].join(' '))}`);
   return `
-  ${' '.repeat(col)}  ${PLATFORMS.map((p) => bold(p.name)).join('  ')}
+  ${' '.repeat(col)} ${PLATFORMS.map((p) => bold(p.name)).join('  ')}
 ${rows.join('\n')}
 
   !  breaks for somebody and has to be fixed

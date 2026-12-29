@@ -363,6 +363,25 @@ export function unmoved(project, doc) {
   }
   return moving(project, doc) ? [...out.values()] : [];
 }
+/** Whether what stands in a piece of code can be something else at the next render: it goes back to the size of the window or to a state. What comes in as a prop may stay as it is for ever, so it does not count. */
+export function changes(doc, from, to, deep = 0) {
+  const { code } = doc;
+  return deep < 4 && [...code.slice(from, to).matchAll(/(?<![\w$.])[A-Za-z_$][\w$]*(?!\s*[:(\w$])/g)].some(([word]) => {
+    const W = word.replace(/\$/g, '\\$'), m = [...code.slice(0, from).matchAll(new RegExp(`(?<![\\w$.])const\\s*(?:\\{[^{}=]*(?<![\\w$])${W}(?![\\w$])[^{}=]*\\}|\\[\\s*${W}\\s*,[^\\]=]*\\]|${W}(?![\\w$]))\\s*(?::[^=;,()]+)?=(?![=>])\\s*`, 'g'))].at(-1);
+    // One at the top of the file is worked out once.
+    if (!m || !around(doc, m.index).length) return false;
+    const at = m.index + m[0].length;
+    if (/^(React\.)?(useWindowDimensions|useSafeAreaFrame|useState|useReducer)\b/.test(code.slice(at, at + 40))) return true;
+    return !/[{[]/.test(m[0]) && !/^(React\.)?use[A-Z]/.test(code.slice(at, at + 40)) && changes(doc, at, Math.min(from, /[;\n]|$/.exec(code.slice(at)).index + at), deep + 1);
+  });
+}
+/** Whether a list is made anew with every render: it is written into the prop, or stands in the component without anything that keeps it. */
+export function anew(doc, x) {
+  const { code } = doc, at = skip(code, x.from), word = /^([A-Za-z_$][\w$]*)\s*$/.exec(code.slice(at, x.to))?.[1];
+  if (!word) return code[at] === '[';
+  const d = declared(doc, word, at);
+  return d?.value !== undefined && d.scope[0] >= 0 && code[skip(code, d.value)] === '[';
+}
 /** Whether an app moves things with Reanimated. */
 const moving = (project, doc) => Object.keys(doc.app.deps).some((k) => MOVES.test(k)) || project.docs.some((d) => d.app === doc.app && d.kind === 'jsx' && /['"]react-native-(reanimated|worklets)['"]/.test(d.text));
 /** Every function of a file that runs inside an animation because of where it stands. */

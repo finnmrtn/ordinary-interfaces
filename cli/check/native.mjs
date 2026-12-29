@@ -1,5 +1,5 @@
 // Rules for React Native. What a Doc offers stands at the top of read.mjs.
-import { asked, away, hands, phone, said, unmarked, unmoved, worn } from './phone.mjs';
+import { anew, asked, away, changes, hands, phone, said, unmarked, unmoved, worn } from './phone.mjs';
 import { certain, classes, inside, lacks, look, prop, style, up, words } from './read.mjs';
 import { colour, contrast, hex, over, reach, round } from './tools.mjs';
 
@@ -637,6 +637,40 @@ export default [
       // Reanimated brings a function that a gesture gets by its name over there as well, so other animations may call it.
       { 'Example.tsx': MOVE('useAnimatedReaction, withSpring', `${PAN}export const A = ({ x, on }) => { const settle = () => { x.value = withSpring(0); }; const pan = Gesture.Pan().onEnd(settle); useAnimatedReaction(() => on.value, () => { settle(); }); return <GestureDetector gesture={pan}><View /></GestureDetector>; };`), 'package.json': '{"dependencies":{"react-native":"0.85.0","react-native-reanimated":"4.2.0","react-native-worklets":"0.7.0"}}' },
       { 'Example.tsx': MOVE('useAnimatedStyle', "import { half } from './sums';\nexport const A = ({ x }) => { const s = useAnimatedStyle(() => ({ opacity: half(x.value) })); return <Animated.View style={s} />; };"), 'sums.ts': "export const half = (n) => { 'worklet'; return n / 2; };", 'sums.web.ts': 'export const half = (n) => n / 2;' },
+    ],
+  },
+  {
+    id: 'list-set-once',
+    must: true,
+    skill: 'ordinary-data-table',
+    find(doc) {
+      const out = [];
+      for (const tag of doc.tags) {
+        if (!(tag.is === 'FlatList' || tag.name === 'Animated.FlatList') || [tag, ...above(tag)].some((t) => has(t, 'key'))) continue;
+        const { numColumns: n, viewabilityConfigCallbackPairs: pairs, viewabilityConfig: seen, onViewableItemsChanged: on } = tag.props;
+        const live = (p) => p?.kind === 'code' && changes(doc, p.from, p.to);
+        if (live(n)) out.push({ at: n.at, say: 'A FlatList ends the app when the number of its columns changes, and here it can.', fix: `Give the list a key that changes with it: key={${/^[\w$]+$/.test(n.value.trim()) ? n.value.trim() : 'columns'}}` });
+        if (pairs && anew(doc, pairs)) out.push({ at: pairs.at, say: 'A FlatList ends the app when it gets another list here, and this one is new with every render.', fix: 'Write it outside of the component, or keep it with useRef' });
+        if (live(seen)) out.push({ at: seen.at, say: 'A FlatList ends the app when these settings change, and here they can.', fix: 'Write them outside of the component' });
+        const v = on && look(doc, on), none = v?.kind === 'maybe' || (v?.kind === 'either' && v.of.some((o) => look(doc, o)?.kind === 'nothing'));
+        if (none && live(on)) out.push({ at: on.at, say: 'A FlatList ends the app when this function comes or goes while the list is there.', fix: 'Always hand it over, and decide in it whether there is something to do' });
+      }
+      return out;
+    },
+    bad: [
+      `${RN}import { useWindowDimensions } from 'react-native';\nexport const A = ({ data, row }) => { const { width } = useWindowDimensions(); return <FlatList data={data} renderItem={row} numColumns={width > 600 ? 3 : 2} />; };`,
+      `${RN}import { useState } from 'react';\nexport const A = ({ data, row }) => { const [grid, setGrid] = useState(false); const columns = grid ? 2 : 1; return <View><Pressable accessibilityRole="button" onPress={() => setGrid(!grid)}><Text>Grid</Text></Pressable><FlatList data={data} renderItem={row} numColumns={columns} /></View>; };`,
+      `${RN}export const A = ({ data, row, seen }) => <FlatList data={data} renderItem={row} viewabilityConfigCallbackPairs={[{ viewabilityConfig: { itemVisiblePercentThreshold: 50 }, onViewableItemsChanged: seen }]} />;`,
+      `${RN}export const A = ({ data, row, seen }) => { const pairs = [{ viewabilityConfig: { itemVisiblePercentThreshold: 50 }, onViewableItemsChanged: seen }]; return <FlatList data={data} renderItem={row} viewabilityConfigCallbackPairs={pairs} />; };`,
+      `${RN}import { useState } from 'react';\nexport const A = ({ data, row, seen }) => { const [ready, setReady] = useState(false); return <FlatList data={data} renderItem={row} onLayout={() => setReady(true)} onViewableItemsChanged={ready ? seen : undefined} />; };`,
+    ],
+    good: [
+      `${RN}import { useWindowDimensions } from 'react-native';\nexport const A = ({ data, row }) => { const { width } = useWindowDimensions(); const columns = width > 600 ? 3 : 2; return <FlatList key={columns} data={data} renderItem={row} numColumns={columns} />; };`,
+      `${RN}import { Dimensions } from 'react-native';\nconst columns = Dimensions.get('window').width > 600 ? 3 : 2;\nexport const A = ({ data, row }) => <FlatList data={data} renderItem={row} numColumns={columns} />;`,
+      `${RN}export const A = ({ data, row, columns = 2 }) => <FlatList data={data} renderItem={row} numColumns={columns} />;`,
+      `${RN}import { useRef } from 'react';\nexport const A = ({ data, row, seen }) => { const pairs = useRef([{ viewabilityConfig: { itemVisiblePercentThreshold: 50 }, onViewableItemsChanged: seen }]); return <FlatList data={data} renderItem={row} viewabilityConfigCallbackPairs={pairs.current} />; };`,
+      `${RN}const PAIRS = [{ viewabilityConfig: { itemVisiblePercentThreshold: 50 }, onViewableItemsChanged: seen }];\nexport const A = ({ data, row }) => <FlatList data={data} renderItem={row} viewabilityConfigCallbackPairs={PAIRS} viewabilityConfig={{ itemVisiblePercentThreshold: 50 }} />;`,
+      `${RN}import { useState } from 'react';\nexport const A = ({ data, row }) => { const [at, setAt] = useState(0); return <FlatList data={data} renderItem={row} extraData={at} onViewableItemsChanged={({ viewableItems }) => setAt(viewableItems[0]?.index ?? 0)} />; };`,
     ],
   },
   {
