@@ -32,7 +32,7 @@ export function script(text, from, to, jsx, out, brace) {
 
   const stick = (re) => { re.lastIndex = i; const m = re.exec(text); return m && re.lastIndex <= to ? m : null; };
   const bind = (name) => bound.set(name, (bound.get(name) ?? 0) + 1);
-  const bindAll = (a, b) => { for (const m of text.slice(a, b).matchAll(/[A-Za-z_$][\w$]*/g)) bind(m[0]); };
+  const bindAll = (a, b) => { for (const m of text.slice(a, b).replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '').matchAll(/[A-Za-z_$][\w$]*/g)) bind(m[0]); };
   const mark = () => [tags.length, calls.length, strings.length, comments.length, texts.length, tagged.length, within, holder, call];
   const back = (m) => { [tags, calls, strings, comments, texts, tagged].forEach((l, n) => { l.length = m[n]; }); [within, holder, call] = m.slice(6); };
 
@@ -144,7 +144,7 @@ export function script(text, from, to, jsx, out, brace) {
           if (d?.[1]) { bind(d[1]); i = m.lastIndex; token('name', false); }
           continue;
         }
-        if (/^(function|class|enum|type|interface|namespace)$/.test(w) && !chain) {
+        if (/^(function|class|enum|type|interface|namespace)$/.test(w) && (!chain || /^(export|default|async|declare|abstract)$/.test(chain.name))) {
           const m = /\s*\*?\s*(?!extends\b)([A-Za-z_$][\w$]*)/y; m.lastIndex = i;
           const d = /[\s*]/.test(text[i] ?? '') && m.exec(text);
           if (d) { bind(d[1]); if (w === 'function') { i = m.lastIndex; token('function', false); continue; } }

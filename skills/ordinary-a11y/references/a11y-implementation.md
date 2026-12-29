@@ -1,6 +1,6 @@
 # Accessibility in Practice
 
-9 rules. `accessibility.md` is the WCAG cross-index; this is how you build it.
+10 rules. `accessibility.md` is the WCAG cross-index; this is how you build it.
 
 **Most accessibility is free if you use the platform.** Native elements ship with
 keyboard support, real labels announce themselves, and a visible focus ring is
@@ -184,6 +184,38 @@ toast frequently goes unannounced, the region was not there to be watched.
 **Dynamically inserted alerts vary in support**; test on the screen readers you
 actually target. An `assertive` region for a routine toast interrupts whatever
 the user was reading.
+
+---
+
+## `unknown-android-role`: A Role Android Does Not Know Ends the App · high `[spec]`
+
+> `accessibilityRole` takes the words on React Native's list and no others. Android
+> throws an error at any other, as soon as the element comes on screen.
+
+An iPhone and a browser show nothing, and `as never` keeps TypeScript quiet too. These
+words are safe on both systems: `adjustable` `alert` `button` `checkbox` `combobox`
+`grid` `header` `image` `imagebutton` `keyboardkey` `link` `list` `menu` `menubar`
+`menuitem` `none` `progressbar` `radio` `radiogroup` `scrollbar` `search`
+`spinbutton` `summary` `switch` `tab` `tablist` `text` `timer` `togglebutton`
+`toolbar`.
+
+| You mean | Write |
+|---|---|
+| A row to pick from a list | `role="option"` |
+| A dialog, an article, a status | `role="dialog"`, `role="article"`, `role="status"` |
+| A heading | `accessibilityRole="header"` or `role="heading"` |
+| `menuitemradio`, `menuitemcheckbox` | `accessibilityRole="radio"`, `accessibilityRole="checkbox"` |
+| `listbox` | `accessibilityRole="list"` |
+
+**`role` takes the words of the web.** It goes before `accessibilityRole`, and it
+leaves out a word it does not know where the other one ends the app. It does not mend
+a wrong word next to it: Android reads both, so take that one out.
+
+**Where it doesn't.** In a `.web.tsx` file and behind `Platform.OS === 'web'` the words
+of ARIA are right, because no phone gets there.
+
+Sources: [accessibilityRole and role](https://reactnative.dev/docs/accessibility#accessibilityrole),
+and the [list in React Native's own code](https://github.com/facebook/react-native/blob/main/packages/react-native/ReactAndroid/src/main/java/com/facebook/react/uimanager/ReactAccessibilityDelegate.kt), read in version 0.88.
 
 ---
 

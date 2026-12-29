@@ -11,6 +11,13 @@ set:
 
 ## [Unreleased]
 
+- **`check` finds what ends an app only on a phone.** A new rule, `unmarked-worklet`: an animation in React Native runs on
+  a thread of its own, and a function of yours that it calls without `'worklet'` ends the app there. It follows the
+  function into the file it comes from. It also finds a function that is written inside the animation and sent to React from
+  there. A browser and TypeScript say nothing about either.
+- A second new rule, `unknown-android-role`: `accessibilityRole` with a word that Android does not know, such as `option` or
+  `menuitemradio`, ends the app there. `role` takes those words. That makes 213 rules.
+
 ## [3.16.0] / 2026-12-28
 
 - **New and free: `themepicker`.** Light, dark or as the phone says, as three small screens, as words, or as one button

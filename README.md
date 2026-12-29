@@ -1,7 +1,7 @@
 # Ordinary Interfaces
 
 65 skills for product design engineers: 64 that each do one job, and one that finds the
-right one for you. Behind them sit 211 rules with exact numbers, each graded by how well it is evidenced.
+right one for you. Behind them sit 213 rules with exact numbers, each graded by how well it is evidenced.
 
 ## Install
 
@@ -90,6 +90,9 @@ For your agent:
 `!` breaks for somebody and has to be fixed. The rest is worth a look. Where the code does not say it for
 certain, the checker stays silent, so nothing found does not mean nothing wrong. `/ordinary-review` looks at
 the whole screen.
+
+In React Native it also finds two things that end the app on a phone, while TypeScript and a browser stay quiet: an
+animation that calls a function without `'worklet'`, and an `accessibilityRole` that Android does not know.
 
 Name files or folders to read only those. In an old project, begin with what you changed: only the lines
 that differ from the last commit, or from the point where you left a branch.
@@ -288,7 +291,7 @@ should be distinctive, that judgement is yours, and `ordinary-taste` writes it d
 ## Rules
 
 Each rule lives in the one skill that owns its topic.
-[RULE_INDEX.md](skills/ordinary-rule/RULE_INDEX.md) lists all 211, and `ordinary-rule`
+[RULE_INDEX.md](skills/ordinary-rule/RULE_INDEX.md) lists all 213, and `ordinary-rule`
 looks one up. Next to them are guides, which hold judgement and not thresholds, and ten
 [SwiftUI examples](skills/ordinary-mobile-motion/examples).
 
