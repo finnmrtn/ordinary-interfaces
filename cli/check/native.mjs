@@ -1004,17 +1004,32 @@ export default [
     must: false,
     skill: 'ordinary-a11y',
     find(doc) {
-      if (/announceForAccessibility/.test(doc.code)) return [];
-      return doc.tags.filter((t) => {
+      const mute = [];
+      for (const t of doc.tags) {
+        const live = ['aria-live', 'accessibilityLiveRegion'].filter((n) => /^(polite|assertive)$/.test(certain(doc, t.props[n] ?? {}) ?? ''));
+        if (!live.length || t.from !== 'react-native') continue;
+        // On a View React Native makes one of the other. On a Text it does not, and Android never hears of it.
+        if (t.is === 'Text' && live.join() === 'aria-live' && lacks(t, 'accessibilityLiveRegion')) mute.push({ at: t.props['aria-live'].at, say: 'On a Text React Native does nothing with aria-live. TalkBack stays silent.', fix: `accessibilityLiveRegion="${certain(doc, t.props['aria-live'])}"` });
+        else if (style(doc, t).get('opacity')?.value === 0) mute.push({ at: t.at, say: 'TalkBack skips what has an opacity of 0, so nobody hears this.', fix: 'opacity: 0.01, in a box of 1 by 1' });
+      }
+      if (/announceForAccessibility/.test(doc.code)) return mute;
+      return mute.concat(doc.tags.filter((t) => {
         const kids = t.children.filter((c) => c.kind !== 'text' || c.value.trim());
         return t.is === 'Text' && t.maybe && !t.spread && kids.length === 1 && kids[0].kind === 'code' && /^([\w?]+\.)*\w*[eE]rror\w*(\??\.\w+)*$/.test(kids[0].value.trim()) && ![t, ...above(t)].some((x) => has(x, 'accessibilityLiveRegion', 'aria-live', 'accessibilityRole', 'role'));
-      }).map((t) => ({ at: t.at, say: 'Appears in silence. A screen reader does not say that something went wrong.', fix: 'accessibilityLiveRegion="polite", and on iOS AccessibilityInfo.announceForAccessibility()' }));
+      }).map((t) => ({ at: t.at, say: 'Appears in silence. A screen reader does not say that something went wrong.', fix: 'accessibilityLiveRegion="polite", and on iOS AccessibilityInfo.announceForAccessibility()' })));
     },
     bad: [
       A('<View>{props.error && <Text style={{ color: "red" }}>{props.error}</Text>}</View>'),
       A('<View>{props.errors.name ? <Text>{props.errors.name.message}</Text> : null}</View>'),
+      A('<View><Text aria-live="polite">{props.count} found</Text></View>'),
+      A('<View><Text accessibilityLiveRegion="polite" style={{ position: "absolute", opacity: 0 }}>{props.said}</Text></View>'),
+      A('<View aria-live="polite" style={s.hidden}><Text>{props.said}</Text></View>', "import { StyleSheet } from 'react-native';\nconst s = StyleSheet.create({ hidden: { position: 'absolute', opacity: 0 } });\n"),
     ],
     good: [
+      A('<View aria-live="polite"><Text>{props.count} found</Text></View>'),
+      A('<View><Text aria-live="polite" accessibilityLiveRegion="polite">{props.count} found</Text></View>'),
+      A('<View><Text aria-live="off">{props.count} found</Text><Text accessibilityLiveRegion="polite" style={{ opacity: 0.01 }}>{props.said}</Text></View>'),
+      A('<View><Text accessibilityLiveRegion="polite" style={{ opacity: props.on ? 1 : 0 }}>{props.said}</Text></View>'),
       A('<View>{props.error && <Text accessibilityLiveRegion="polite">{props.error}</Text>}</View>'),
       A('<View accessibilityLiveRegion="polite">{props.error && <Text>{props.error}</Text>}</View>'),
       A('<View>{props.error && <Text role="alert">{props.error}</Text>}</View>'),

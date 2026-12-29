@@ -188,6 +188,12 @@ toast frequently goes unannounced, the region was not there to be watched.
 actually target. An `assertive` region for a routine toast interrupts whatever
 the user was reading.
 
+**React Native has three gaps.** An iPhone knows no live region at all: say it with
+`AccessibilityInfo.announceForAccessibility()`. On Android `aria-live` works on a `View`
+and does nothing on a `Text`, so write `accessibilityLiveRegion="polite"` there. And
+TalkBack skips what has an opacity of 0: words that only it should hear get 0.01, in a
+box of 1 by 1.
+
 ---
 
 ## `unknown-android-role`: A Role Android Does Not Know Ends the App · high `[spec]`
