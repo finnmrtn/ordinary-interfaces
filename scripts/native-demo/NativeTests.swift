@@ -135,7 +135,7 @@ final class NativeTests: XCTestCase {
                 middle(box).tap() // A finger. `box.tap()` asks for the element's own point, and that sets the caret before the first word.
                 sleep(1)
                 box.typeText(" See you then")
-                XCTAssertEqual(box.value as? String, "We arrive around nine. See you then", "textarea: goes on where the words end")
+                says(box, "We arrive around nine. See you then", "textarea: goes on where the words end")
             }),
             ("textfield", { [self] in
                 let name = app.textFields.element(boundBy: 0), mail = app.textFields.element(boundBy: 1)
@@ -208,6 +208,11 @@ final class NativeTests: XCTestCase {
         sleep(1)
         if !there, app.state == .runningForeground { shot("\(name)-empty") }
         return there
+    }
+    /// On a slow machine the last letters arrive after `typeText` has come back.
+    private func says(_ box: XCUIElement, _ words: String, _ why: String) {
+        for _ in 0..<20 where box.value as? String != words { usleep(250_000) }
+        XCTAssertEqual(box.value as? String, words, why)
     }
     private func shot(_ name: String) {
         let x = XCTAttachment(screenshot: app.screenshot())
