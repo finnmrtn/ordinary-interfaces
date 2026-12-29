@@ -92,6 +92,31 @@ group('values', () => {
   const n = doc('b.tsx', 'const size = 3; const f = ({ size }) => g(size);');
   is(certain(n, n.calls[0].args[0]) === undefined, 'a name that is used twice is not followed');
 });
+group('names', () => {
+  const d = doc('a.tsx', 'export function f(a) {} export default async function g() {} const h = ({ b, /* and c */ d }) => b; // e');
+  same(['f', 'g', 'h', 'b', 'c', 'd', 'e'].map((n) => d.got.bound.get(n) ?? 0), [1, 1, 1, 1, 0, 1, 0], 'which names a file declares');
+});
+group('phone', () => {
+  const RN = "import { Platform, Text, View } from 'react-native';\n", MOVE = "import { runOnJS, useAnimatedStyle, useDerivedValue, withTiming } from 'react-native-reanimated';\nimport { useCallback } from 'react';\n", L = '<View accessibilityRole="listbox" />';
+  const ends = (want, example, what) => { const f = judge(project(files(example, 'React Native')), { only: ['unmarked-worklet', 'unknown-android-role'], strict: true }).findings; is(f.length === want, `${what}: ${f.length} found, ${want} wanted ${f.map((x) => x.say).join(' ')}`); };
+  const role = (want, body, what, more) => ends(want, { 'Example.tsx': `${RN}${body}`, ...more }, what), calls = (want, top, body, what, more) => ends(want, { 'Example.tsx': `${MOVE}${top}\nexport const A = ({ x }) => { ${body} };`, ...more }, what);
+  role(0, `export const A = () => { if (Platform.OS !== 'web') return null; return ${L}; };`, 'a way out before it');
+  role(1, `export const A = () => { if (Platform.OS === 'web') { focus(); } return ${L}; };`, 'an if that goes on');
+  role(0, `export const A = () => { switch (Platform.OS) { case 'web': return ${L}; default: return <View />; } };`, 'a switch');
+  role(0, `import { useWide } from './wide';\nexport const A = () => { const { wide } = useWide(); return wide ? ${L} : <View />; };`, 'a question in another file', { 'wide.ts': "import { Platform } from 'react-native';\nexport function useWide() { return { wide: Platform.OS === 'web' }; }" });
+  role(0, "const KIND = Platform.select({ web: 'listbox', default: 'list' });\nexport const A = () => <View accessibilityRole={KIND} />;", 'Platform.select');
+  role(0, `export const A = () => ${L};`, 'only a file for the web opens it', { 'B.web.tsx': "import { A } from './Example';\nexport const B = () => <A />;" });
+  role(1, `export const A = () => ${L};`, 'a phone opens it too', { 'B.web.tsx': "import { A } from './Example';\nexport const B = () => <A />;", 'C.tsx': "export { A } from './Example';" });
+  role(0, 'import V from "./V";\nexport const A = () => <V accessibilityRole="listbox" />;', 'written over in the component', { 'V.tsx': `${RN}export default function V(props) { return <View {...props} accessibilityRole="list" />; }` });
+  calls(1, 'function f(n: number): { a: number } { return { a: n } }', 'const s = useDerivedValue(() => f(x.value));', 'braces in a type');
+  calls(0, 'function f(n: number): { a: number } { /* fast */ "worklet"\n return { a: n } }', 'const s = useDerivedValue(() => f(x.value));', 'marked behind a comment');
+  calls(0, '', 'const f = useCallback((n) => { "worklet"; return n; }, []); const s = useDerivedValue(() => f(x.value));', 'marked in useCallback');
+  calls(0, 'const f = make((n) => n);', 'const s = useDerivedValue(() => f(x.value));', 'made by something nobody knows');
+  calls(0, 'const f = (n) => n;', 'const s = useDerivedValue(() => { runOnJS(() => { f(1); })(); return [1].map((f) => f(2)); });', 'sent back, and a parameter with the same name');
+  calls(1, "import { f } from '@/lib';", 'const s = useDerivedValue(() => f(x.value));', 'over two files', { 'src/lib/index.ts': "export * from './f';", 'src/lib/f.ts': 'export default 1;\nexport async function f(n) { return n; }' });
+  calls(0, "import { f } from './f';", 'const s = useDerivedValue(() => f(x.value));', 'the file for phones is marked', { 'f.ts': 'export const f = (n) => n;', 'f.native.ts': 'export const f = (n) => { "worklet"; return n; };' });
+  calls(0, "import { f } from './f';", 'const s = useDerivedValue(() => f(x.value));', 'files that are there on both sides', { 'f.ts': 'export const f = (n) => n;', 'babel.config.js': "module.exports = { plugins: [['react-native-worklets/plugin', { importForwarding: { relativePaths: ['/'] } }]] };" });
+});
 group('style', () => {
   const RN = "import { View, StyleSheet } from 'react-native';\nconst s = StyleSheet.create({ row: { width: 24, height: 20, paddingHorizontal: 3, padding: 1 }, big: { width: 44 } });\n", look_ = (code) => { const d = doc('a.tsx', RN + code, { 'package.json': '{"dependencies":{"react-native":"1"}}' }); return style(d, d.tags[0]); };
   const all = (s, k) => s.all(k)?.map((v) => v.value ?? null);

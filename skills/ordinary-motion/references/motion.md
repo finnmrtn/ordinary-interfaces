@@ -1,8 +1,8 @@
 # Motion
 
-22 rules. Almost all `[convention]`, practitioner craft from shipped products
+23 rules. Almost all `[convention]`, practitioner craft from shipped products
 rather than perception studies. Still specific, still checkable, which is what
-matters. The one hard `[spec]` is `prefers-reduced-motion`.
+matters. Two are a hard `[spec]`: `reduced-motion`, and `unmarked-worklet` for React Native.
 
 **Every value here is exact, not a range to approximate.**
 `cubic-bezier(0.2, 0, 0, 1)` is not `cubic-bezier(0.4, 0, 0.2, 1)`.
@@ -242,6 +242,34 @@ and people see a jump. It shows most where things follow each other quickly, suc
 as messages and toggles.
 
 `@starting-style` handles enter states without the mount dance.
+
+---
+
+## `unmarked-worklet`: What an Animation Calls Has to Be Made for It · high `[spec]`
+
+> On a phone an animation runs on a thread of its own. Call a function there that was
+> not made for it, and the app ends. A browser has one thread and shows nothing.
+
+React Native with Reanimated. What stands in `useAnimatedStyle`, `useAnimatedProps`,
+`useDerivedValue`, `useAnimatedReaction`, `useFrameCallback`, a scroll handler, a
+gesture callback or the callback of `withTiming` and `withSpring` is brought to that
+thread by itself. **The functions it calls are not.**
+
+- **Write `'worklet'` as the first line** of every function of yours that is called in there, and of those it calls in turn. An arrow function needs a block for it.
+- **Send back what belongs to React,** such as a `useState` setter: `scheduleOnRN(setOpen, true)`, and before Reanimated 4 `runOnJS(setOpen)(true)`.
+- **Or work it out before.** What does not change while something moves can be a value outside the animation.
+- **Try it on a phone or in a simulator.** Neither TypeScript nor a preview in the browser says a word.
+
+```tsx
+const half = (n: number) => { 'worklet'; return n / 2; };
+const style = useAnimatedStyle(() => ({ opacity: half(x.value) }));
+```
+
+**Where it doesn't.** `Math` and what comes from Reanimated is there on both sides. A
+gesture with `.runOnJS(true)` stays with React and needs nothing.
+
+Sources: [the error and its two ways out](https://docs.swmansion.com/react-native-worklets/docs/guides/troubleshooting),
+[scheduleOnRN](https://docs.swmansion.com/react-native-worklets/docs/threading/scheduleOnRN/).
 
 ---
 
