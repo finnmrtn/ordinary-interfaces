@@ -29,6 +29,8 @@ set:
   sideways. It asks `app.json` or `Info.plist` first which ways the app allows.
 - `check` finds `role="slider"` in React Native. On an iPhone nobody who listens can change such a value: it has to be
   `accessibilityRole="adjustable"`.
+- `check` finds a drag to the side in React Native that also begins with a swipe up or down and stops the page:
+  `minDistance` beside `activeOffsetX`.
 - `check` finds two kinds of words in React Native that TalkBack never says: `aria-live` on a `Text`, and a live region
   with an opacity of 0.
 - Corrected: the 3:1 of a focus ring was filed under SC 2.4.11, which is about focus hidden behind something else. It is

@@ -7,7 +7,7 @@
 //   worn(doc, tag, prop)            the values of a prop that reach the element, also out of {...a const}
 //   said(project, doc, prop)        the words it can have on a phone
 // The names of a file are followed to where they are declared, also into other files. What cannot be followed is nobody's fault.
-import { look } from './read.mjs';
+import { certain, look } from './read.mjs';
 
 // ---- Brackets
 /** The brackets around a place, the outermost first, as [open, close]. */
@@ -328,6 +328,36 @@ function chain(doc, at) {
     if (/(?:^|[^\w$.])Gesture\.\w+$/.test(code.slice(Math.max(0, i - 60), i))) continue;
     i -= word.length;
   }
+}
+/**
+ * Drags meant for one direction that begin with every other one as well. Each condition is enough by itself, so a distance beside `activeOffsetX` lets a drag up or down
+ * in too, and the page cannot be scrolled from there. A `failOffsetY` below the distance comes first and keeps it out. [{ at, along: 'X' | 'Y' }]
+ */
+export function eager(doc) {
+  const out = [], drag = (at, get) => {
+    const far = certain(doc, get('minDistance')), way = ['X', 'Y'].filter((x) => get(`activeOffset${x}`));
+    if (typeof far !== 'number' || way.length !== 1) return;
+    const stop = get(`failOffset${way[0] === 'X' ? 'Y' : 'X'}`), ends = stop && doc.code.slice(stop.from, stop.to).replace(/[[\]\s]/g, '').split(',').filter(Boolean).map(Number);
+    if (ends && (ends.some(Number.isNaN) || (ends.length === 2 && ends.every((v) => Math.abs(v) < far)))) return;
+    out.push({ at, along: way[0] });
+  };
+  if (doc.imports.Gesture?.from === 'react-native-gesture-handler') {
+    const all = new Map();
+    for (const c of doc.calls) {
+      const word = /\.(minDistance|(?:active|fail)Offset[XY])$/.exec(c.name)?.[1], from = word && chain(doc, c.at + c.name.length - word.length - 1);
+      if (from === undefined || !word || !/^Gesture\.Pan\b/.test(doc.code.slice(from, from + 12))) continue;
+      if (!all.has(from)) all.set(from, new Map());
+      all.get(from).set(word, c);
+    }
+    for (const set of all.values()) if (set.has('minDistance')) drag(set.get('minDistance').at + set.get('minDistance').name.length - 11, (n) => set.get(n)?.args[0]);
+  }
+  for (const c of doc.calls) if (c.name === 'usePanGesture' && doc.imports.usePanGesture?.from === 'react-native-gesture-handler') {
+    const o = look(doc, c.args[0]);
+    if (o?.kind !== 'object' || o.entries.some((e) => !e.key)) continue;
+    const at = o.entries.find((e) => e.key === 'minDistance')?.at;
+    if (at !== undefined) drag(at, (n) => o.entries.find((e) => e.key === n)?.value);
+  }
+  return out;
 }
 /** Gestures whose callbacks stay on the side of React, though Reanimated is there: the plugin marks them only when the chain begins with Gesture.X() itself, not with a variable or a question. [{ at: the first such callback, head }] */
 export function unmoved(project, doc) {

@@ -1,5 +1,5 @@
 // Rules for React Native. What a Doc offers stands at the top of read.mjs.
-import { anew, asked, away, changes, hands, phone, said, unmarked, unmoved, worn } from './phone.mjs';
+import { anew, asked, away, changes, eager, hands, phone, said, unmarked, unmoved, worn } from './phone.mjs';
 import { certain, classes, inside, lacks, look, prop, style, up, words } from './read.mjs';
 import { colour, contrast, hex, over, reach, round } from './tools.mjs';
 
@@ -967,6 +967,29 @@ export default [
       app({ 'react-native-reanimated': '4.1.0' }, `${REA}export const go = () => ({ opacity: withSpring(1, { damping: 14, stiffness: 180 }) });`),
       app({ 'react-native-reanimated': '4.1.0' }, `${REA}export const go = (x) => { x.value = withSpring(1, { damping: 14, stiffness: 180, overshootClamping: true }); };`),
       app({ 'react-native-reanimated': '4.1.0' }, `${REA}export const go = (x, firm) => { x.value = withSpring(1, { damping: 14, stiffness: firm }); };`),
+    ],
+  },
+  {
+    id: 'gesture-physics',
+    must: false,
+    skill: 'ordinary-motion',
+    find(doc) {
+      return eager(doc).map(({ at, along }) => ({ at, say: `A drag ${along === 'X' ? 'up or down' : 'to the side'} starts this too and stops the scrolling, because of minDistance.`, fix: `Leave minDistance out. activeOffset${along} says when it starts` }));
+    },
+    bad: [
+      `${PAN}export const pan = Gesture.Pan().minDistance(4).activeOffsetX([-8, 8]).onUpdate((e) => { move(e.translationX); });`,
+      `${PAN}export const pan = Gesture.Pan().activeOffsetY(8).minDistance(8).onUpdate((e) => { move(e.translationY); });`,
+      `${PAN}const FAR = 10;\nexport const pan = Gesture.Pan().enabled(true).activeOffsetX([-10, 10]).failOffsetY([-20, 20]).minDistance(FAR);`,
+      "import { usePanGesture } from 'react-native-gesture-handler';\nexport const useDrag = (move) => usePanGesture({ minDistance: 4, activeOffsetX: [-8, 8], onUpdate: (e) => { 'worklet'; move(e.translationX); } });",
+    ],
+    good: [
+      `${PAN}export const pan = Gesture.Pan().activeOffsetX([-8, 8]).failOffsetY([-12, 12]).onUpdate((e) => { move(e.translationX); });`,
+      `${PAN}export const pan = Gesture.Pan().minDistance(4).onUpdate((e) => { move(e.translationX, e.translationY); });`,
+      `${PAN}export const pan = Gesture.Pan().minDistance(4).activeOffsetX([-8, 8]).activeOffsetY([-8, 8]);`,
+      `${PAN}export const pan = Gesture.Pan().minDistance(12).activeOffsetX([-8, 8]).failOffsetY([-6, 6]);`,
+      `${PAN}export const make = (web) => (web ? Gesture.Pan().minDistance(3) : Gesture.Pan().activeOffsetX([-4, 4]));`,
+      "import { usePanGesture } from 'react-native-gesture-handler';\nexport const useDrag = () => usePanGesture({ activeOffsetX: [-8, 8] });",
+      `export const pan = { Pan: () => 1 };\nconst Gesture = pan;\nexport const a = Gesture.Pan().minDistance(4).activeOffsetX([-8, 8]);`,
     ],
   },
   {

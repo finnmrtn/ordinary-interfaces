@@ -221,6 +221,7 @@ count two swings, take bounce out.
 - **Damp at boundaries:** dragging past a limit gets diminishing returns. Real objects slow before stopping; they do not hit walls.
 - **Capture the pointer** once a drag starts, so it survives the pointer leaving the element.
 - **Ignore additional touch points** after a drag begins, or switching fingers makes the element jump.
+- **A drag to the side leaves up and down to the page.** With React Native Gesture Handler that is `activeOffsetX([-8, 8])` with `failOffsetY([-12, 12])`, and no `minDistance` beside it: each condition is enough by itself, so after a few points in any direction the drag has begun and the page stands still under the thumb.
 
 ---
 
