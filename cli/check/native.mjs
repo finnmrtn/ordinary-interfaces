@@ -385,9 +385,12 @@ export default [
     id: 'native-elements-first',
     must: true,
     skill: 'ordinary-a11y',
-    find(doc) {
+    find(doc, project) {
       const out = [], STATE = { checkbox: 'checked', radio: 'checked', switch: 'checked', tab: 'selected' };
       for (const tag of doc.tags) {
+        // What a role is on an iPhone comes from `role` first, and that knows no slider. Android and a browser do.
+        const wrong = tag.props.role && has(tag, 'accessibilityActions', 'onAccessibilityAction') && tag.props.accessibilityRole?.kind !== 'code' ? said(project, doc, tag.props.role).find((w) => w.value === 'slider') : undefined;
+        if (wrong && phone(project, doc) && !asked(project, doc, tag.at) && hands(project, doc, tag, 'role') && !away(project, doc, tag.at)) out.push({ at: tag.props.role.at, say: 'On an iPhone `role` knows no slider, so a swipe up or down does not change the value.', fix: has(tag, 'accessibilityRole') ? 'Leave role out here, or give it only to the browser' : 'role="slider" → accessibilityRole="adjustable"' });
         if (tag.spread || hushed(doc, tag)) continue;
         const role = tag.props.accessibilityRole ?? tag.props.role, is = role && certain(doc, role), touch = tag.props.onTouchEnd;
         if (STATE[is] && BOXES.includes(tag.is) && has(tag, 'onPress') && !has(tag, 'accessibilityState', 'accessibilityValue', 'aria-checked', 'aria-selected')) out.push({ at: role.at, say: `A ${is === 'radio' ? 'radio button' : is} that never tells a screen reader whether it is ${is === 'tab' ? 'the chosen one' : 'on'}.`, fix: `accessibilityState={{ ${STATE[is]}: … }}` });
@@ -409,8 +412,12 @@ export default [
       A('<View onTouchEnd={() => open()}><Text>More</Text></View>'),
       A('<Pressable accessibilityRole="switch" onPress={turn}><Text>Wi-Fi</Text></Pressable>'),
       A('<TouchableOpacity accessibilityLabel="Close" onPress={close}><Ionicons name="close" size={24} /></TouchableOpacity>', ION),
+      A('<View accessible role="slider" accessibilityLabel="Volume" accessibilityActions={ACTIONS} onAccessibilityAction={step} accessibilityValue={{ now: props.at }} />'),
+      A('<View accessible accessibilityRole="adjustable" role="slider" accessibilityLabel="Volume" accessibilityActions={ACTIONS} onAccessibilityAction={step} />'),
     ],
     good: [
+      A('<View accessible accessibilityRole="adjustable" accessibilityLabel="Volume" accessibilityActions={ACTIONS} onAccessibilityAction={step} />'),
+      A("<View accessible accessibilityRole=\"adjustable\" role={Platform.OS === 'web' ? 'slider' : undefined} accessibilityLabel=\"Volume\" accessibilityActions={ACTIONS} onAccessibilityAction={step} />", "import { Platform } from 'react-native';\n"),
       A('<Pressable accessibilityRole="button" onPress={save}><Text>Save</Text></Pressable>'),
       A('<Pressable role="switch" aria-checked={props.on} onPress={turn}><Text>Wi-Fi</Text></Pressable>'),
       A('<Pressable onPress={save} {...props}><Text>Save</Text></Pressable>'),
@@ -637,6 +644,32 @@ export default [
       // Reanimated brings a function that a gesture gets by its name over there as well, so other animations may call it.
       { 'Example.tsx': MOVE('useAnimatedReaction, withSpring', `${PAN}export const A = ({ x, on }) => { const settle = () => { x.value = withSpring(0); }; const pan = Gesture.Pan().onEnd(settle); useAnimatedReaction(() => on.value, () => { settle(); }); return <GestureDetector gesture={pan}><View /></GestureDetector>; };`), 'package.json': '{"dependencies":{"react-native":"0.85.0","react-native-reanimated":"4.2.0","react-native-worklets":"0.7.0"}}' },
       { 'Example.tsx': MOVE('useAnimatedStyle', "import { half } from './sums';\nexport const A = ({ x }) => { const s = useAnimatedStyle(() => ({ opacity: half(x.value) })); return <Animated.View style={s} />; };"), 'sums.ts': "export const half = (n) => { 'worklet'; return n / 2; };", 'sums.web.ts': 'export const half = (n) => n / 2;' },
+    ],
+  },
+  {
+    id: 'wcag-layout',
+    must: true,
+    skill: 'ordinary-space',
+    // Only a window that takes the whole screen decides which way it is held.
+    find(doc) {
+      const { turns } = doc.app;
+      return !turns ? [] : doc.tags.filter((t) => t.is === 'Modal' && t.from === 'react-native' && lacks(t, 'supportedOrientations') && !/Sheet$/.test(certain(doc, t.props.presentationStyle ?? {}) ?? '')).map((t) => ({
+        at: t.at,
+        say: turns === 'only' ? 'This app is only there sideways, and a Modal only upright. That ends the app on an iPhone.' : 'On an iPhone that is held sideways this Modal turns the whole app upright.',
+        fix: "supportedOrientations={['portrait', 'landscape']}",
+      }));
+    },
+    bad: [
+      { 'app.json': '{"expo":{"name":"a","orientation":"default"}}', 'Example.tsx': A('<Modal visible={props.open} onRequestClose={props.close}><Text>Hello</Text></Modal>') },
+      { 'app.json': '{"expo":{"name":"a","orientation":"landscape"}}', 'Example.tsx': A('<Modal transparent visible={props.open} onRequestClose={props.close}><Text>Hello</Text></Modal>') },
+      { 'ios/App/Info.plist': '<plist><dict><key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationLandscapeLeft</string></array></dict></plist>', 'Example.tsx': A('<Modal visible={props.open} onRequestClose={props.close}><Text>Hello</Text></Modal>') },
+    ],
+    good: [
+      A('<Modal visible={props.open} onRequestClose={props.close}><Text>Hello</Text></Modal>'),
+      { 'app.json': '{"expo":{"name":"a","orientation":"portrait"}}', 'Example.tsx': A('<Modal visible={props.open} onRequestClose={props.close}><Text>Hello</Text></Modal>') },
+      { 'app.json': '{"expo":{"name":"a"}}', 'app.config.ts': 'export default ({ config }) => ({ ...config, orientation: "portrait" });', 'Example.tsx': A('<Modal visible={props.open} onRequestClose={props.close}><Text>Hello</Text></Modal>') },
+      { 'app.json': '{"expo":{"name":"a","orientation":"default"}}', 'Example.tsx': A("<View><Modal visible={props.open} onRequestClose={props.close} supportedOrientations={['portrait', 'landscape']}><Text>Hello</Text></Modal><Modal visible={props.more} onRequestClose={props.close} presentationStyle=\"pageSheet\"><Text>More</Text></Modal></View>") },
+      { 'app.json': '{"expo":{"orientation":"default"}}', 'ios/App/Info.plist': '<plist><dict><key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string></array><key>UISupportedInterfaceOrientations~ipad</key><array><string>UIInterfaceOrientationLandscapeLeft</string></array></dict></plist>', 'Example.tsx': A('<Modal visible={props.open} onRequestClose={props.close}><Text>Hello</Text></Modal>') },
     ],
   },
   {

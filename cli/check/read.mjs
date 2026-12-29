@@ -50,7 +50,7 @@
 //   calls      (swift) also '.easeIn' and 'withAnimation': { name, at, end, args, closures, view, parent }
 //   types      (swift) { kind: 'struct', name, conforms, at, end }
 //
-// APP       { dir, name, deps, native, expo, next, react, tailwind: false | true (some version) | 3 | 4, rem }
+// APP       { dir, name, deps, native, expo, next, react, tailwind: false | true (some version) | 3 | 4, rem, turns: true (an iPhone may be held sideways) | 'only' (it has to) | false | undefined }
 // PROJECT   { root, docs, apps, doc(path) }. docs holds every file, read only when somebody asks
 //
 // QUESTIONS (x: a prop, an argument, or a part of a value)
@@ -653,7 +653,7 @@ export const mods = (view, ...names) => view.modifiers.filter((m) => !names.leng
 export const arg = (call, which) => (typeof which === 'number' ? call.args[which] : call.args.find((a) => a.label === which));
 
 // ---- The project
-export const APP = { dir: '', name: '', deps: {}, native: false, expo: undefined, next: false, react: undefined, tailwind: false, rem: 16, theme: undefined };
+export const APP = { dir: '', name: '', deps: {}, native: false, expo: undefined, next: false, react: undefined, tailwind: false, rem: 16, theme: undefined, turns: undefined };
 const major = (v) => { const m = /(\d+)(?:\.|$|\b)/.exec(typeof v === 'string' && !/^(workspace|catalog|file|link|git|http)/.test(v) ? v : ''); return m ? +m[1] : undefined; };
 const FAMILY = { colors: 'color', fontSize: 'text', lineHeight: 'leading', letterSpacing: 'tracking', borderRadius: 'radius', transitionDuration: 'duration', transitionTimingFunction: 'ease', transitionDelay: 'delay' };
 
@@ -662,11 +662,12 @@ const FAMILY = { colors: 'color', fontSize: 'text', lineHeight: 'leading', lette
  * `above`: package.json files from outside, the nearest first.
  */
 export function project(files, { root = '', above = [] } = {}) {
-  const packages = [], configs = [], docs = [], dirOf = (p) => p.slice(0, Math.max(0, p.lastIndexOf('/')));
+  const packages = [], configs = [], docs = [], ways = [], dirOf = (p) => p.slice(0, Math.max(0, p.lastIndexOf('/')));
   const json = (t) => { try { return JSON.parse(t) ?? {}; } catch { return {}; } };
   for (const [path, text] of files instanceof Map ? files : Object.entries(files)) {
     if (/(^|\/)package\.json$/.test(path)) packages.push({ dir: dirOf(path), pkg: json(text) });
     else if (/(^|\/)tailwind\.config\.\w+$/.test(path)) configs.push(new Doc(path, text));
+    else if (/(^|\/)(app\.json|Info\.plist)$/.test(path)) ways.push({ path, text });
     else if (KINDS[path.slice(path.lastIndexOf('.') + 1).toLowerCase()]) docs.push(new Doc(path, text));
   }
   const within = (dir, path) => !dir || path.startsWith(`${dir}/`);
@@ -691,11 +692,19 @@ export function project(files, { root = '', above = [] } = {}) {
     const native = 'react-native' in deps || 'expo' in deps;
     Object.assign(a, { ...APP, dir: a.dir, name: pkg.name ?? '', deps, native, expo: major(said('expo')), next: !!said('next'), react: major(said('react')), tailwind, rem: native ? null : rootSize(css_) });
     if (tailwind) a.theme = themeOf(css_.some((d) => /@theme\b/.test(d.text)) ? css_ : sheets, mine.length ? mine : configs.filter((d) => within(dirOf(d.path), `${a.dir}/`)));
+    if (native) a.turns = turnsOf(ways.filter((w) => near(w.path) === a), json, docs.some((d) => new RegExp(`^${a.dir ? `${a.dir.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/` : ''}app\\.config\\.\\w+$`).test(d.path)));
     delete a.pkg;
   }
   for (const d of docs) { const a = near(d.path); d.app = d.app.tailwind ? { ...a, tailwind: d.app.tailwind } : a; }
   const byPath = new Map(docs.map((d) => [d.path, d]));
   return { root, docs, apps, doc: (p) => byPath.get(p) };
+}
+/** Whether an app can be used on an iPhone that is held sideways. What Xcode builds from counts first, then the settings of Expo, unless a program writes those. */
+function turnsOf(files, json, written) {
+  const of = (list) => (list.some((x) => /landscape/i.test(x)) ? (list.some((x) => /portrait/i.test(x)) ? true : 'only') : false);
+  for (const { path, text } of files) if (path.endsWith('.plist')) { const m = /<key>UISupportedInterfaceOrientations<\/key>\s*<array>([\s\S]*?)<\/array>/.exec(text); if (m) return of([...m[1].matchAll(/<string>([^<]*)<\/string>/g)].map((x) => x[1])); }
+  const expo = written ? undefined : files.map((f) => (f.path.endsWith('.json') ? json(f.text).expo : undefined)).find((e) => e && typeof e === 'object');
+  return expo ? { portrait: false, landscape: 'only' }[expo.orientation] ?? true : undefined;
 }
 /** How many px one rem has. null when a style sheet changes it to something nobody can see. */
 function rootSize(sheets) {

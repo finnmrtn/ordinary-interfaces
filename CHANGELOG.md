@@ -25,6 +25,10 @@ set:
   sign, initials, a tab and large headlines are left alone.
 - `check` finds a gesture that runs on the side of React by accident: Reanimated moves the callbacks to the other thread only
   when the chain begins with `Gesture.Pan()` itself, not with a variable or a question. A browser never shows it.
+- `check` finds a `Modal` in React Native that turns an app upright which is held sideways, and ends one that is only there
+  sideways. It asks `app.json` or `Info.plist` first which ways the app allows.
+- `check` finds `role="slider"` in React Native. On an iPhone nobody who listens can change such a value: it has to be
+  `accessibilityRole="adjustable"`.
 - Corrected: the 3:1 of a focus ring was filed under SC 2.4.11, which is about focus hidden behind something else. It is
   1.4.11, the ring itself 2.4.7, and its 2 px are 2.4.13 (AAA).
 

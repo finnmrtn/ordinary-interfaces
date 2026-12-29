@@ -34,7 +34,7 @@ Exit code 1: something has to be fixed. 2: it could not run. 0: all the rest.
 const DIRS = /(^|\/)(node_modules|bower_components|jspm_packages|build|dist|out|coverage|[Vv]endor(ed)?|[Tt]hird[-_]?[Pp]arty|Pods|Carthage|DerivedData|SourcePackages|[Ff]ixtures|[Tt]est[-_]?[Dd]ata|[Tt]ests?|specs?|e2e|cypress|playwright|[Ss]torybook|__\w+__|[\w ]*(UI)?Tests|\.[^/]+)\//;
 const FILES = /(\.(min|bundle|test|tests|spec|e2e|stories|story|generated|gen|g|pb|cy|d)\.\w+|(Tests?|Spec|Mocks?)\.swift|^\.[^/]*)$/;
 const MADE = /@generated\b|\bdo not (edit|modify)\b|\bauto-?generated\b|\bautomatically generated\b/i;
-const FACTS = /(^|\/)(package\.json|tailwind\.config\.\w+)$/;
+const FACTS = /(^|\/)(package\.json|app\.json|ios\/[^/]+\/Info\.plist|tailwind\.config\.\w+)$/;
 const READS = 'tsx, jsx, css, html, vue, svelte and swift';
 const kind = (f) => KINDS[f.slice(f.lastIndexOf('.') + 1).toLowerCase()];
 const slash = (p) => (sep === '\\' ? p.replace(/\\/g, '/') : p);

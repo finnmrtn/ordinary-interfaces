@@ -20,6 +20,7 @@ its state.
 - `<button>` for actions, `<a href>` for navigation. **Never `<div onClick>`.**
 - A real link supports Cmd/Ctrl/middle-click; an `<a>` without `href` does not, and does not appear in a screen reader's links list.
 - **No ARIA is better than bad ARIA.** An incorrect role actively misdescribes the element, where a missing one merely under-describes it.
+- **React Native on an iPhone: a slider is `accessibilityRole="adjustable"`.** `role` wins when both are there, and iOS makes nothing of `role="slider"`, so a swipe up or down no longer changes the value. Android and a browser do know it, so give it only to the browser.
 
 SC references (2.1.1, 4.1.2) in `accessibility.md → Code-level checks`.
 

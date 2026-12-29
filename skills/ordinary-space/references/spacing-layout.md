@@ -306,3 +306,9 @@ primary content. The usual culprits are fixed widths, absolutely positioned
 sidebars and non-wrapping flex rows. Use `@media (orientation: …)` to enhance,
 never to hide or disable. Give drag-to-reorder arrow keys or explicit move
 buttons.
+
+**React Native.** A `Modal` that takes the whole screen is upright on an iPhone unless
+it says otherwise. In an app that is held sideways it turns everything, and an app that
+is only there sideways ends. Write `supportedOrientations={['portrait', 'landscape']}`
+on it. The settings of the app still decide what is possible.
+[Modal](https://reactnative.dev/docs/modal#supportedorientations-ios)
