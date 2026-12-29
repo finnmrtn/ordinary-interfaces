@@ -670,6 +670,61 @@ export default [
     ],
   },
   {
+    id: 'wcag-typography',
+    must: false,
+    skill: 'ordinary-type',
+    find(doc) {
+      const out = [], fix = 'Take it out, or maxFontSizeMultiplier={2} and room for it', all = 'the whole app';
+      const stays = (what) => `${what} stays at one size, whatever the reader has set. Text has to reach 200 percent.`, stops = (what, n) => `${what} stops at ${round(n * 100)} percent. Text has to reach 200.`;
+      // The letters of a sign, the initials in a face, and what is only drawn with letters keep their size.
+      const drawn = (t) => { const s = style(doc, t), it = holds(doc, t), inner = doc.text.slice(t.openEnd ?? t.at, t.end); return /icon|glyph|symbol|awesome|emoji/i.test(String(s.get('fontFamily')?.value ?? '')) || /initial|monogram|glyph|icon|emoji/i.test(inner) || (!it.words && !it.open && !t.spread) || (it.words && !it.open && !/[\p{L}\p{N}]/u.test(inner)); };
+      // A tab bar has no room to grow. The phone shows such a word large while it is held.
+      const held = (t) => [t, ...above(t)].some((p) => has(p, 'accessibilityShowsLargeContentViewer') || /^(tab|tablist)$/.test((p.props.accessibilityRole ?? p.props.role)?.value ?? ''));
+      for (const t of doc.tags) {
+        // A Text of one's own hands the two props on, whatever else it does. One that says it is a headline is large.
+        const own = !t.is && /Text$/.test(t.name) && !/display|headline|title|heading|^h[1-3]$/i.test(t.props.variant?.value ?? '');
+        if (!(t.is === 'Text' || t.is === 'TextInput' || own) || hushed(doc, t) || held(t) || (t.is !== 'TextInput' && drawn(t))) continue;
+        const off = prop(t, 'allowFontScaling') && certain(doc, t.props.allowFontScaling), most = prop(t, 'maxFontSizeMultiplier') && certain(doc, t.props.maxFontSizeMultiplier), size = style(doc, t).all('fontSize');
+        // Large words are read by nearly everybody. They may stop earlier.
+        if (size?.length && size.every((v) => v.value >= 24)) continue;
+        if (off === false) out.push({ at: t.props.allowFontScaling.at, say: stays('This text'), fix });
+        else if (off !== undefined && off !== true && 'allowFontScaling' in t.props) continue;
+        else if (typeof most === 'number' && most >= 1 && most < 2) out.push({ at: t.props.maxFontSizeMultiplier.at, say: most === 1 ? stays('This text') : stops('This text', most), fix });
+      }
+      // The same, said once for everything: Text.defaultProps.allowFontScaling = false.
+      for (const m of doc.code.matchAll(/\bdefaultProps\s*[!?]?\s*(?:\.|=\s*\{[^{}]*?(?:\{[^{}]*\}[^{}]*?)*?(?<![\w$]))(allowFontScaling|maxFontSizeMultiplier)\s*[:=]\s*(false|[\d.]+)/g)) {
+        const at = m.index + m[0].lastIndexOf(m[1]), n = +m[2];
+        if (m[1] === 'allowFontScaling' ? m[2] === 'false' : n >= 1 && n < 2) out.push({ at, say: m[2] === 'false' || n === 1 ? stays(`Text in ${all}`) : stops(`Text in ${all}`, n), fix: 'Take it out, and give the places that break room to grow' });
+      }
+      return once(out);
+    },
+    bad: [
+      A('<Text allowFontScaling={false}>Two lines of text, or three.</Text>'),
+      A('<Text allowFontScaling={false} {...props} />').replace('{...props} />', 'style={props.style}>{props.children}</Text>'),
+      A('<Text maxFontSizeMultiplier={1.2} style={{ fontSize: 15 }}>{props.title}</Text>'),
+      A('<TextInput accessibilityLabel="Your name" allowFontScaling={false} onChangeText={props.onChange} />'),
+      A('<Text maxFontSizeMultiplier={MOST}>Good morning</Text>', 'const MOST = 1;\n'),
+      A('<ButtonText maxFontSizeMultiplier={1.5}>Save</ButtonText>', "import { ButtonText } from './Button';\n"),
+      "import { Text } from 'react-native';\nText.defaultProps = Text.defaultProps || {};\nText.defaultProps.allowFontScaling = false;",
+      "import { Text } from 'react-native';\n(Text as any).defaultProps = { ...(Text as any).defaultProps, maxFontSizeMultiplier: 1.1 };",
+    ],
+    good: [
+      A('<Text>Two lines of text, or three.</Text>'),
+      A('<Text maxFontSizeMultiplier={2}>Two lines of text, or three.</Text>'),
+      A('<Text maxFontSizeMultiplier={0}>As large as the reader likes.</Text>'),
+      A('<Text maxFontSizeMultiplier={1.3} style={{ fontSize: 34 }}>Good morning</Text>'),
+      A('<Text allowFontScaling={props.grows}>Good morning</Text>'),
+      A('<Text allowFontScaling={false} style={{ fontFamily: "AppIcons" }}>{props.code}</Text>'),
+      A('<Text allowFontScaling={false}>×</Text>'),
+      A('<View accessibilityLabel={props.name}><Text allowFontScaling={false}>{props.initials}</Text></View>'),
+      A('<Text allowFontScaling={false} aria-hidden>9:41</Text>'),
+      A('<Pressable accessibilityRole="tab" accessibilityState={{ selected: true }} onPress={props.go}><Text maxFontSizeMultiplier={1.2}>Home</Text></Pressable>'),
+      A('<Odometer allowFontScaling={false}>{props.count}</Odometer>', "import { Odometer } from './Odometer';\n"),
+      A('<PaperText variant="headlineLarge" maxFontSizeMultiplier={1.3}>Good morning</PaperText>', "import { Text as PaperText } from 'react-native-paper';\n"),
+      "import { Text } from 'react-native';\nText.defaultProps = { ...Text.defaultProps, maxFontSizeMultiplier: 2 };",
+    ],
+  },
+  {
     id: 'interactive-states',
     must: false,
     skill: 'ordinary-states',
