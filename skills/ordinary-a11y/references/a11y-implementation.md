@@ -208,7 +208,8 @@ words are safe on both systems: `adjustable` `alert` `button` `checkbox` `combob
 | `listbox` | `accessibilityRole="list"` |
 
 **`role` takes the words of the web.** It goes before `accessibilityRole`, and it
-leaves out a word it does not know where the other one ends the app.
+leaves out a word it does not know where the other one ends the app. It does not mend
+a wrong word next to it: Android reads both, so take that one out.
 
 **Where it doesn't.** In a `.web.tsx` file and behind `Platform.OS === 'web'` the words
 of ARIA are right, because no phone gets there.

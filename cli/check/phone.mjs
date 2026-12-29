@@ -1,9 +1,10 @@
 // What ends an app on a phone while a browser shows nothing. The rules that ask here stand in native.mjs:
 //   unmarked(project)               calls inside an animation that go to a function that is not made for it
 //   asked(project, doc, at)         whether somebody asked on the way here what this runs on
+//   away(project, doc, at)          whether everybody who uses the component or function around a place asks that
 //   phone(project, doc)             whether a phone ever draws what stands in this file
 //   hands(project, doc, tag, prop)  whether a component gives this prop on to one of React Native's own
-//   stays(doc, tag, prop)           whether nothing behind a prop replaces it
+//   worn(doc, tag, prop)            the values of a prop that reach the element, also out of {...a const}
 //   said(project, doc, prop)        the words it can have on a phone
 // The names of a file are followed to where they are declared, also into other files. What cannot be followed is nobody's fault.
 import { look } from './read.mjs';
@@ -31,7 +32,7 @@ function walk(doc, i, to, stop) {
 }
 
 // ---- What does this run on?
-const ASKS = /(?<![a-z])[wW]eb(?![a-z])|Web(?![a-z])|WEB|(?<![a-z])[nN]ative(?![a-zA-Z])|Native(?![a-zA-Z])|NATIVE|(?<![a-z])i[oO][sS](?![a-z])|I[oO][sS](?![a-z])|[aA]ndroid|ANDROID|[dD]esktop|DESKTOP|[bB]rowser|BROWSER|\bPlatform\b|\btypeof\b|[rR]untime|RUNTIME|_WORKLET|[iI]sWorklet|\b(window|document|DOM)\b/;
+const ASKS = /(?<![a-z])[wW]eb(?![a-z])|Web(?![a-z])|WEB|(?<!Gesture\.|[a-z])[nN]ative(?![a-zA-Z])|(?<!Gesture\.)Native(?![a-zA-Z])|NATIVE|(?<![a-z])i[oO][sS](?![a-z])|I[oO][sS](?![a-z])|[aA]ndroid|ANDROID|[dD]esktop|DESKTOP|[bB]rowser|BROWSER|\bPlatform\b|\btypeof\s+(?:global|navigator|location|localStorage|[A-Z])|[rR]untime|RUNTIME|_WORKLET|[iI]sWorklet|\b(window|document|DOM)\b/;
 /** Whether a piece of code asks that, by itself or with a name that holds the answer: `const web = Platform.OS === 'web'`. The name it only declares does not count. */
 const asks = (project, doc, said, at) => ASKS.test(said) || (said.replace(/\b(const|let|var|function)\s+[\w$]+/, '').match(/(?<![\w$.])[A-Za-z_$][\w$]*(?!\s*:)/g) ?? []).some((w) => doc.got.bound.has(w) && answers(project, doc, w, at));
 const answers = (project, doc, name, at) => once((doc.got.answers ??= new Map()), name, () => {
@@ -151,12 +152,40 @@ function opened(project, doc) {
   });
 }
 
+/** What a file declares at its top, one after the other: { at, end, name }. end: where the next one begins. */
+const tops = (doc) => (doc.got.tops ??= [...doc.code.matchAll(/(?<![\w$.])(?:function\s*\*?|class|const|let|var)\s+([A-Za-z_$][\w$]*)|(?<![\w$.])export\s+default\b(?!\s+(?:async\s+)?(?:function|class)\s+[A-Za-z_$]|\s+[\w$]+\s*(?:;|\n|$))/g)]
+  .filter((m) => !around(doc, m.index).length && !/=\s*(async\s*)?$/.test(doc.code.slice(Math.max(0, m.index - 12), m.index))).map((m, n, all) => ({ at: m.index, end: all[n + 1]?.index ?? doc.code.length, name: m[1] })));
+/** Whether everybody who uses the component or function around a place asks what this runs on: `web ? <Listbox /> : <Sheet />`, here or in another file. */
+export function away(project, doc, at) {
+  const own = tops(doc).findLast((t) => t.at <= at), { code } = doc;
+  if (!own) return false;
+  return !!once((doc.got.away ??= new Map()), own.at, () => {
+    const N = own.name?.replace(/\$/g, '\\$'), says = (re) => !!N && new RegExp(re).test(code), names = new Set(), uses = [];
+    /** Every place where a file uses a name. Not where it is imported, exported, closed, or given something: Row.displayName = …. */
+    const seen = (d, name) => { for (const m of d.code.matchAll(new RegExp(`(?<![\\w$.]|</|\\btypeof\\s+)${name.replace(/\$/g, '\\$')}(?![\\w$]|\\.\\w+\\s*=[^=>])`, 'g'))) if (!(d === doc && m.index >= own.at && m.index < own.end) && !(/[{,]/.test(d.code[before(d.code, m.index) - 1]) && d.code[skip(d.code, m.index + name.length)] === ':') && !/\b(import|export)\b[^;'"()=]*$/.test(d.code.slice(Math.max(0, m.index - 600), m.index))) uses.push([d, d.code[m.index - 1] === '<' ? m.index - 1 : m.index]); };
+    if (own.name) seen(doc, own.name);
+    if (!own.name || says(`\\bexport\\s+default\\s+(?:async\\s+)?(?:(?:function\\s*\\*?|class)\\s+)?${N}(?![\\w$])`)) names.add('default');
+    if (says(`\\bexport\\s+(?:async\\s+)?(?:const|class|function\\s*\\*?)\\s*${N}(?![\\w$])`)) names.add(own.name);
+    for (const m of code.matchAll(/\bexport\s*\{([^}]*)\}(?!\s*from\b)/g)) for (const x of m[1].split(',')) { const y = /^\s*([\w$]+)(?:\s+as\s+([\w$]+))?\s*$/.exec(x); if (y && y[1] === own.name) names.add(y[2] ?? y[1]); }
+    const file = doc.path.replace(/(\/index)?(\.\w+)+$/, '').split('/').at(-1);
+    for (const d of names.size ? project.docs : []) {
+      if (d === doc || d.kind !== 'jsx' || ![file, ...names].some((n) => d.text.includes(n))) continue;
+      for (const [local, it] of Object.entries(d.imports)) {
+        const from = it.type ? [] : sources(project, d, it.from);
+        if (from.includes(doc) ? it.name === '*' || names.has(it.name) : it.name !== '*' && from.some((s) => given(project, s, it.name).some((f) => (f.fn?.doc ?? f.doc) === doc && (f.fn?.at ?? f.value) >= own.at && (f.fn?.at ?? f.value) < own.end))) seen(d, local);
+      }
+      for (const m of d.text.matchAll(/\b(?:import|require)\s*\(\s*(["'])([^"'\n]+)\1/g)) if (sources(project, d, m[2]).includes(doc)) uses.push([d, m.index]);
+    }
+    return uses.length > 0 && uses.every(([d, i]) => !phone(project, d) || asked(project, d, i) || away(project, d, i));
+  });
+}
+
 // ---- Functions
-/** The function that begins at a place: { doc, at, params, open, close, marked }. open: where its block begins, when it has one. undefined when it is none. */
-function functionAt(doc, i) {
+/** The function that begins at a place: { doc, at, params, open, close, marked }. open: where its block begins, when it has one. undefined when it is none. method: it stands behind its name in an object. */
+function functionAt(doc, i, method) {
   const { code } = doc, { pairs } = doc.got, at = (i = skip(code, i));
   if (/^async\b(?!\s*=>)/.test(code.slice(i, i + 7))) i = skip(code, i + 5);
-  const word = /^function\b\s*\*?\s*([\w$]*)\s*/.exec(code.slice(i, i + 200));
+  const word = method ? [''] : /^function\b\s*\*?\s*([\w$]*)\s*/.exec(code.slice(i, i + 200));
   if (word) i += word[0].length;
   if (code[i] === '<') { let deep = 0; for (; i < code.length; i++) if (code[i] === '<') deep++; else if (code[i] === '>' && code[i - 1] !== '=' && !--deep) break; i = skip(code, i + 1); }
   let params = [i, i], j;
@@ -182,6 +211,8 @@ function functionAt(doc, i) {
   if (open !== undefined && close === undefined) return undefined;
   return { doc, at, params, body: open ?? j, open, close, marked: open !== undefined && told(doc, open + 1) };
 }
+/** Where the function in `{ onEnd() {} }` or `{ onEnd: () => {} }` begins, as functionAt wants it. */
+const entryAt = ({ key, at, value }) => (value.kind === 'function' && value.at === at ? [at + key.length, true] : [value.at]);
 /** Whether 'worklet' stands among the first lines. */
 function told(doc, i) {
   const { code, text } = doc, { pairs } = doc.got;
@@ -258,15 +289,32 @@ function given(project, doc, name, deep = 0) {
   }) ?? [];
 }
 
+/** Where the value of a const ends that begins at a place. */
+const until = (doc, value) => [...doc.got.consts.values()].find((x) => skip(doc.code, x.at) === value)?.end;
+/** The same for `sums.half`: what another file gives when all of it was imported, or a function in an object that nobody changes. */
+function member(project, doc, head, key, at) {
+  const d = declared(doc, head, at);
+  if (d?.name === '*') return d.type ? [] : sources(project, doc, d.from).flatMap((s) => given(project, s, key));
+  return follow(project, doc, head, at).flatMap((f) => {
+    const end = f.value !== undefined && until(f.doc, f.value), o = end && look(f.doc, { from: f.value, to: end }), e = o?.kind === 'object' && o.entries.every((x) => x.key) && o.entries.findLast((x) => x.key === key);
+    if (!e || [doc, f.doc].some((x) => new RegExp(`\\.${key.replace(/\$/g, '\\$')}\\s*=[^=>]`).test(x.code))) return [];
+    if (e.value.kind === 'name') return follow(project, f.doc, e.value.value, e.value.at);
+    const fn = functionAt(f.doc, ...entryAt(e));
+    return fn ? [{ fn: { ...fn, marked: fn.marked || told(f.doc, 0) } }] : [];
+  });
+}
+
 // ---- What runs inside an animation
 // The plugin of react-native-worklets marks the functions at these places by itself.
-const PLACES = { __proto__: null, useAnimatedStyle: [0], useAnimatedProps: [0], useDerivedValue: [0], useAnimatedReaction: [0, 1], useFrameCallback: [0], useAnimatedScrollHandler: [0], withTiming: [2], withSpring: [2], withDecay: [1], withRepeat: [3], runOnUI: [0], scheduleOnUI: [0], runOnUISync: [0], runOnUIAsync: [0], executeOnUIRuntimeSync: [0], runOnRuntime: [1], scheduleOnRuntime: [1] };
+const PLACES = { __proto__: null, useAnimatedStyle: [0], useAnimatedProps: [0], useDerivedValue: [0], useAnimatedReaction: [0, 1], useFrameCallback: [0], useAnimatedScrollHandler: [0], useAnimatedGestureHandler: [0], withTiming: [2], withSpring: [2], withDecay: [1], withRepeat: [3], runOnUI: [0], scheduleOnUI: [0], runOnUISync: [0], runOnUIAsync: [0], executeOnUIRuntimeSync: [0], runOnRuntime: [1], scheduleOnRuntime: [1] };
 const GESTURE = /^\.on(Begin|Start|Update|Change|End|Finalize|Touches(Down|Move|Up|Cancelled))$/, GESTURES = /^use(Tap|Pan|Pinch|Rotation|Fling|LongPress|Native|Manual|Hover)Gesture$/;
 const MOVES = /^react-native-(reanimated|worklets)$/;
-const ANY = /\buse(Animated(Style|Props|Reaction|ScrollHandler)|DerivedValue|FrameCallback)\b|\bwith(Timing|Spring|Decay|Repeat)\b|\b(runOn|scheduleOn)[UR]|\bGesture\b/;
+const ANY = /\buse(Animated(Style|Props|Reaction|ScrollHandler|GestureHandler)|DerivedValue|FrameCallback|[A-Z]\w+Gesture)\b|\bwithCallback\b|\bwith(Timing|Spring|Decay|Repeat)\b|\b(runOn|scheduleOn)[UR]|\bGesture\b/;
+/** From where a bracket closes to where it opens. */
+const backs = (doc) => (doc.got.back ??= new Map([...doc.got.pairs].map(([a, b]) => [b, a])));
 /** Where `Gesture.Pan().minDistance(4).onUpdate` begins, seen from its last word. undefined when it begins with something else. */
 function chain(doc, at) {
-  const { code } = doc, back = (doc.got.back ??= new Map([...doc.got.pairs].map(([a, b]) => [b, a])));
+  const { code } = doc, back = backs(doc);
   for (let i = at; ;) {
     const m = /(?:^|[^\w$.])(Gesture\.\w+)$/.exec(code.slice(Math.max(0, i - 40), i));
     if (m) return i - m[1].length;
@@ -286,25 +334,36 @@ function roots(project, doc) {
   return once(kept(project).roots, doc.path, () => {
     const out = [];
     if (!ANY.test(doc.text)) return out;
-    const add = (at) => { const f = functionAt(doc, at); if (f) { out.push(f); return; } const m = /^\s*([A-Za-z_$][\w$]*)\s*(?=[,)}\n]|as\b)/.exec(doc.code.slice(at, at + 80)); const d = m && declared(doc, m[1], at); if (d?.fn) out.push(d.fn); else if (d?.value !== undefined) { const g = functionAt(doc, d.value); if (g) out.push(g); } };
+    // One that is given by its name is marked where it is declared. named: whether every version of the plugin does that here.
+    const add = ([at, method], named = true) => {
+      const own = functionAt(doc, at, method), m = !own && /^\s*([A-Za-z_$][\w$]*)\s*(?=[,)}\n]|as\b)/.exec(doc.code.slice(at, at + 80)), d = m ? declared(doc, m[1], at) : undefined;
+      const f = own ?? d?.fn ?? (d?.value === undefined ? undefined : functionAt(doc, d.value));
+      if (f) out.push(own || named ? f : { ...f, maybe: true });
+    };
     const parts = (arg) => { const o = look(doc, arg); return o?.kind === 'object' && o.entries.every((e) => e.key) ? o.entries : undefined; };
     // Gestures run there only when Reanimated is in the app, and not after .runOnJS(true).
     const moves = Object.keys(doc.app.deps).some((k) => MOVES.test(k)) || project.docs.some((d) => d.app === doc.app && d.kind === 'jsx' && /['"]react-native-(reanimated|worklets)['"]/.test(d.text));
+    const { deps } = doc.app, named = 'react-native-worklets' in deps || /^\D*[4-9]/.test(deps['react-native-reanimated'] ?? '');
     const quiet = new Set(doc.calls.filter((c) => c.name.endsWith('.runOnJS')).map((c) => chain(doc, c.at)));
     for (const c of doc.calls) {
       const name = c.name.split('.').at(-1), from = doc.imports[c.name.split('.')[0]]?.from;
       if (PLACES[name] && MOVES.test(from ?? '')) for (const n of PLACES[name]) {
         if (!c.args[n]) continue;
-        const all = name === 'useAnimatedScrollHandler' ? parts(c.args[n]) : undefined;
-        if (all) for (const e of all) add(e.value.kind === 'function' && e.value.at === e.at ? e.at + e.key.length : e.value.at); else add(c.args[n].from);
-      } else if (!moves || quiet.has(undefined)) continue;
-      else if (GESTURE.test(c.name) && doc.imports.Gesture?.from === 'react-native-gesture-handler' && c.args[0]) {
+        const all = /Handler$/.test(name) ? parts(c.args[n]) : undefined;
+        if (all) for (const e of all) add(entryAt(e)); else add([c.args[n].from]);
+      }
+      if (name === 'withTiming' && MOVES.test(from ?? '')) for (const e of (c.args[1] && parts(c.args[1])) ?? []) if (e.key === 'easing') add(entryAt(e), false);
+      if (name === 'withCallback' && c.args[0]) {
+        const first = /(?<![\w$.])([A-Z][\w$]*)(?:\s*\.\s*\w+\([^()]*\))*\s*\.$/.exec(doc.code.slice(Math.max(0, c.at - 200), c.at))?.[1] ?? c.name.split('.')[0];
+        if (doc.imports[first]?.from === 'react-native-reanimated') add([c.args[0].from]);
+      }
+      if (PLACES[name] || !moves || quiet.has(undefined)) continue;
+      if (GESTURE.test(c.name) && doc.imports.Gesture?.from === 'react-native-gesture-handler' && c.args[0]) {
         const at = chain(doc, c.at);
-        // A function that has a name is only marked by newer versions of the plugin.
-        if (at !== undefined && !quiet.has(at)) { const f = functionAt(doc, c.args[0].from); if (f) out.push(f); }
+        if (at !== undefined && !quiet.has(at)) add([c.args[0].from], named);
       } else if (GESTURES.test(name) && from === 'react-native-gesture-handler') {
         const all = c.args[0] && parts(c.args[0]);
-        if (all && !all.some((e) => /^(runOnJS|disableReanimated)$/.test(e.key))) for (const e of all) if (/^on[A-Z]/.test(e.key)) { const f = functionAt(doc, e.value.at); if (f) out.push(f); }
+        if (all && !all.some((e) => /^(runOnJS|disableReanimated)$/.test(e.key))) for (const e of all) if (/^on[A-Z]/.test(e.key)) add(entryAt(e));
       }
     }
     return out;
@@ -312,31 +371,54 @@ function roots(project, doc) {
 }
 /** Whether a function was made on the other side: it stands in something that runs there. */
 const there = (project, fn) => roots(project, fn.doc).some((r) => r.at === fn.at || (r.body <= fn.at && fn.at < (r.close ?? ends(r)))) || around(fn.doc, fn.at).some(([a]) => fn.doc.code[a] === '{' && told(fn.doc, a + 1));
-/** Where a function without a block ends. */
-const ends = (fn) => { const [, close] = around(fn.doc, fn.at).at(-1) ?? [0, fn.doc.code.length]; return Math.min(close, walk(fn.doc, fn.body, close, (c) => c === ',' || c === ';')); };
+/** Where a function without a block ends: at a comma, a semicolon, the bracket around it, or a line that begins something new. */
+function ends({ doc, at, body }) {
+  const { code } = doc, close = around(doc, at).at(-1)?.[1] ?? code.length;
+  for (let i = body; i < close; i++) {
+    const c = code[i], tag = c === '<' ? tagAt(doc, i) : undefined;
+    if (c === ',' || c === ';' || (c === '\n' && !/([-=(,?:&|+*/!~]|=>|\s[<>])$/.test(code.slice(Math.max(body, i - 40), i).trimEnd()) && !/^([-?:&|+*/<>=.)]|instanceof\b|in\b|as\b)/.test(code.slice(skip(code, i), skip(code, i) + 12)))) return i;
+    i = tag ? tag.end - 1 : '([{"\'`'.includes(c) ? doc.got.pairs.get(i) ?? i : i;
+  }
+  return close;
+}
 /** Whether it may be called there: by its own first line, or by the first line of its file. */
 const marked = (fn) => fn.marked || (told(fn.doc, 0) && !around(fn.doc, fn.at).length);
-/** All calls inside an animation to a function of the project that has no 'worklet': [{ doc, at, name, fn, setter, alone }]. alone: nobody waits for what it gives back. */
+/** All calls inside an animation to a function of the project that has no 'worklet': [{ doc, at, name, fn, setter, sets, alone }]. sets: it changes the state of React. alone: nobody waits for what it gives back. sent: a function that was written in there is sent to React, which only takes one from its own side. */
 export function unmarked(project) {
   const out = [], seen = new Set(), todo = [];
   const enter = (fn) => { const key = `${fn.at} ${fn.doc.path}`; if (!seen.has(key)) { seen.add(key); todo.push(fn); } };
-  for (const d of project.docs) if (d.kind === 'jsx' && ANY.test(d.text) && d.native && !d.failed) for (const r of roots(project, d)) if (!asked(project, d, r.at)) enter(r);
+  for (const d of project.docs) if (d.kind === 'jsx' && ANY.test(d.text) && d.native && !d.failed) for (const r of roots(project, d)) if (!r.maybe && !asked(project, d, r.at)) enter(r);
   // A setting of react-native-worklets with which some files are there on both sides.
   const both = todo.length > 0 && project.docs.some((d) => /(^|\/)babel\.config\.\w+$/.test(d.path) && d.text.includes('importForwarding'));
   while (todo.length) {
     const fn = todo.pop(), { doc } = fn, { code } = doc, from = fn.body, to = fn.close ?? ends(fn), mine = doc.calls.filter((c) => c.at >= from && c.at < to);
-    // scheduleOnRN(() => { … }) is on the side of React again.
-    const back = mine.filter((c) => /^(scheduleOnRN|runOnJS)$/.test(c.name) && c.args[0]).map((c) => c.args[0]);
+    // `list.map(half)` calls half.
+    for (const { name, args: [a] } of [...mine]) { const at = a && /\.(map|flatMap|filter|forEach|reduce|some|every|find|findIndex|sort)$/.test(name) ? skip(code, a.from) : a?.to, own = a && /^[A-Za-z_$][\w$]*(?=\s*$)/.exec(code.slice(at, a.to))?.[0]; if (own) mine.push({ name: own, at, end: a.to, args: [] }); }
+    // The functions written in here that go to React, scheduleOnRN(() => { … }) or scheduleOnRN(done). In scheduleOnRN(setOpen(true)) the call comes first, that is no such one.
+    const back = new Map();
+    for (const c of mine) if (/^(scheduleOnRN|runOnJS)$/.test(c.name) && MOVES.test(doc.imports[c.name]?.from ?? '') && c.args[0]) {
+      const [a] = c.args, by = /^\s*([\w$]+)\s*$/.exec(code.slice(a.from, a.to))?.[1];
+      const f = functionAt(doc, a.from) ?? (by && follow(project, doc, by, c.at).find(({ fn: f }) => f?.doc === doc && f.at >= from && f.at < to)?.fn);
+      if (f) back.set(c, { from: f.at, to: f.close ?? ends(f), marked: f.marked });
+    }
+    const sent = (at) => [...back.values()].some((b) => b.from <= at && at < b.to);
+    const says = (c, more) => { if (phone(project, doc) && !away(project, doc, c.at)) out.push({ doc, at: c.at, name: c.name, ...more }); };
     for (const c of mine) {
-      if (!/^[\w$]+$/.test(c.name) || !doc.got.bound.has(c.name) || back.some((b) => b.from <= c.at && c.at < b.to)) continue;
+      const [head, key] = c.name.split('.');
+      // What stands in them never gets to run.
+      if (sent(c.at)) continue;
+      if (back.has(c)) { if (!back.get(c).marked && !asked(project, doc, c.at)) says(c, { sent: true }); continue; }
+      if (!/^[\w$]+(\.[\w$]+)?$/.test(c.name) || !doc.got.bound.has(head)) continue;
       const last = before(code, c.at), next = skip(code, c.end);
       // `{ name(): Type { … } }` is no call, and `new Name()` is no function.
       if ((code[next] === ':' && /[{,;}]/.test(code[last - 1])) || /\bnew$/.test(code.slice(Math.max(0, last - 4), last))) continue;
-      const all = follow(project, doc, c.name, c.at);
+      const all = key ? member(project, doc, head, key, c.at) : follow(project, doc, c.name, c.at);
       if (!all.length || asked(project, doc, c.at)) continue;
       for (const f of all) if (f.fn && marked(f.fn)) enter(f.fn);
       const wrong = all.find((f) => f.setter || (f.fn && !marked(f.fn) && !(both && f.fn.doc !== doc) && !there(project, f.fn)));
-      if (wrong && phone(project, doc)) out.push({ doc, at: c.at, name: c.name, fn: wrong.fn, setter: !!wrong.setter, alone: /[;{}]/.test(code[last - 1]) && /[;}]/.test(code[next] ?? ';') });
+      if (!wrong) continue;
+      const start = code[last - 1] === ')' ? backs(doc).get(last - 1) : last, own = /[;{}]/.test(code[last - 1]) || /\b(else|if)$/.test(code.slice(Math.max(0, before(code, start) - 6), before(code, start)));
+      says(c, { fn: wrong.fn, setter: !!wrong.setter, sets: !!wrong.setter || /(?<![\w$.])set(?!Timeout|Interval|Immediate)[A-Z]\w*\(/.test(wrong.fn.doc.code.slice(wrong.fn.body, wrong.fn.close ?? ends(wrong.fn))), alone: own && /^[ \t]*(?:[;}\n]|$)/.test(code.slice(c.end, c.end + 40)) });
     }
   }
   return out;
@@ -365,7 +447,7 @@ function built(project, { doc, value }, prop, deep) {
     const fn = functionAt(doc, c.args[0].from);
     return fn ? gives(project, fn, prop, deep) : one({ at: c.args[0].from, end: c.args[0].to });
   }
-  const end = [...doc.got.consts.values()].find((x) => skip(doc.code, x.at) === value)?.end, v = end && look(doc, { from: value, to: end });
+  const end = until(doc, value), v = end && look(doc, { from: value, to: end });
   return v?.kind === 'either' && v.of.every(one);
   function one({ at, end: to }) {
     const name = doc.code.slice(at, to).trim(), i = skip(doc.code, at);
@@ -391,20 +473,49 @@ function gives(project, fn, prop, deep) {
     return hands(project, doc, t, prop, deep + 1);
   });
 }
-/** Whether a prop stays as it is written: whatever {...spread} stands behind it does not hold the same one. */
-export function stays(doc, tag, prop) {
-  const p = tag.props[prop], without = (v, deep = 0) => !!v && deep < 5 && (v.kind === 'nothing' || v.kind === 'bool' || (v.kind === 'object' && v.entries.every((e) => (e.spread ? without(look(doc, e.spread), deep + 1) : e.key && e.key !== prop))) || (v.kind === 'either' && v.of.every((o) => without(look(doc, o), deep + 1))) || (v.kind === 'maybe' && without(look(doc, v.value), deep + 1)));
-  return tag.spreads.every((s) => s.at < p.at || without(look(doc, { from: doc.code.indexOf('...', s.from) + 3, to: s.to })));
+/** The values of a prop that reach the element, as [{ at, x }]: its own, and one out of {...a11y} when that is an object nobody has to guess. Not one that something behind it replaces. */
+export function worn(doc, tag, prop) {
+  const open = (s) => look(doc, { from: doc.code.indexOf('...', s.from) + 3, to: s.to }), p = tag.props[prop];
+  // `({ accessibilityRole, ...rest })`: rest does not hold it.
+  const left = (name) => /^[\w$]+$/.test(name) && doc.got.bound.get(name) === 1 && new RegExp(`[{,]\\s*${prop}(?![\\w$])[^{}]*\\.\\.\\.\\s*${name.replace(/\$/g, '\\$')}\\s*\\}`).test(doc.code);
+  const without = (v, deep = 0) => !!v && deep < 5 && ((v.kind === 'name' && left(v.value)) || v.kind === 'nothing' || v.kind === 'bool' || (v.kind === 'object' && v.entries.every((e) => (e.spread ? without(look(doc, e.spread), deep + 1) : e.key && e.key !== prop))) || (v.kind === 'either' && v.of.every((o) => without(look(doc, o), deep + 1))) || (v.kind === 'maybe' && without(look(doc, v.value), deep + 1)));
+  const all = p ? [{ at: p.at, x: p }] : [];
+  for (const s of tag.spreads) { const o = open(s), n = o?.kind === 'object' ? o.entries.findLastIndex((e) => e.key === prop) : -1; if (n >= 0 && o.entries.slice(n).every((e) => e.key)) all.push({ at: s.at, x: o.entries[n].value }); }
+  return all.filter(({ at }) => (!p || p.at <= at) && tag.spreads.every((s) => s.at <= at || without(open(s))));
 }
-/** The words a prop can have on a phone: [{ value, at }]. One that is only for the web is left out. */
+/** The words a prop can have on Android: [{ value, at }]. One that is only for the web or an iPhone is left out. */
 export function said(project, doc, x) {
-  const go = (v, deep) => {
+  const go = (d, v, deep) => {
+    const next = (o) => go(d, look(d, o), deep + 1);
     if (!v || deep > 8) return [];
     if (v.kind === 'string') return [v];
-    if (v.kind === 'maybe') return asks(project, doc, v.when, x.from) ? [] : go(look(doc, v.value), deep + 1);
-    if (v.kind !== 'either' || (!v.when && ASKS.test(doc.text.slice(v.at, v.end)))) return [];
-    if (v.when && asks(project, doc, v.when, x.from)) return /^(is_?web|web|Platform\.OS\s*===?\s*(['"])web\2)$/i.test(v.when) ? go(look(doc, v.of[1]), deep + 1) : [];
-    return v.of.flatMap((o) => go(look(doc, o), deep + 1));
+    if (v.kind === 'name') return named(d, v, deep);
+    if (v.kind === 'maybe') return asks(project, d, v.when, v.at) ? [] : next(v.value);
+    if (v.kind !== 'either') return [];
+    const pick = !v.when && d.calls.find((c) => c.at === v.at && c.name === 'Platform.select');
+    if (pick) { const { entries } = look(d, pick.args[0]), e = ['android', 'native', 'default'].map((k) => entries.find((o) => o.key === k)).find(Boolean); return e ? next(e.value) : []; }
+    if (!v.when && ASKS.test(d.text.slice(v.at, v.end))) return [];
+    if (!v.when || !asks(project, d, v.when, v.at)) return v.of.flatMap(next);
+    const m = /^(?:(?:is_?)?web|Platform\.OS\s*([!=])==?\s*(['"])(\w+)\2)$/i.exec(v.when);
+    return m ? next(v.of[m[3] && (m[3] === 'android') === (m[1] === '=') ? 0 : 1]) : [];
   };
-  return go(look(doc, x), 0);
+  /** A const of another file, `ROLES.row` of one, a member of an enum, or the default of a prop: `({ accessibilityRole = 'option' })`. */
+  function named(d, v, deep) {
+    const [head, key, more] = v.value.split('.'), H = head.replace(/\$/g, '\\$'), text = (e, q) => ({ value: e.text.slice(q + 1, e.got.pairs.get(q)), at: q });
+    if (more !== undefined) return [];
+    if (key) for (const e of d.imports[head] ? sources(project, d, d.imports[head].from) : [d]) {
+      const list = e.got.bound.get(head) === 1 && new RegExp(`\\benum\\s+${H}\\s*\\{`).exec(e.code), from = list && list.index + list[0].length, one = list && new RegExp(`(?<![\\w$])${key}\\s*=\\s*(?=["'])`).exec(e.code.slice(from, e.got.pairs.get(from - 1)));
+      if (one) return [text(e, from + one.index + one[0].length)];
+    }
+    const all = follow(project, d, head, v.at).flatMap((f) => {
+      const end = f.value !== undefined && until(f.doc, f.value), t = end && look(f.doc, { from: f.value, to: end });
+      if (!t || !key) return t ? go(f.doc, t, deep + 1) : [];
+      const n = t.kind === 'object' ? t.entries.findLastIndex((e) => e.key === key) : -1;
+      return n >= 0 && t.entries.slice(n).every((e) => e.key) ? go(f.doc, look(f.doc, t.entries[n].value), deep + 1) : [];
+    });
+    if (all.length || key || d.got.bound.get(head) !== 1) return all;
+    const m = new RegExp(`[{,]\\s*(?:[\\w$]+\\s*:\\s*)?${H}\\s*=\\s*(?=(["'])[^"'\n]*\\1\\s*[,}])`).exec(d.code), q = m && m.index + m[0].length, open = m && around(d, q).at(-1)?.[0];
+    return m && d.code[open] === '{' && /(\(|\bconst)$/.test(d.code.slice(0, before(d.code, open))) ? [text(d, q)] : [];
+  }
+  return go(doc, look(doc, x), 0);
 }

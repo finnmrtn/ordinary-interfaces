@@ -256,7 +256,8 @@ gesture callback or the callback of `withTiming` and `withSpring` is brought to 
 thread by itself. **The functions it calls are not.**
 
 - **Write `'worklet'` as the first line** of every function of yours that is called in there, and of those it calls in turn. An arrow function needs a block for it.
-- **Send back what belongs to React,** such as a `useState` setter: `scheduleOnRN(setOpen, true)`, and before Reanimated 4 `runOnJS(setOpen)(true)`.
+- **Send back what belongs to React,** such as a `useState` setter: `scheduleOnRN(setOpen, true)`, and before Reanimated 4.1 `runOnJS(setOpen)(true)`.
+- **Send it by its name.** A function that is written inside the animation, as in `scheduleOnRN(() => setOpen(true))`, ends the app as well. Write it next to the animation and hand over its name.
 - **Or work it out before.** What does not change while something moves can be a value outside the animation.
 - **Try it on a phone or in a simulator.** Neither TypeScript nor a preview in the browser says a word.
 

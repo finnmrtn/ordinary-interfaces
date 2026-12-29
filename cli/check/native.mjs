@@ -1,5 +1,5 @@
 // Rules for React Native. What a Doc offers stands at the top of read.mjs.
-import { asked, hands, phone, said, stays, unmarked } from './phone.mjs';
+import { asked, away, hands, phone, said, unmarked, worn } from './phone.mjs';
 import { certain, classes, inside, lacks, look, prop, style, up, words } from './read.mjs';
 import { colour, contrast, hex, over, reach, round } from './tools.mjs';
 
@@ -233,7 +233,7 @@ function tail(when) {
 const ANDROID = new Set('none button dropdownlist togglebutton link search image imagebutton keyboardkey text adjustable summary header alert checkbox combobox menu menubar menuitem progressbar radio radiogroup scrollbar spinbutton switch tab tabbar tablist timer list grid pager scrollview horizontalscrollview viewgroup webview drawerlayout slidingdrawer iconmenu toolbar'.split(' '));
 /** What `role` takes besides those. A word it does not know is left out there, without an error. */
 const ROLE = new Set('alertdialog application article banner cell columnheader complementary contentinfo definition dialog directory document feed figure form group heading img listitem log main marquee math meter navigation note option presentation region row rowgroup rowheader searchbox separator slider status table tabpanel term tooltip tree treegrid treeitem'.split(' '));
-const NEAR = { __proto__: null, menuitemradio: 'radio', menuitemcheckbox: 'checkbox', listbox: 'list', gridcell: 'none', textbox: 'none' };
+const NEAR = { __proto__: null, menuitemradio: 'radio', menuitemcheckbox: 'checkbox', listbox: 'list' };
 
 const RN = "import { ActivityIndicator, Alert, Animated, FlatList, Image, KeyboardAvoidingView, Modal, Pressable, SafeAreaView, Text, TextInput, TouchableOpacity, View } from 'react-native';\n";
 const A = (jsx, more = '') => `${RN}${more}export const A = (props) => ${jsx};`;
@@ -340,15 +340,17 @@ export default [
     id: 'unknown-android-role',
     must: true,
     skill: 'ordinary-a11y',
-    // role={…} goes before it, and older versions wrote it over this one.
+    // With role={…} next to it older versions leave this one out and newer ones end all the same. We cannot tell, so we say nothing.
     find(doc, project) {
+      if (/\.ios\.\w+$/.test(doc.path)) return [];
       return doc.tags.flatMap((tag) => {
-        const p = tag.props.accessibilityRole, wrong = p && !has(tag, 'role') ? said(project, doc, p).filter((w) => w.value.trim() && !ANDROID.has(w.value.toLowerCase())) : [];
-        if (!wrong.length || /\.ios\.\w+$/.test(doc.path) || !phone(project, doc) || !stays(doc, tag, 'accessibilityRole') || asked(project, doc, tag.at) || !hands(project, doc, tag, 'accessibilityRole')) return [];
-        return wrong.map(({ value, at }) => ({
-          at: at ?? p.at,
+        if (has(tag, 'role') || !(tag.props.accessibilityRole || tag.spread)) return [];
+        const wrong = worn(doc, tag, 'accessibilityRole').flatMap(({ at, x }) => said(project, doc, x).filter((w) => w.value.trim() && !ANDROID.has(w.value.toLowerCase())).map((w) => ({ value: w.value, at: w.at > at && w.at < tag.openEnd ? w.at : at, short: x === tag.props.accessibilityRole && x.kind === 'string' })));
+        if (!wrong.length || !phone(project, doc) || asked(project, doc, tag.at) || !hands(project, doc, tag, 'accessibilityRole') || away(project, doc, tag.at)) return [];
+        return wrong.map(({ value, at, short }) => ({
+          at,
           say: `Android has no role “${value}”, and the app ends when this comes on screen.`,
-          fix: ROLE.has(value) ? (p.kind === 'string' ? `accessibilityRole="${value}" → role="${value}"` : `Give “${value}” to role in place of accessibilityRole`) : NEAR[value] ? `“${value}” → “${NEAR[value]}”, or give the word to role, which leaves out what it does not know` : 'Take a word from the list of React Native, or give this one to role',
+          fix: ROLE.has(value) ? (short ? `accessibilityRole="${value}" → role="${value}"` : `Give “${value}” to role in place of accessibilityRole`) : NEAR[value] ? `“${value}” → “${NEAR[value]}”, or give the word to role, which leaves out what it does not know` : value === 'textbox' ? 'Leave it out. A TextInput says by itself what it is' : 'Take a word from the list of React Native, or give this one to role',
         }));
       });
     },
@@ -358,6 +360,9 @@ export default [
       A('<Row accessibilityRole="dialog" />', 'const Row = ({ style, ...rest }) => <View style={[{ padding: 8 }, style]} {...rest} />;\n'),
       { 'Example.tsx': `${RN}import { Press } from './ui/Press';\nexport const A = (props) => <Press accessibilityRole="article" onPress={props.open} />;`, 'ui/Press.tsx': `${RN}import { forwardRef } from 'react';\nexport const Press = forwardRef(function Press({ give = 0, children, ...rest }, ref) { return <Pressable ref={ref} {...rest}>{children}</Pressable>; });` },
       { 'Example.tsx': `${RN}import { Item } from './Item';\nexport const A = () => <Item accessibilityRole="status" />;`, 'Item.tsx': `${RN}export function Item({ accessibilityRole = 'text', label }) { return <Text accessibilityRole={accessibilityRole}>{label}</Text>; }` },
+      { 'Example.tsx': `${RN}import { ROLES } from './roles';\nexport const A = (props) => <Pressable accessibilityRole={ROLES.row} onPress={props.pick} />;`, 'roles.ts': "export const ROLES = { row: 'option', go: 'button' } as const;" },
+      A('<View {...a11y}><Text>{props.name}</Text></View>', "const a11y = { accessible: true, accessibilityRole: 'dialog' };\n"),
+      A("<View accessibilityRole={Platform.select({ ios: 'none', android: 'status' })} />", "import { Platform } from 'react-native';\n"),
     ],
     good: [
       A('<Pressable role="option" onPress={props.pick}><Text>{props.name}</Text></Pressable>'),
@@ -367,6 +372,10 @@ export default [
       A('<Card accessibilityRole="article" />', "import { Card } from 'some-cards';\n"),
       A('<Row accessibilityRole="dialog" />', 'const Row = ({ accessibilityRole, ...rest }) => <View {...rest} />;\n'),
       A('<Row accessibilityRole="dialog" />', "const Row = ({ accessibilityRole, ...rest }) => <View role={accessibilityRole} {...rest} />;\n"),
+      // Code without semicolons. Row drops the role, the one below it is somebody else.
+      A('<Row accessibilityRole="dialog" />', 'const Row = ({ children, ...rest }) => <View>{children}</View>\nconst Line = ({ ...rest }) => <View {...rest} />\n'),
+      { 'Example.tsx': `${RN}export function Dropdown() { return <View accessibilityRole="listbox" />; }`, 'Pick.tsx': "import { Platform } from 'react-native';\nimport { Dropdown } from './Example';\nimport { Wheel } from './Wheel';\nexport const Pick = () => (Platform.OS === 'web' ? <Dropdown /> : <Wheel />);" },
+      A('<View {...a11y} accessibilityRole="button" />', "const a11y = { accessible: true, accessibilityRole: 'option' };\n"),
       { 'List.web.tsx': A('<View accessibilityRole="listbox" />'), 'List.tsx': A('<View accessibilityRole="list" />') },
       { 'List.tsx': A('<View accessibilityRole="listbox" />'), 'List.native.tsx': A('<View accessibilityRole="list" />') },
       { 'package.json': '{"dependencies":{"react-native-web":"0.21.0","react":"19.2.0"}}', 'Example.tsx': A('<View accessibilityRole="listbox" />') },
@@ -585,14 +594,17 @@ export default [
     must: true,
     skill: 'ordinary-motion',
     whole(project) {
-      return unmarked(project).map(({ doc, at, name, fn, setter, alone }) => {
-        const who = name.length > 40 ? 'a function' : `${name}()`, there = fn && fn.doc !== doc ? ` in ${fn.doc.path.split('/').at(-1)}` : '', tells = alone ? `${/^\D*[0-3]\b/.test(doc.app.deps['react-native-reanimated'] ?? '') ? `runOnJS(${name})(…)` : `scheduleOnRN(${name}, …)`}` : '';
+      return unmarked(project).map(({ doc, at, name, fn, setter, sets, alone, sent }) => {
+        // scheduleOnRN is there since Reanimated 4.1.
+        const back = (n) => (/^\D*([0-3]\b|4\.0\b)/.test(doc.app.deps['react-native-reanimated'] ?? '') ? `runOnJS(${n})(…)` : `scheduleOnRN(${n}, …)`);
+        if (sent) return { doc, at, say: 'An animation sends React a function that was written inside it. That ends the app on a phone.', fix: `Write the function outside the animation and send it by its name: ${back('name')}` };
+        const who = name.length > 40 ? 'a function' : `${name}()`, there = fn && fn.doc !== doc ? ` in ${fn.doc.path.split('/').at(-1)}` : '';
         const mark = fn && (fn.open === undefined ? `Give ${name}${there} a block, with 'worklet' as its first line` : `Write 'worklet' as the first line of ${name}${there}`);
         return {
           doc, at,
           say: `An animation calls ${who}, which ${setter ? 'belongs to React' : "has no 'worklet'"}. That ends the app on a phone.`,
           // One that sets state itself is not helped by the word.
-          fix: setter || (alone && /\bset[A-Z]\w*\(/.test(fn.doc.code.slice(fn.body, fn.close))) ? `Send it back to React: ${tells || `scheduleOnRN(${name}, …)`}` : mark + (alone ? `, or send it back to React: ${tells}` : ''),
+          fix: sets ? `Send it back to React: ${back(name)}` : mark + (alone ? `, or send it back to React: ${back(name)}` : ''),
         };
       });
     },
@@ -603,6 +615,11 @@ export default [
       MOVE('useSharedValue', `${PAN}function near(x) { return Math.round(x / 8) * 8; }\nexport const A = () => { const x = useSharedValue(0); const pan = Gesture.Pan().minDistance(4).onUpdate((e) => { x.value = near(e.translationX); }); return <GestureDetector gesture={pan}><View /></GestureDetector>; };`),
       MOVE('useAnimatedReaction', "import { useState } from 'react';\nexport const A = ({ x }) => { const [open, setOpen] = useState(false); useAnimatedReaction(() => x.value > 40, (far) => { setOpen(far); }); return <View pointerEvents={open ? 'auto' : 'none'} />; };"),
       MOVE('useAnimatedScrollHandler', "const clamp = (n) => Math.max(0, n);\nconst top = (n) => { 'worklet'; return clamp(n); };\nexport const A = ({ y }) => { const go = useAnimatedScrollHandler({ onScroll: (e) => { y.value = top(e.contentOffset.y); } }); return <Animated.ScrollView onScroll={go} />; };"),
+      `import { useSharedValue } from 'react-native-reanimated';\nimport { GestureDetector, usePanGesture } from 'react-native-gesture-handler';\nconst near = (x) => Math.round(x / 8) * 8;\nexport const A = ({ children }) => { const x = useSharedValue(0); const pan = usePanGesture({ onUpdate(e) { x.value = near(e.translationX); } }); return <GestureDetector gesture={pan}>{children}</GestureDetector>; };`,
+      { 'Example.tsx': MOVE('useAnimatedStyle', "import * as sums from './sums';\nexport const A = ({ x }) => { const s = useAnimatedStyle(() => ({ opacity: sums.half(x.value) })); return <Animated.View style={s} />; };"), 'sums.ts': 'export function half(n) { return n / 2; }' },
+      // It calls the setter first and sends back what comes out of it.
+      MOVE('runOnJS, withTiming', "import { useState } from 'react';\nexport const A = ({ x }) => { const [open, setOpen] = useState(true); const go = () => { x.value = withTiming(0, {}, () => { runOnJS(setOpen(false))(); }); }; return open ? <View onLayout={go} /> : null; };"),
+      MOVE('withTiming', "import { useState } from 'react';\nimport { scheduleOnRN } from 'react-native-worklets';\nexport const A = ({ x }) => { const [open, setOpen] = useState(true); const go = () => { x.value = withTiming(0, {}, () => { scheduleOnRN(() => setOpen(false)); }); }; return open ? <View onLayout={go} /> : null; };"),
     ],
     good: [
       MOVE('useAnimatedStyle', "const half = (n) => { 'worklet'; return n / 2; };\nexport const A = ({ x }) => { const s = useAnimatedStyle(() => ({ opacity: half(x.value) })); return <Animated.View style={s} />; };"),
@@ -615,6 +632,10 @@ export default [
       MOVE('useAnimatedStyle', "import { Platform } from 'react-native';\nconst web = Platform.OS === 'web';\nconst width = () => window.innerWidth;\nexport const A = ({ x }) => { const s = useAnimatedStyle(() => { if (!web) return {}; return { left: width() * x.value }; }); return <Animated.View style={s} />; };"),
       MOVE('useAnimatedStyle', "const half = (n) => n / 2;\nexport const A = ({ x, half }) => { const s = useAnimatedStyle(() => ({ opacity: half(x.value) })); return <Animated.View style={s} />; };"),
       MOVE('useAnimatedStyle', "const look = () => ({ opacity: 1 });\nexport const A = () => { const s = useAnimatedStyle(look); return <Animated.View style={s} />; };"),
+      // Code without semicolons. get() ends with its line, half(4) belongs to the component.
+      MOVE('useDerivedValue', 'const half = (n) => n / 2\nexport const A = ({ x }) => {\n  const get = () => x.value * 2\n  const to = half(4)\n  const s = useDerivedValue(get)\n  return <View hitSlop={to} />\n}'),
+      // Reanimated brings a function that a gesture gets by its name over there as well, so other animations may call it.
+      { 'Example.tsx': MOVE('useAnimatedReaction, withSpring', `${PAN}export const A = ({ x, on }) => { const settle = () => { x.value = withSpring(0); }; const pan = Gesture.Pan().onEnd(settle); useAnimatedReaction(() => on.value, () => { settle(); }); return <GestureDetector gesture={pan}><View /></GestureDetector>; };`), 'package.json': '{"dependencies":{"react-native":"0.85.0","react-native-reanimated":"4.2.0","react-native-worklets":"0.7.0"}}' },
       { 'Example.tsx': MOVE('useAnimatedStyle', "import { half } from './sums';\nexport const A = ({ x }) => { const s = useAnimatedStyle(() => ({ opacity: half(x.value) })); return <Animated.View style={s} />; };"), 'sums.ts': "export const half = (n) => { 'worklet'; return n / 2; };", 'sums.web.ts': 'export const half = (n) => n / 2;' },
     ],
   },
