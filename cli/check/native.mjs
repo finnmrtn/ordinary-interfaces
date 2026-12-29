@@ -912,7 +912,7 @@ export default [
         const o = look(doc, call.args[1]), e = o.kind === 'object' && o.entries.find((x) => x.key === 'useNativeDriver'), what = e && certain(doc, e.value) === false ? drives(doc, value) : undefined;
         if (what?.size && !what.has('else')) out.push({ at: e.at, say: 'Stutters as soon as the app is busy. This one can run beside it.', fix: 'useNativeDriver: true' });
       }
-      for (const { at, head } of phone(project, doc) ? unmoved(project, doc) : []) out.push({ at, say: `Every step of this gesture waits for React: its chain begins with ${head === 'a question' ? head : `“${head}”`}, not with Gesture.`, fix: "Write 'worklet' as the first line of each callback, or the chain in one piece: Gesture.Pan()…" });
+      for (const { at, head } of unmoved(project, doc)) if (phone(project, doc)) out.push({ at, say: `Every step of this gesture waits for React: its chain begins with ${head === 'a question' ? head : `“${head}”`}, not with Gesture.`, fix: "Write 'worklet' as the first line of each callback, or the chain in one piece: Gesture.Pan()…" });
       return out;
     },
     bad: [
