@@ -39,7 +39,9 @@ it is free.
 **2px solid perimeter** or equivalent visible area. **Never `outline: none`
 without a verified replacement.** Preserve system colors in forced-colors mode.
 
-Ring geometry and the 3:1 requirement (SC 2.4.11):
+A ring one can see is SC 2.4.7 (AA), its 3:1 against what lies next to it is SC
+1.4.11 (AA). The size, 2px all around, comes from SC 2.4.13 (AAA), which also asks
+for 3:1 between the same place with focus and without. Ring geometry:
 `interaction.md → button-design`.
 
 ---

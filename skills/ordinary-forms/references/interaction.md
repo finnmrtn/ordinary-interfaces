@@ -76,7 +76,7 @@ WCAG 2.2: [2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimu
 |---|---|
 | Normal | solid fill, label at ≥**4.5:1** `[spec]` |
 | Hover | darken **10–15%** HSL-L (lighten on dark surfaces), `cursor: pointer`, ~150ms |
-| Focus | **2px** outline, **2px** offset, ≥**3:1** against adjacent background (SC 2.4.11) `[spec]` |
+| Focus | **2px** outline, **2px** offset, ≥**3:1** against adjacent background (SC 2.4.7, 1.4.11; the 2px are SC 2.4.13, AAA) `[spec]` |
 | Active | darken **20–30%**; optionally 1px inset shadow and 1px `translateY` |
 | Disabled | **40% opacity** on the whole button `[convention]`, `cursor: not-allowed`, `aria-disabled="true"` |
 | Loading | label → spinner, stays disabled |

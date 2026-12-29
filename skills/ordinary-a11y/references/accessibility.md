@@ -13,7 +13,7 @@ Run in this order, a failure high in the list makes the ones below it moot.
 | 2 | Information never by color alone | 1.4.1 | `color.md → wcag-contrast`, `red-green-color-blindness` |
 | 3 | Text alternatives on all non-text content | 1.1.1 | `interaction.md → wcag-images` |
 | 4 | Pointer targets ≥24×24, 44×44 for a finger, none on another | 2.5.8, 2.5.5 | `interaction.md → touch-target` |
-| 5 | Visible focus, 2px/2px, 3:1 | 2.4.11 | `interaction.md → button-design` |
+| 5 | Visible focus, 2px/2px, 3:1, not hidden behind anything | 2.4.7, 1.4.11, 2.4.11 | `interaction.md → button-design` |
 | 6 | Flashing ≤3/s; motion disableable | 2.3.1, 2.3.3 | `interaction.md → wcag-motion` |
 | 7 | Reflow at 320px, no 2D scroll | 1.4.10 | `spacing-layout.md → wcag-layout` |
 | 8 | Text resize to 200% | 1.4.4 | `typography.md → wcag-typography` |
@@ -36,7 +36,8 @@ non-text contrast · 1.4.12 text spacing · 1.4.13 content on hover or focus
 
 **Operable.** 2.2.2 pause stop hide · 2.3.1 three flashes · 2.3.3 animation from
 interactions (AAA) · 2.4.2 page titled · 2.4.4 link purpose · 2.4.6 headings and
-labels · 2.4.11 focus not obscured · 2.5.5 target size enhanced (AAA, 44×44) ·
+labels · 2.4.7 focus visible · 2.4.11 focus not obscured · 2.4.13 focus
+appearance (AAA, 2px thick, 3:1 to the same place without focus) · 2.5.5 target size enhanced (AAA, 44×44) ·
 2.5.7 dragging movements · 2.5.8 target size minimum (24×24)
 
 **Understandable.** 3.2.3 consistent navigation · 3.2.4 consistent

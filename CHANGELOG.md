@@ -17,6 +17,8 @@ set:
   there. A browser and TypeScript say nothing about either.
 - A second new rule, `unknown-android-role`: `accessibilityRole` with a word that Android does not know, such as `option` or
   `menuitemradio`, ends the app there. `role` takes those words. That makes 213 rules.
+- Corrected: the 3:1 of a focus ring was filed under SC 2.4.11, which is about focus hidden behind something else. It is
+  1.4.11, the ring itself 2.4.7, and its 2 px are 2.4.13 (AAA).
 
 ## [3.16.0] / 2026-12-28
 
