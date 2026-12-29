@@ -198,10 +198,14 @@ def walk(way='', use=True, still=False):
             print(f'  {name}{way}  {x[:300]}', flush=True)
         if any('ReactNativeJS' in x or 'AndroidRuntime' in x for x in said):
             p.miss('it wrote an error')
+        if f'ANR in {APP}' in shell('logcat -d -s ActivityManager:E'):
+            p.miss('it stood still')
         print(f'done  {name}{way}', flush=True)
 
 
 os.makedirs(OUT, exist_ok=True)
+# The home screen may give up on a slow machine. Its window would lie over every page. A stuck app is ended instead, ours too.
+shell('settings put global hide_error_dialogs 1')
 walk()
 shell('settings put system font_scale 2.0')
 walk('-large', use=False)
