@@ -45,6 +45,12 @@ jobs:
           npx expo export --platform ios --output-dir bundle
           cp bundle/_expo/static/js/ios/*.hbc built/Demo.app/main.jsbundle
           xcrun simctl install "$UDID" built/Demo.app
+      # The first start on a cold machine can take longer than a test waits. This one counts for nothing, an app that ends by itself is still found by the test.
+      - name: Open the app once
+        run: |
+          for i in 1 2 3 4 5 6; do xcrun simctl launch "$UDID" com.ordinary.native -page button && break; sleep 20; done
+          sleep 15
+          xcrun simctl terminate "$UDID" com.ordinary.native || true
       - name: Use every component in the simulator
         run: |
           xcodegen
