@@ -20,6 +20,8 @@ set:
 - `check` finds text that does not grow with the reader in React Native too, as it did for SwiftUI and the web:
   `allowFontScaling={false}`, a `maxFontSizeMultiplier` below 2, and both said once for the whole app in `defaultProps`. A
   sign, initials, a tab and large headlines are left alone.
+- `check` finds a gesture that runs on the side of React by accident: Reanimated moves the callbacks to the other thread only
+  when the chain begins with `Gesture.Pan()` itself, not with a variable or a question. A browser never shows it.
 - Corrected: the 3:1 of a focus ring was filed under SC 2.4.11, which is about focus hidden behind something else. It is
   1.4.11, the ring itself 2.4.7, and its 2 px are 2.4.13 (AAA).
 

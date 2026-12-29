@@ -329,6 +329,42 @@ function chain(doc, at) {
     i -= word.length;
   }
 }
+/** Gestures whose callbacks stay on the side of React, though Reanimated is there: the plugin marks them only when the chain begins with Gesture.X() itself, not with a variable or a question. [{ at: the first such callback, head }] */
+export function unmoved(project, doc) {
+  const { code } = doc, back = backs(doc), out = new Map();
+  if (doc.imports.Gesture?.from !== 'react-native-gesture-handler' || /\.runOnJS\s*\(/.test(code) || told(doc, 0)) return [];
+  const made = (from) => /^[\s(]*Gesture\s*\.\s*(?!Race|Simultaneous|Exclusive)[A-Z]/.test(code.slice(from, from + 80));
+  // The last place before it that gives the name something.
+  const named = (word, at) => { const m = [...code.slice(0, at).matchAll(new RegExp(`(?<![\\w$.])${word.replace(/\$/g, '\\$')}\\s*(?::[^=;,(){}]+)?=(?![=>])`, 'g'))].at(-1); return !!m && made(m.index + m[0].length); };
+  for (const c of doc.calls) {
+    if (!GESTURE.test(c.name.replace(/^[\w$]+(?=\.)/, '')) || !c.args[0] || chain(doc, c.at) !== undefined) continue;
+    const f = functionAt(doc, c.args[0].from);
+    if (!f || f.marked) continue;
+    // Back to what the chain begins with.
+    let i = c.at, head;
+    for (const own = /^([\w$]+)\./.exec(c.name)?.[1]; !head;) {
+      if (own) { head = { at: c.at, word: own }; break; }
+      const dot = before(code, i);
+      if (code[dot - 1] !== '.') break;
+      const end = before(code, dot - 1), close = end - 1;
+      if (code[close] !== ')') { const w = /(?<![\w$.])[A-Za-z_$][\w$]*$/.exec(code.slice(Math.max(0, end - 60), end))?.[0]; if (w) head = { at: end - w.length, word: w }; break; }
+      const open = back.get(close);
+      if (open === undefined) break;
+      const start = before(code, open), w = /[\w$]+$/.exec(code.slice(Math.max(0, start - 60), start))?.[0];
+      if (!w || /^(return|await)$/.test(w)) { head = { at: open, group: [open + 1, close] }; break; }
+      i = start - w.length;
+      // `pan.minDistance(4)`: the name before it is where it begins.
+      const first = before(code, i), v = code[first - 1] === '.' && /(?<![\w$.)])\s*([A-Za-z_$][\w$]*)\s*$/.exec(code.slice(Math.max(0, first - 61), first - 1))?.[1];
+      if (v) { head = { at: first - 1 - v.length, word: v }; break; }
+    }
+    if (!head || out.has(head.at)) continue;
+    const it = head.word ? named(head.word, head.at) : /\?[^.]/.test(code.slice(...head.group)) && [...code.slice(...head.group).matchAll(/[?:]\s*(Gesture\s*\.|[A-Za-z_$][\w$]*)/g)].some((m) => m[1].startsWith('Gesture') || named(m[1], head.at));
+    if (it) out.set(head.at, { at: c.at + (c.name.startsWith('.') ? 0 : head.word.length), head: head.word ?? 'a question' });
+  }
+  return moving(project, doc) ? [...out.values()] : [];
+}
+/** Whether an app moves things with Reanimated. */
+const moving = (project, doc) => Object.keys(doc.app.deps).some((k) => MOVES.test(k)) || project.docs.some((d) => d.app === doc.app && d.kind === 'jsx' && /['"]react-native-(reanimated|worklets)['"]/.test(d.text));
 /** Every function of a file that runs inside an animation because of where it stands. */
 function roots(project, doc) {
   return once(kept(project).roots, doc.path, () => {
@@ -342,7 +378,7 @@ function roots(project, doc) {
     };
     const parts = (arg) => { const o = look(doc, arg); return o?.kind === 'object' && o.entries.every((e) => e.key) ? o.entries : undefined; };
     // Gestures run there only when Reanimated is in the app, and not after .runOnJS(true).
-    const moves = Object.keys(doc.app.deps).some((k) => MOVES.test(k)) || project.docs.some((d) => d.app === doc.app && d.kind === 'jsx' && /['"]react-native-(reanimated|worklets)['"]/.test(d.text));
+    const moves = moving(project, doc);
     const { deps } = doc.app, named = 'react-native-worklets' in deps || /^\D*[4-9]/.test(deps['react-native-reanimated'] ?? '');
     const quiet = new Set(doc.calls.filter((c) => c.name.endsWith('.runOnJS')).map((c) => chain(doc, c.at)));
     for (const c of doc.calls) {

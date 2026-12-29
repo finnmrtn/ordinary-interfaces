@@ -1,5 +1,5 @@
 // Rules for React Native. What a Doc offers stands at the top of read.mjs.
-import { asked, away, hands, phone, said, unmarked, worn } from './phone.mjs';
+import { asked, away, hands, phone, said, unmarked, unmoved, worn } from './phone.mjs';
 import { certain, classes, inside, lacks, look, prop, style, up, words } from './read.mjs';
 import { colour, contrast, hex, over, reach, round } from './tools.mjs';
 
@@ -906,19 +906,26 @@ export default [
     id: 'animation-performance',
     must: false,
     skill: 'ordinary-motion',
-    find(doc) {
+    find(doc, project) {
       const out = [];
       for (const { call, value } of animated(doc)) {
         const o = look(doc, call.args[1]), e = o.kind === 'object' && o.entries.find((x) => x.key === 'useNativeDriver'), what = e && certain(doc, e.value) === false ? drives(doc, value) : undefined;
         if (what?.size && !what.has('else')) out.push({ at: e.at, say: 'Stutters as soon as the app is busy. This one can run beside it.', fix: 'useNativeDriver: true' });
       }
+      for (const { at, head } of phone(project, doc) ? unmoved(project, doc) : []) out.push({ at, say: `Every step of this gesture waits for React: its chain begins with ${head === 'a question' ? head : `“${head}”`}, not with Gesture.`, fix: "Write 'worklet' as the first line of each callback, or the chain in one piece: Gesture.Pan()…" });
       return out;
     },
     bad: [
       `${RN}export const A = () => { const o = useRef(new Animated.Value(0)).current; useEffect(() => { Animated.timing(o, { toValue: 1, useNativeDriver: false }).start(); }, [o]); return <Animated.View style={{ opacity: o }} />; };`,
       `${RN}export const A = () => { const turn = useRef(new Animated.Value(0)).current; const angle = turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }); useEffect(() => { Animated.loop(Animated.timing(turn, { toValue: 1, useNativeDriver: false })).start(); }, []); return <Animated.View style={{ transform: [{ rotate: angle }] }} />; };`,
+      `${PAN}import { useSharedValue } from 'react-native-reanimated';\nexport const useDrag = (open) => { const y = useSharedValue(0); const pan = Gesture.Pan(); return (open ? pan.activeOffsetY([-8, 8]) : pan.activeOffsetY(8)).onUpdate((e) => { y.value = e.translationY; }).onEnd(() => { y.value = 0; }); };`,
+      `${PAN}import { useSharedValue } from 'react-native-reanimated';\nexport const useDrag = () => { const y = useSharedValue(0); const pan = Gesture.Pan().minDistance(4); pan.onUpdate((e) => { y.value = e.translationY; }); return pan; };`,
     ],
     good: [
+      `${PAN}import { useSharedValue } from 'react-native-reanimated';\nexport const useDrag = () => { const y = useSharedValue(0); return Gesture.Pan().minDistance(4).onUpdate((e) => { y.value = e.translationY; }); };`,
+      `${PAN}import { useSharedValue } from 'react-native-reanimated';\nexport const useDrag = () => { const y = useSharedValue(0); const pan = Gesture.Pan(); return pan.minDistance(4).onUpdate((e) => { 'worklet'; y.value = e.translationY; }); };`,
+      `${PAN}import { useSharedValue } from 'react-native-reanimated';\nexport const useDrag = (done) => { const pan = Gesture.Pan(); return pan.runOnJS(true).onEnd(() => done()); };`,
+      `${PAN}export const useDrag = (list, done) => { const pan = Gesture.Pan().minDistance(4); list.onChange((x) => done(x)); return pan; };`,
       `${RN}export const A = () => { const o = useRef(new Animated.Value(0)).current; useEffect(() => { Animated.timing(o, { toValue: 1, useNativeDriver: true }).start(); }, [o]); return <Animated.View style={{ opacity: o }} />; };`,
       `${RN}export const A = () => { const h = useRef(new Animated.Value(0)).current; useEffect(() => { Animated.timing(h, { toValue: 80, useNativeDriver: false }).start(); }, [h]); return <Animated.View style={{ height: h }} />; };`,
       `${RN}export const A = () => { const o = useRef(new Animated.Value(0)).current; useEffect(() => { Animated.timing(o, { toValue: 1, useNativeDriver: false }).start(); }, [o]); return <Animated.View style={{ opacity: o, borderRadius: o }} />; };`,
