@@ -2,7 +2,7 @@
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { delimiter, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HOME = join(dirname(fileURLToPath(import.meta.url)), '..'), box = mkdtempSync(join(tmpdir(), 'ordinary-')), lib = join(box, 'lib'), app = join(box, 'app'), pro = join(box, 'pro');
@@ -60,6 +60,22 @@ ok(/Your Pro folder is 92\.0\.0, the free parts are 93\.0\.0/.test(r.text), 'an 
   writeFileSync(join(box, 'kept/components/Newcomer.tsx'), `import { useTheme } from './theme';\nexport const Newcomer = () => useTheme();\n`); }
 r = run('add', 'newcomer', '--from', '../kept');
 ok(r.code === 0 && has(r, 'Added', 'Newcomer.tsx') && existsSync(at('Newcomer.tsx')), 'a part only the Pro folder knows', r.text);
+
+// Git on Windows gives every file its own line endings. Nobody has changed anything then.
+for (const f of ['theme.tsx', 'Badge.tsx']) writeFileSync(at(f), text(f).replace(/\n/g, '\r\n'));
+r = run('update', '--from', '../kept');
+ok(!has(r, 'Kept', 'Badge.tsx') && !has(r, 'Kept', 'theme.tsx') && /up to date/.test(r.text), 'Windows line endings are no change', r.text);
+
+// npm can't install a package. The files are there all the same, and the next update knows them.
+const poor = join(box, 'poor'), none = join(box, 'none');
+for (const d of [poor, none]) mkdirSync(d);
+writeFileSync(join(poor, 'package.json'), '{"name":"poor","dependencies":{"react-native":"*"}}');
+for (const f of ['npm', 'npm.cmd']) writeFileSync(join(none, f), f === 'npm' ? '#!/bin/sh\nexit 1\n' : '@exit /b 1\r\n', { mode: 0o755 });
+const there = (...a) => { const r = spawnSync(process.execPath, [join(lib, 'cli/index.mjs'), ...a], { cwd: poor, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', PATH: none + delimiter + process.env.PATH } }); return { code: r.status, text: r.stdout + r.stderr }; };
+r = there('add', 'badge');
+ok(r.code === 1 && /installing did not work/.test(r.text) && existsSync(join(poor, 'ordinary.json')), 'installing fails, what was added is noted', r.text);
+r = there('update', '--no-install');
+ok(r.code === 0 && /up to date/.test(r.text), 'and update works after that', r.text);
 
 rmSync(box, { recursive: true });
 console.log(bad ? `${bad} of ${n} wrong` : `${n} right`);

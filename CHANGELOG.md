@@ -41,6 +41,9 @@ set:
 - **Fixed: `add … --from ./ordinary-pro` knows every part in that folder**, also the ones that are newer than this command.
   Until now it only knew the names that were there when it was last released.
 - `list` names all 114 components, and what Pro costs is right again.
+- **Fixed: `update` on Windows.** Git writes its own line endings there, and every file counted as changed by you, so none
+  was ever updated.
+- Fixed: when npm could not install a package, what was added was not noted in `ordinary.json`, and `update` found nothing.
 
 ## [3.16.0] / 2026-12-28
 

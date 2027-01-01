@@ -15,7 +15,9 @@ const CONFIG = 'ordinary.json';
 const paint = (n) => (s) => (process.stdout.isTTY && !process.env.NO_COLOR ? `\x1b[${n}m${s}\x1b[0m` : s);
 const bold = paint(1), dim = paint(2);
 const fail = (m) => { console.error(`\n${m}\n`); process.exit(1); };
-const hash = (s) => createHash('sha256').update(s).digest('hex').slice(0, 16);
+// Git on Windows writes its own line endings into a file nobody touched. That is no change.
+const even = (s) => Buffer.from(s.toString('utf8').replace(/\r\n/g, '\n'));
+const hash = (s) => createHash('sha256').update(even(Buffer.from(s))).digest('hex').slice(0, 16);
 const json = (f, or) => { if (!existsSync(f)) return or; try { return JSON.parse(readFileSync(f, 'utf8')); } catch (e) { fail(`${f} can't be read: ${e.message}`); } };
 
 const HELP = `
@@ -183,7 +185,7 @@ function put(file, text, older) {
   const to = join(target, file), was = existsSync(to);
   if (was) {
     const now = readFileSync(to);
-    if (now.equals(Buffer.from(text))) { config.files[file] = hash(text); same.push(file); return; }
+    if (even(now).equals(even(Buffer.from(text)))) { config.files[file] = hash(text); same.push(file); return; }
     // Changed here: it stays. If the library has something new for it since then, that is said.
     if (hash(now) !== config.files[file] && !flags['--force']) { kept.push(file); if (config.files[file] && hash(text) !== config.files[file] && !older) news.push(file); return; }
     if (older && hash(now) === config.files[file]) { same.push(file); return; }
@@ -320,16 +322,21 @@ function install() {
   const files = ['package.json', 'app.json'].map((f) => join(root, f)).filter(existsSync).map((f) => [f, readFileSync(f, 'utf8')]);
   const r = spawnSync(line[0], line.slice(1), { cwd: root, stdio: 'inherit', shell: process.platform === 'win32' });
   for (const [f, was] of files) tidy(f, was);
-  if (r.status !== 0) fail(`The files are in place, but installing did not work. Run it yourself:\n  ${line.join(' ')}`);
+  if (r.status !== 0) { store(); fail(`The files are in place, but installing did not work. Run it yourself:\n  ${line.join(' ')}`); }
   const deep = missing.filter(native);
   if (deep.length) rebuild = `${bold(`${and(deep)} ${deep.length > 1 ? 'have' : 'has'} native code, so the app has to be built anew`)}, for every phone and for the stores. A reload or an update over the air is not enough.${expo ? ' Only Expo Go has it already.' : ''}`;
 }
 let rebuild;
 const write = () => writeFileSync(join(root, CONFIG), JSON.stringify(config, null, 2) + '\n');
-function report() {
+/** Notes what is in the project now. Also when npm could not install: the files are there, and the next update has to know them. */
+function store() {
   const far = remember(), top = [free, extra].filter(Boolean).map((x) => x.version).reduce((a, b) => (newer(b, a) ? b : a));
   if (!config.version || newer(top, config.version)) config.version = top;
   write();
+  return far;
+}
+function report() {
+  const far = store();
   const say = (list, word) => list.length && console.log(`${word} ${dim(list.join(', '))}`);
   console.log('');
   say(wrote, bold('Added   '));
