@@ -55,6 +55,12 @@ ok(new RegExp(`${one.name} is from Ordinary Pro and leans on files that are new 
 r = run('update', '--from', '../kept');
 ok(/Your Pro folder is 92\.0\.0, the free parts are 93\.0\.0/.test(r.text), 'an old Pro folder is named', r.text);
 
+// A part that is newer than the command: only the Pro folder knows its name.
+{ const list = join(box, 'kept/components/registry.json'), own = JSON.parse(readFileSync(list, 'utf8')); own.items.push({ ...one, id: 'newcomer', name: 'Newcomer', file: 'Newcomer.tsx', exports: ['Newcomer'] }); writeFileSync(list, JSON.stringify(own));
+  writeFileSync(join(box, 'kept/components/Newcomer.tsx'), `import { useTheme } from './theme';\nexport const Newcomer = () => useTheme();\n`); }
+r = run('add', 'newcomer', '--from', '../kept');
+ok(r.code === 0 && has(r, 'Added', 'Newcomer.tsx') && existsSync(at('Newcomer.tsx')), 'a part only the Pro folder knows', r.text);
+
 rmSync(box, { recursive: true });
 console.log(bad ? `${bad} of ${n} wrong` : `${n} right`);
 process.exit(bad ? 1 : 0);

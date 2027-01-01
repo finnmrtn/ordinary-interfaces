@@ -97,7 +97,7 @@ function pro() {
   const said = [flags['--from'], ...(flags['--from'] ? [] : [config.from, noted()])].filter(Boolean);
   for (from of said) {
     const at = [join(resolve(root, from), 'components'), resolve(root, from)].find((d) => existsSync(join(d, 'registry.json')));
-    if (at) return read(at);
+    if (at) return { ...read(at), names: json(join(at, 'registry.json')).items };
   }
   lost = said[0];
   return null;
@@ -132,6 +132,8 @@ function remember() {
   if (done === false) return `${CONFIG} does not name the Pro folder, because it lies elsewhere on this computer. Say --from ${from} again next time.`;
 }
 const extra = pro();
+// A Pro folder may be newer than this command, and then it has parts whose names are not in the list here yet.
+if (extra) for (const i of extra.names) if (!all.some((x) => x.id === i.id)) all.push(i);
 // Both folders have the shared files. The newer set wins, so theme and components always fit.
 const newer = (a, b) => a.split('.').map(Number).reduce((r, v, i) => r || v - (Number(b.split('.')[i]) || 0), 0) > 0;
 const sets = extra ? (newer(free.version, extra.version) ? [free, extra] : [extra, free]) : [free];
@@ -169,7 +171,7 @@ function wall(closed) {
 ${bold(`${names(closed)} ${closed.length > 1 ? 'are' : 'is'} part of Ordinary Pro.`)}
 ${missing.length ? `There is no SwiftUI version of ${names(missing)} yet. Pro has ${missing.length > 1 ? 'them' : 'it'} for React Native.\n` : ''}
   Free   ${four.map((i) => i.id).join(', ')}
-  Pro    all ${main.length} components and 6 more skills, $99 a year or $179 once
+  Pro    all ${main.length} components, 407 icons and 7 more skills, $99 a year or $199 once
 
 ${BUY ? `Get it: ${BUY}` : 'Pro is not on sale yet.'}
 ${missing.length ? '' : `Have it already? Say where you unpacked it:\n  add ${closed.map((i) => i.id).join(' ')} --from ./ordinary-pro\n`}`);

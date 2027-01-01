@@ -1,5 +1,5 @@
 {
- "version": "3.16.0",
+ "version": "3.16.1",
  "items": [
   {
    "id": "web",
@@ -2599,6 +2599,855 @@
    ],
    "exports": [
     "SentenceForm"
+   ],
+   "pro": true
+  },
+  {
+   "id": "digits",
+   "name": "digits",
+   "file": "digits.tsx",
+   "needs": [
+    "calm",
+    "theme",
+    "way",
+    "web",
+    "words"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "Digits"
+   ],
+   "shared": true,
+   "pro": true
+  },
+  {
+   "id": "wash",
+   "name": "wash",
+   "file": "wash.tsx",
+   "needs": [
+    "calm",
+    "theme",
+    "way",
+    "web"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-svg",
+    "react-native-worklets"
+   ],
+   "exports": [],
+   "shared": true,
+   "pro": true
+  },
+  {
+   "id": "scroller",
+   "name": "scroller",
+   "file": "scroller.tsx",
+   "needs": [
+    "web"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "Along",
+    "Pulled"
+   ],
+   "shared": true,
+   "pro": true
+  },
+  {
+   "id": "pages",
+   "name": "pages",
+   "file": "pages.ts",
+   "needs": [
+    "parts"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "NEXT"
+   ],
+   "shared": true,
+   "pro": true
+  },
+  {
+   "id": "payterms",
+   "name": "payterms",
+   "file": "payterms.ts",
+   "needs": [
+    "theme"
+   ],
+   "packages": [],
+   "exports": [],
+   "shared": true,
+   "pro": true
+  },
+  {
+   "id": "plans",
+   "name": "plans",
+   "file": "plans.ts",
+   "needs": [
+    "theme",
+    "web"
+   ],
+   "packages": [],
+   "exports": [],
+   "shared": true,
+   "pro": true
+  },
+  {
+   "id": "paying",
+   "name": "paying",
+   "file": "paying.tsx",
+   "needs": [
+    "button",
+    "calm",
+    "digits",
+    "fielderror",
+    "fit",
+    "parts",
+    "plans",
+    "segmented",
+    "skeleton",
+    "statrow",
+    "theme",
+    "way",
+    "web",
+    "words"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "PayButton",
+    "Plans",
+    "Year"
+   ],
+   "shared": true,
+   "pro": true
+  },
+  {
+   "id": "gains",
+   "name": "gains",
+   "file": "gains.tsx",
+   "needs": [
+    "calm",
+    "glance",
+    "plans",
+    "theme",
+    "way",
+    "words"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-svg",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "Gains"
+   ],
+   "shared": true,
+   "pro": true
+  },
+  {
+   "id": "stepmark",
+   "name": "stepmark",
+   "file": "stepmark.tsx",
+   "needs": [
+    "theme"
+   ],
+   "packages": [],
+   "exports": [
+    "Bang",
+    "DOT"
+   ],
+   "shared": true,
+   "pro": true
+  },
+  {
+   "id": "bignumber",
+   "name": "BigNumber",
+   "file": "BigNumber.tsx",
+   "needs": [
+    "calm",
+    "digits",
+    "figures",
+    "fit",
+    "skeleton",
+    "theme",
+    "way",
+    "words"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "BigNumber"
+   ],
+   "pro": true
+  },
+  {
+   "id": "trendlabel",
+   "name": "TrendLabel",
+   "file": "TrendLabel.tsx",
+   "needs": [
+    "calm",
+    "digits",
+    "figures",
+    "fit",
+    "parts",
+    "theme",
+    "words"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "TrendLabel"
+   ],
+   "pro": true
+  },
+  {
+   "id": "statrow",
+   "name": "StatRow",
+   "file": "StatRow.tsx",
+   "needs": [
+    "calm",
+    "digits",
+    "figures",
+    "fit",
+    "parts",
+    "skeleton",
+    "theme",
+    "trendlabel",
+    "way",
+    "words"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "Plate",
+    "StatRow"
+   ],
+   "pro": true
+  },
+  {
+   "id": "barchart",
+   "name": "BarChart",
+   "file": "BarChart.tsx",
+   "needs": [
+    "calm",
+    "chart",
+    "charttip",
+    "figures",
+    "fit",
+    "parts",
+    "theme",
+    "way",
+    "web",
+    "words"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-reanimated",
+    "react-native-svg",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "BarChart"
+   ],
+   "pro": true
+  },
+  {
+   "id": "chartlegend",
+   "name": "ChartLegend",
+   "file": "ChartLegend.tsx",
+   "needs": [
+    "chart",
+    "figures",
+    "fit",
+    "parts",
+    "theme",
+    "way",
+    "words"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-svg",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "ChartLegend",
+    "LegendLine"
+   ],
+   "pro": true
+  },
+  {
+   "id": "stackedbars",
+   "name": "StackedBars",
+   "file": "StackedBars.tsx",
+   "needs": [
+    "calm",
+    "chart",
+    "charttip",
+    "figures",
+    "fit",
+    "parts",
+    "segmented",
+    "terms",
+    "theme",
+    "way",
+    "web",
+    "words"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-reanimated",
+    "react-native-svg",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "StackedBars"
+   ],
+   "pro": true
+  },
+  {
+   "id": "donutchart",
+   "name": "DonutChart",
+   "file": "DonutChart.tsx",
+   "needs": [
+    "calm",
+    "chart",
+    "charttip",
+    "figures",
+    "fit",
+    "parts",
+    "stay",
+    "terms",
+    "theme",
+    "trendlabel",
+    "way",
+    "words"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-reanimated",
+    "react-native-svg",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "DonutChart"
+   ],
+   "pro": true
+  },
+  {
+   "id": "sparkline",
+   "name": "Sparkline",
+   "file": "Sparkline.tsx",
+   "needs": [
+    "calm",
+    "chart",
+    "figures",
+    "fit",
+    "over",
+    "popup",
+    "stay",
+    "terms",
+    "theme",
+    "way",
+    "web",
+    "words"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-reanimated",
+    "react-native-svg",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "Sparkline"
+   ],
+   "pro": true
+  },
+  {
+   "id": "planpicker",
+   "name": "PlanPicker",
+   "file": "PlanPicker.tsx",
+   "needs": [
+    "fit",
+    "paying",
+    "plans",
+    "theme",
+    "words"
+   ],
+   "packages": [],
+   "exports": [
+    "PlanPicker"
+   ],
+   "pro": true
+  },
+  {
+   "id": "trialline",
+   "name": "TrialLine",
+   "file": "TrialLine.tsx",
+   "needs": [
+    "calm",
+    "digits",
+    "fielderror",
+    "fit",
+    "parts",
+    "payterms",
+    "plans",
+    "skeleton",
+    "theme",
+    "way",
+    "web",
+    "words"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "TrialLine"
+   ],
+   "pro": true
+  },
+  {
+   "id": "limitmeter",
+   "name": "LimitMeter",
+   "file": "LimitMeter.tsx",
+   "needs": [
+    "button",
+    "calm",
+    "fielderror",
+    "figures",
+    "fit",
+    "iconbutton",
+    "parts",
+    "theme",
+    "way",
+    "web",
+    "words"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-svg",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "LimitMeter"
+   ],
+   "pro": true
+  },
+  {
+   "id": "contentgate",
+   "name": "ContentGate",
+   "file": "ContentGate.tsx",
+   "needs": [
+    "button",
+    "calm",
+    "fielderror",
+    "fit",
+    "parts",
+    "payterms",
+    "theme",
+    "way",
+    "web",
+    "words"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "ContentGate"
+   ],
+   "pro": true
+  },
+  {
+   "id": "paywall",
+   "name": "Paywall",
+   "file": "Paywall.tsx",
+   "needs": [
+    "button",
+    "calm",
+    "fielderror",
+    "fit",
+    "gains",
+    "iconbutton",
+    "parts",
+    "paying",
+    "payterms",
+    "plans",
+    "sheet",
+    "theme",
+    "trialline",
+    "web",
+    "words"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "Paywall"
+   ],
+   "pro": true
+  },
+  {
+   "id": "cancelplan",
+   "name": "CancelPlan",
+   "file": "CancelPlan.tsx",
+   "needs": [
+    "button",
+    "calm",
+    "chips",
+    "digits",
+    "fielderror",
+    "fit",
+    "parts",
+    "payterms",
+    "plans",
+    "theme",
+    "way",
+    "web",
+    "words"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "CancelPlan"
+   ],
+   "pro": true
+  },
+  {
+   "id": "listrow",
+   "name": "ListRow",
+   "file": "ListRow.tsx",
+   "needs": [
+    "fit",
+    "parts",
+    "skeleton",
+    "switch",
+    "theme",
+    "wash",
+    "way",
+    "words"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "ListRow",
+    "ListRows"
+   ],
+   "pro": true
+  },
+  {
+   "id": "keyvaluelist",
+   "name": "KeyValueList",
+   "file": "KeyValueList.tsx",
+   "needs": [
+    "calm",
+    "fit",
+    "parts",
+    "skeleton",
+    "theme",
+    "wash",
+    "way",
+    "words"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "KeyValueList",
+    "KeyValueRow"
+   ],
+   "pro": true
+  },
+  {
+   "id": "sectionlist",
+   "name": "SectionList",
+   "file": "SectionList.tsx",
+   "needs": [
+    "calm",
+    "fit",
+    "listrow",
+    "parts",
+    "scroller",
+    "skeleton",
+    "theme",
+    "wash",
+    "way",
+    "web",
+    "words"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "SectionHead",
+    "SectionList"
+   ],
+   "pro": true
+  },
+  {
+   "id": "emptylist",
+   "name": "EmptyList",
+   "file": "EmptyList.tsx",
+   "needs": [
+    "button",
+    "chip",
+    "fit",
+    "listrow",
+    "parts",
+    "scroller",
+    "skeleton",
+    "theme",
+    "web",
+    "words"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "EmptyList"
+   ],
+   "pro": true
+  },
+  {
+   "id": "selectlist",
+   "name": "SelectList",
+   "file": "SelectList.tsx",
+   "needs": [
+    "button",
+    "calm",
+    "fit",
+    "layer",
+    "listrow",
+    "parts",
+    "scroller",
+    "theme",
+    "wash",
+    "way",
+    "web",
+    "words"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "SelectList",
+    "SelectRow",
+    "SelectTile"
+   ],
+   "pro": true
+  },
+  {
+   "id": "pulltorefresh",
+   "name": "PullToRefresh",
+   "file": "PullToRefresh.tsx",
+   "needs": [
+    "calm",
+    "fit",
+    "glance",
+    "layer",
+    "parts",
+    "scroller",
+    "theme",
+    "web",
+    "words"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-reanimated",
+    "react-native-svg",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "PullToRefresh",
+    "RefreshButton"
+   ],
+   "pro": true
+  },
+  {
+   "id": "topbar",
+   "name": "TopBar",
+   "file": "TopBar.tsx",
+   "needs": [
+    "calm",
+    "context",
+    "fit",
+    "iconbutton",
+    "menu",
+    "parts",
+    "reach",
+    "scroller",
+    "theme",
+    "way",
+    "web",
+    "words"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "TopBar"
+   ],
+   "pro": true
+  },
+  {
+   "id": "scrolltotop",
+   "name": "ScrollToTop",
+   "file": "ScrollToTop.tsx",
+   "needs": [
+    "calm",
+    "fit",
+    "parts",
+    "scroller",
+    "theme",
+    "way",
+    "words"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-svg",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "ScrollToTop"
+   ],
+   "pro": true
+  },
+  {
+   "id": "pager",
+   "name": "Pager",
+   "file": "Pager.tsx",
+   "needs": [
+    "calm",
+    "fit",
+    "glance",
+    "pages",
+    "parts",
+    "theme",
+    "way",
+    "web",
+    "words"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "Pager"
+   ],
+   "pro": true
+  },
+  {
+   "id": "pagedots",
+   "name": "PageDots",
+   "file": "PageDots.tsx",
+   "needs": [
+    "calm",
+    "fit",
+    "iconbutton",
+    "pages",
+    "parts",
+    "reach",
+    "theme",
+    "way",
+    "web"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "PageDots"
+   ],
+   "pro": true
+  },
+  {
+   "id": "stepheader",
+   "name": "StepHeader",
+   "file": "StepHeader.tsx",
+   "needs": [
+    "button",
+    "calm",
+    "fielderror",
+    "fit",
+    "iconbutton",
+    "layer",
+    "parts",
+    "popup",
+    "stepmark",
+    "theme",
+    "wash",
+    "way",
+    "web",
+    "words"
+   ],
+   "packages": [
+    "react-native-gesture-handler",
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "StepHeader"
+   ],
+   "pro": true
+  },
+  {
+   "id": "breadcrumbs",
+   "name": "Breadcrumbs",
+   "file": "Breadcrumbs.tsx",
+   "needs": [
+    "calm",
+    "fielderror",
+    "fit",
+    "menu",
+    "parts",
+    "popup",
+    "theme",
+    "way",
+    "web",
+    "words"
+   ],
+   "packages": [
+    "react-native-reanimated",
+    "react-native-worklets"
+   ],
+   "exports": [
+    "Breadcrumbs"
    ],
    "pro": true
   }

@@ -36,6 +36,12 @@ set:
 - Corrected: the 3:1 of a focus ring was filed under SC 2.4.11, which is about focus hidden behind something else. It is
   1.4.11, the ring itself 2.4.7, and its 2 px are 2.4.13 (AAA).
 
+## [3.16.1] / 2027-01-01
+
+- **Fixed: `add … --from ./ordinary-pro` knows every part in that folder**, also the ones that are newer than this command.
+  Until now it only knew the names that were there when it was last released.
+- `list` names all 114 components, and what Pro costs is right again.
+
 ## [3.16.0] / 2026-12-28
 
 - **New and free: `themepicker`.** Light, dark or as the phone says, as three small screens, as words, or as one button
